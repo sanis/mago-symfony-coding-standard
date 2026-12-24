@@ -192,12 +192,23 @@ final class Documentation
 
         $page = (new PageMap())->items();
         $counts = array_count_values(array_map($this->pageCategory(...), $page));
+        $nothingYet = count(array_filter(
+            $page,
+            fn (PageItem $item): bool => (
+                Coverage::NEEDS_RULE === $this->pageCategory($item)
+                && [] === array_filter($item->fixers, fn (string $fixer): bool => Status::Planned !== $this->coverage[$fixer]->entry->status)
+            ),
+        ));
         $parts = [];
         $labels = [
             Coverage::DONE => 'done',
             Coverage::PARTIAL => 'partial',
             'reported' => 'reported without a fix',
-            Coverage::NEEDS_RULE => 'still without a rule',
+            Coverage::NEEDS_RULE => sprintf(
+                'needing an extension rule (%d with nothing yet, %d covered in part)',
+                $nothingYet,
+                ($counts[Coverage::NEEDS_RULE] ?? 0) - $nothingYet,
+            ),
             Coverage::IMPOSSIBLE => 'not possible',
         ];
         foreach ($labels as $category => $label) {

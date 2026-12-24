@@ -18,7 +18,7 @@ final class RuleMapTest extends TestCase
     private const METHODS_WITHOUT_CODE = 8;
 
     /** Data sets for PHP versions below the lowest one the Mago SDK supports. */
-    private const CASES_FOR_OLDER_PHP = 110;
+    private const CASES_FOR_OLDER_PHP = 122;
 
     /** Cases whose code PHP 8.5 cannot parse, so there is no expected result. */
     private const UNPARSABLE_CASES = 1;

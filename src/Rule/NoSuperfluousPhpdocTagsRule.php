@@ -278,7 +278,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
 
         while (null !== $index) {
             $text = strtolower($tokens->all[$index]->text);
-            // Unlike PHP-CS-Fixer, the type of a `final` promoted property is read too.
+            // Unlike PHP-CS-Fixer, the type is read past `final`, and past `readonly` with a set visibility.
             if (
                 in_array($text, ['readonly', 'public', 'protected', 'private', 'final'], true)
                 || preg_match('/^(public|protected|private)\(set\)$/', $text) === 1

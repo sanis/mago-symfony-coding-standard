@@ -20,7 +20,7 @@ does.
 | `native_function_casing` |  | needs an extension rule |  | 7 |  |  |
 | `native_type_declaration_casing` |  | done | formatter | 56 of 56 |  |  |
 | `no_short_bool_cast` |  | needs an extension rule | `no-short-bool-cast` (no exact fix) | 3 of 3 |  |  |
-| `no_unset_cast` |  | needs an extension rule |  | 5 |  |  |
+| `no_unset_cast` |  | not possible |  | 0 |  | The `(unset)` cast does not compile on PHP 8. |
 | `nullable_type_declaration` |  | done | formatter | 13 of 13 |  |  |
 | `nullable_type_declaration_for_default_null_value` |  | needs an extension rule | `explicit-nullable-param`, PHP 8.4+ | 47 of 61 |  |  |
 | `ordered_types` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | partial | formatter | 9 of 10 |  |  |

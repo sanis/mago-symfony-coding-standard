@@ -64,8 +64,8 @@ vendor/bin/mago format --check
 vendor/bin/mago lint --minimum-fail-level note
 ```
 
-The `--minimum-fail-level note` flag is what makes CI fail: everything the preset
-reports is below `error`, and `mago lint` alone exits successfully on it.
+The `--minimum-fail-level note` flag is what makes CI fail on everything the
+preset reports; without it, only issues of level `error` do.
 
 ## Coverage
 
@@ -77,12 +77,12 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 | --- | --- |
 | done | 42 (36 by the formatter, 3 by built-in Mago rules, 3 by this extension) |
 | partial | 32 (28 by the formatter, 4 by built-in Mago rules) |
-| needs an extension rule | 113 (80 with nothing yet, 33 covered in part) |
-| not possible | 2 |
+| needs an extension rule | 112 (79 with nothing yet, 33 covered in part) |
+| not possible | 3 |
 
-Not run: 110 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
+Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 5 done, 7 partial, 9 reported without a fix, 20 still without a rule, 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 5 done, 7 partial, 9 reported without a fix, 20 needing an extension rule (16 with nothing yet, 4 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 

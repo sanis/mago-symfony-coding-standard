@@ -12,7 +12,6 @@ final class UpstreamCase
      * @param array{indent: string, lineEnding: string}|null $whitespaces
      */
     public function __construct(
-        public readonly string $fixer,
         public readonly string $method,
         public readonly string $expected,
         public readonly ?string $input,

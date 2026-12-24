@@ -36,17 +36,19 @@ final class CaseExtractor
             throw new \RuntimeException(sprintf('The upstream test %s is missing: install PHP-CS-Fixer from source.', $class));
         }
 
-        foreach ((new \ReflectionClass($class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+        $reflection = new \ReflectionClass($class);
+
+        foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
             $name = $method->getName();
             // Invalid-configuration tests assert exceptions, not code.
-            if (!str_starts_with($name, 'test') || str_contains($name, 'Invalid') || AbstractFixerTestCase::class === $method->class || self::SHORT_OPEN_TAG_METHOD === $name) {
+            if (!str_starts_with($name, 'test') || str_contains($name, 'Invalid') || !is_subclass_of($method->class, AbstractFixerTestCase::class) || self::SHORT_OPEN_TAG_METHOD === $name) {
                 continue;
             }
 
-            $minimumPhp = $this->minimumPhp($method);
+            $minimumPhp = $this->minimumPhp($reflection, $method);
             $providers = $this->providers($method);
 
-            foreach ([] === $providers ? [[]] : $this->datasets($class, $providers) as $dataset => $arguments) {
+            foreach ([] === $providers ? [[]] : $this->datasets($class, $providers) as $arguments) {
                 if ([] === $providers && $method->getNumberOfRequiredParameters() > 0) {
                     throw new \RuntimeException(sprintf('No data provider found for %s::%s.', $class, $name));
                 }
@@ -77,7 +79,6 @@ final class CaseExtractor
 
                 foreach ($test->recorded as $record) {
                     $case = new UpstreamCase(
-                        $fixer->getName(),
                         $name,
                         $record['expected'],
                         $record['input'],
@@ -121,10 +122,15 @@ final class CaseExtractor
         }
     }
 
-    /** Null when the method only applies to PHP versions below the lowest supported one. */
-    private function minimumPhp(\ReflectionMethod $method): ?string
+    /**
+     * Null when the method only applies to PHP versions below the lowest supported one.
+     *
+     * @param \ReflectionClass<object> $class
+     */
+    private function minimumPhp(\ReflectionClass $class, \ReflectionMethod $method): ?string
     {
-        preg_match_all('/@requires\s+PHP\s+([<>=]*\s*[\d.]+)/', (string) $method->getDocComment(), $matches);
+        $docComments = $class->getDocComment().$method->getDocComment();
+        preg_match_all('/@requires\s+PHP\s+([<>=]*\s*[\d.]+)/', $docComments, $matches);
 
         $minimum = self::LOWEST_PHP;
         foreach ($matches[1] as $constraint) {
