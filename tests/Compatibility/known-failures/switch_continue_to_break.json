@@ -1,6 +1,8 @@
 {
-    "The fix changes code that PHP-CS-Fixer leaves alone.": [
-        "testFix:60b5ceedaa",
-        "testFix:64efb8aad0"
-    ]
+    "altered": {
+        "`switch-continue-to-break` also rewrites the alternative `switch` syntax and a `continue` before `?>`, which PHP-CS-Fixer skips.": [
+            "testFix:60b5ceedaa",
+            "testFix:64efb8aad0"
+        ]
+    }
 }

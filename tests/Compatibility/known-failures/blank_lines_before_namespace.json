@@ -1,5 +1,7 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:0f00af04b6"
-    ]
+    "missed": {
+        "The formatter adds no blank line between a comment and `namespace`.": [
+            "testFix:0f00af04b6"
+        ]
+    }
 }

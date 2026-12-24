@@ -1,14 +1,18 @@
 {
-    "Mago does not change the input: the rule does not report it, or has no fix.": [
-        "testFix80:b47d47ab2c",
-        "testFix81:9907d46be8",
-        "testFix:334eebb63c"
-    ],
-    "The fix changes code that PHP-CS-Fixer leaves alone.": [
-        "testFix:e51927680d"
-    ],
-    "The fixed input differs from the expected code.": [
-        "testFix81:79b3c7af46",
-        "testFix84:769da37b04"
-    ]
+    "altered": {
+        "`no-protected-in-final` also rewrites a final class that uses a trait, which PHP-CS-Fixer skips.": [
+            "testFix:e51927680d"
+        ]
+    },
+    "missed": {
+        "`no-protected-in-final` does not report protected constants, promoted properties or some property lists.": [
+            "testFix80:b47d47ab2c",
+            "testFix81:9907d46be8",
+            "testFix:334eebb63c"
+        ],
+        "`no-protected-in-final` misses protected constants of enums, and drops a `private(set)` that PHP-CS-Fixer keeps.": [
+            "testFix81:79b3c7af46",
+            "testFix84:769da37b04"
+        ]
+    }
 }

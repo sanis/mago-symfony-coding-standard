@@ -1,8 +1,10 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix:23ce4e2e07",
-        "testFix:620369f96a",
-        "testFix:678885c7c8",
-        "testFix:db7e98f0b6"
-    ]
+    "altered": {
+        "The formatter indents comments in front of `elseif`, `else` and closing braces differently.": [
+            "testFix:23ce4e2e07",
+            "testFix:620369f96a",
+            "testFix:678885c7c8",
+            "testFix:db7e98f0b6"
+        ]
+    }
 }

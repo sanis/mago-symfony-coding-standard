@@ -1,20 +1,26 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix:4801864950"
-    ],
-    "Mago formats the input and the expected code differently.": [
-        "testFix:12be27cf5d",
-        "testFix:3b32d969cc",
-        "testFix:3dfb484129",
-        "testFix:5dee6eab02",
-        "testFix:dc9d719c99",
-        "testFix:ea5998b46a",
-        "testFix:ec0feb5d4c"
-    ],
-    "Mago turns code that parses into code that does not.": [
-        "testFix:9e8731e826"
-    ],
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:ebde5d7846"
-    ]
+    "altered": {
+        "The formatter sorts a namespace such as `abc2` before `abc`, PHP-CS-Fixer after it.": [
+            "testFix:4801864950"
+        ]
+    },
+    "broken": {
+        "The formatter drops a final `?>` that ends a statement without `;` and adds no `;`, which leaves invalid code.": [
+            "testFix:9e8731e826"
+        ]
+    },
+    "missed": {
+        "Comments between imports move differently when the imports are sorted.": [
+            "testFix:12be27cf5d",
+            "testFix:3b32d969cc",
+            "testFix:3dfb484129",
+            "testFix:5dee6eab02",
+            "testFix:dc9d719c99",
+            "testFix:ea5998b46a",
+            "testFix:ec0feb5d4c"
+        ],
+        "The formatter does not sort imports that sit in separate `<?php` blocks.": [
+            "testFix:ebde5d7846"
+        ]
+    }
 }

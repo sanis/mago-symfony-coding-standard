@@ -1,5 +1,7 @@
 {
-    "The fixed input differs from the expected code.": [
-        "testFix:1dc500819c"
-    ]
+    "missed": {
+        "Mago drops the space between `array` and `(`, which PHP-CS-Fixer keeps.": [
+            "testFix:1dc500819c"
+        ]
+    }
 }

@@ -1,5 +1,7 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix80:0f8aaeff1b"
-    ]
+    "altered": {
+        "The formatter adds a space before `|` after a comment.": [
+            "testFix80:0f8aaeff1b"
+        ]
+    }
 }

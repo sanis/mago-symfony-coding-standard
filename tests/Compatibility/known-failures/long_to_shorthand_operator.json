@@ -1,28 +1,32 @@
 {
-    "Mago does not change the input: the rule does not report it, or has no fix.": [
-        "testFix:3ba88ce75a",
-        "testFix:53b9efe46a",
-        "testFix:62e3fe6b6d",
-        "testFix:68e48f84ec",
-        "testFix:75cddbf6f6",
-        "testFix:84159390db",
-        "testFix:b507e097d3",
-        "testFix:be828a374c",
-        "testFix:ce61a26c86",
-        "testFix:e0f245da82",
-        "testFix:e7f3bc0f6d",
-        "testFix:f3ed6f3ac8"
-    ],
-    "The fix changes code that PHP-CS-Fixer leaves alone.": [
-        "testFix:4cf4d4662c",
-        "testFix:67bad92c8e",
-        "testFix:ae0a0235de"
-    ],
-    "The fixed input differs from the expected code.": [
-        "testFix:05a4a9be68",
-        "testFix:1745635418",
-        "testFix:1b0d7d473e",
-        "testFix:433a1e60c3",
-        "testFix:7ca4db272a"
-    ]
+    "altered": {
+        "`use-compound-assignment` also rewrites assignments inside a ternary or before a tighter-binding operator, which PHP-CS-Fixer leaves.": [
+            "testFix:4cf4d4662c",
+            "testFix:67bad92c8e",
+            "testFix:ae0a0235de"
+        ]
+    },
+    "missed": {
+        "Mago keeps the spacing around the old operator.": [
+            "testFix:05a4a9be68",
+            "testFix:1745635418",
+            "testFix:1b0d7d473e",
+            "testFix:433a1e60c3",
+            "testFix:7ca4db272a"
+        ],
+        "`use-compound-assignment` only rewrites when the variable is on the left; PHP-CS-Fixer also swaps the operands of commutative operators.": [
+            "testFix:3ba88ce75a",
+            "testFix:53b9efe46a",
+            "testFix:62e3fe6b6d",
+            "testFix:68e48f84ec",
+            "testFix:75cddbf6f6",
+            "testFix:84159390db",
+            "testFix:b507e097d3",
+            "testFix:be828a374c",
+            "testFix:ce61a26c86",
+            "testFix:e0f245da82",
+            "testFix:e7f3bc0f6d",
+            "testFix:f3ed6f3ac8"
+        ]
+    }
 }

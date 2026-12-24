@@ -1,5 +1,7 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:fa758040b8"
-    ]
+    "missed": {
+        "The formatter keeps extra spaces inside a one-line `@var` docblock.": [
+            "testFix:fa758040b8"
+        ]
+    }
 }

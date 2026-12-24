@@ -1,21 +1,27 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix:0dfd74b301",
-        "testFix:2b39e4e513",
-        "testFix:9042fc4a23",
-        "testFix:99a4144f8e",
-        "testFix:aef8787a49",
-        "testFix:b89ae8c5db",
-        "testFix:be3c669e2a",
-        "testFix:d502274423",
-        "testFix:f6beede867"
-    ],
-    "Mago turns code that parses into code that does not.": [
-        "testFix:14d153087b"
-    ],
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:3a4fae2c4e",
-        "testFix:9a04de416d",
-        "testFix:da5ad4b764"
-    ]
+    "altered": {
+        "The formatter adds blank lines between imports of different kinds, as `blank_line_between_import_groups` wants and this fixer on its own would undo.": [
+            "testFix:0dfd74b301",
+            "testFix:2b39e4e513",
+            "testFix:9042fc4a23",
+            "testFix:99a4144f8e",
+            "testFix:aef8787a49",
+            "testFix:b89ae8c5db",
+            "testFix:be3c669e2a",
+            "testFix:d502274423",
+            "testFix:f6beede867"
+        ]
+    },
+    "broken": {
+        "The formatter drops a final `?>` that ends a statement without `;` and adds no `;`, which leaves invalid code.": [
+            "testFix:14d153087b"
+        ]
+    },
+    "missed": {
+        "The formatter adds no blank line between the last import and a closing `?>`.": [
+            "testFix:3a4fae2c4e",
+            "testFix:9a04de416d",
+            "testFix:da5ad4b764"
+        ]
+    }
 }

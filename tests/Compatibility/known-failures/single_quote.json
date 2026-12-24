@@ -1,8 +1,10 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:4b6d5c48fb",
-        "testFix:592a4dfe67",
-        "testFix:999bfa0452",
-        "testFix:dee5156c55"
-    ]
+    "missed": {
+        "The formatter keeps double quotes around a string with an escaped `\\$` or `\\\\`.": [
+            "testFix:4b6d5c48fb",
+            "testFix:592a4dfe67",
+            "testFix:999bfa0452",
+            "testFix:dee5156c55"
+        ]
+    }
 }

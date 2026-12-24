@@ -1,7 +1,9 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix:78bbc6039c",
-        "testFix:d8d2f1498e",
-        "testFix:f6a3b64aaf"
-    ]
+    "altered": {
+        "The formatter wraps a number in a concatenation in parentheses, as in `'a'.(1)`, which PHP-CS-Fixer removes.": [
+            "testFix:78bbc6039c",
+            "testFix:d8d2f1498e",
+            "testFix:f6a3b64aaf"
+        ]
+    }
 }

@@ -1,5 +1,7 @@
 {
-    "Mago formats the input and the expected code differently.": [
-        "testFix:4679cdc32d"
-    ]
+    "missed": {
+        "A comment next to the trailing comma makes the formatter break the line.": [
+            "testFix:4679cdc32d"
+        ]
+    }
 }

@@ -31,6 +31,16 @@ final class Harness
         private readonly MagoWorkspace $mago = new MagoWorkspace(),
     ) {}
 
+    /** Which of the three ways a case can fail a reason describes. */
+    public static function kind(string $reason): string
+    {
+        return match ($reason) {
+            self::ALTERED_BY_FORMATTER, self::ALTERED_BY_FIX, self::ALTERED_BY_REPORT => 'altered',
+            self::BROKEN => 'broken',
+            default => 'missed',
+        };
+    }
+
     /** @return array<string, string> the reason each failing case fails, by case id */
     public function failures(string $fixer): array
     {

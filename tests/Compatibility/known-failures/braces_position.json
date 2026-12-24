@@ -1,12 +1,14 @@
 {
-    "Mago formats the input and the expected code differently.": [
-        "testFix:8843e63af1",
-        "testFix:910dfd0c0d",
-        "testFix:f5c1dc7ac2"
-    ],
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:726357f1fe",
-        "testFix:bff581df5a",
-        "testFix:c3dae99113"
-    ]
+    "missed": {
+        "A comment before an opening brace stays on its side of the brace, so input and expected code stay different.": [
+            "testFix:8843e63af1",
+            "testFix:910dfd0c0d",
+            "testFix:f5c1dc7ac2"
+        ],
+        "The formatter does not move an opening brace in front of a comment that precedes it.": [
+            "testFix:726357f1fe",
+            "testFix:bff581df5a",
+            "testFix:c3dae99113"
+        ]
+    }
 }

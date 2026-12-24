@@ -1,5 +1,7 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:632a19337e"
-    ]
+    "missed": {
+        "The formatter keeps the closing tag after a statement that has no `;`.": [
+            "testFix:632a19337e"
+        ]
+    }
 }

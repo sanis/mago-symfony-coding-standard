@@ -1,5 +1,7 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix:1471c2f794"
-    ]
+    "altered": {
+        "The formatter removes the blank line before a `return` that follows a `case` closed with `;`.": [
+            "testFix:1471c2f794"
+        ]
+    }
 }

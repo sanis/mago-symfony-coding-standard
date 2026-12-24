@@ -66,7 +66,12 @@ foreach ($selected === [] ? array_keys($map->entries) : $selected as $fixer) {
     }
 
     $listed = $known->read($fixer);
-    $new = array_diff_key($failures, $listed);
+    // A case that fails in another way than listed is a new failure as well.
+    $new = array_filter(
+        $failures,
+        static fn (string $reason, string $id): bool => ($listed[$id]['kind'] ?? null) !== Harness::kind($reason),
+        ARRAY_FILTER_USE_BOTH,
+    );
     $fixed = array_diff_key($listed, $failures);
     $differences += count($new) + count($fixed);
 
@@ -75,8 +80,14 @@ foreach ($selected === [] ? array_keys($map->entries) : $selected as $fixer) {
         printf("  newly failing %s:%s  %s\n", $fixer, $id, $reason);
     }
 
-    foreach ($fixed as $id => $reason) {
-        printf("  now passing, take it off the list: %s:%s\n", $fixer, $id);
+    foreach ($fixed as $id => $failure) {
+        printf(
+            isset($cases->cases($fixer)[$id])
+                ? "  now passing, take it off the list: %s:%s\n"
+                : "  listed, but no longer extracted: %s:%s\n",
+            $fixer,
+            $id,
+        );
     }
 }
 

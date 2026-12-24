@@ -1,7 +1,9 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:39dd122fc6",
-        "testFix:8856d83076",
-        "testFix:f9c2177f2c"
-    ]
+    "missed": {
+        "The formatter does not change the line endings inside strings.": [
+            "testFix:39dd122fc6",
+            "testFix:8856d83076",
+            "testFix:f9c2177f2c"
+        ]
+    }
 }

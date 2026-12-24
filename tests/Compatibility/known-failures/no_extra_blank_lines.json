@@ -1,18 +1,24 @@
 {
-    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
-        "testFix:4b744de759",
-        "testFix:90ea72b524"
-    ],
-    "Mago formats the input and the expected code differently.": [
-        "testFix81:664f2b2f39",
-        "testFix:7ab11dd7c2"
-    ],
-    "Mago turns code that parses into code that does not.": [
-        "testFix:ef8c716dda",
-        "testFix:f9931f8394"
-    ],
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:b94c3fcf8f",
-        "testFix:e97dd39ef8"
-    ]
+    "altered": {
+        "The formatter adds blank lines between imports of different kinds, as `blank_line_between_import_groups` wants and this fixer on its own would undo.": [
+            "testFix:4b744de759",
+            "testFix:90ea72b524"
+        ]
+    },
+    "broken": {
+        "The formatter drops a final `?>` that ends a statement without `;` and adds no `;`, which leaves invalid code.": [
+            "testFix:ef8c716dda",
+            "testFix:f9931f8394"
+        ]
+    },
+    "missed": {
+        "The formatter keeps a blank line before a `case` that follows another statement.": [
+            "testFix:b94c3fcf8f",
+            "testFix:e97dd39ef8"
+        ],
+        "The formatter keeps a blank line between `case` blocks that Symfony removes.": [
+            "testFix81:664f2b2f39",
+            "testFix:7ab11dd7c2"
+        ]
+    }
 }

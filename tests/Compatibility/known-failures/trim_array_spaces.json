@@ -1,13 +1,15 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:258d500ff4",
-        "testFix:2dfddfbf05",
-        "testFix:3fba963baf",
-        "testFix:74dde009a5",
-        "testFix:adf05482f7",
-        "testFix:c20a69fdce",
-        "testFix:d5e0973359",
-        "testFix:d94f828ea7",
-        "testFix:ec250089ec"
-    ]
+    "missed": {
+        "The formatter keeps a space between `[` or `array(` and a comment.": [
+            "testFix:258d500ff4",
+            "testFix:2dfddfbf05",
+            "testFix:3fba963baf",
+            "testFix:74dde009a5",
+            "testFix:adf05482f7",
+            "testFix:c20a69fdce",
+            "testFix:d5e0973359",
+            "testFix:d94f828ea7",
+            "testFix:ec250089ec"
+        ]
+    }
 }

@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Tests\Compatibility;
 
 /**
- * The cases that do not pass, one file per fixer, grouped by reason:
- * `known-failures/<fixer>.json`.
+ * The cases that do not pass, one file per fixer: `known-failures/<fixer>.json`.
+ *
+ * Each file lists case ids by kind of failure, then by the cause:
+ *
+ * - `missed`: the input does not end up as the expected code;
+ * - `altered`: code that was already right is changed or reported;
+ * - `broken`: code that parsed no longer does.
  */
 final class KnownFailures
 {
-    /** @return array<string, string> reason by case id */
+    /** Stands in front of a cause nobody has written yet. */
+    public const PLACEHOLDER = 'TODO: ';
+
+    /** @return array<string, array{kind: string, reason: string}> by case id */
     public function read(string $fixer): array
     {
         $file = $this->path($fixer);
@@ -18,12 +26,14 @@ final class KnownFailures
             return [];
         }
 
-        /** @var array<string, list<string>> $groups */
-        $groups = json_decode((string) file_get_contents($file), true, 4, JSON_THROW_ON_ERROR);
+        /** @var array<string, array<string, list<string>>> $kinds */
+        $kinds = json_decode((string) file_get_contents($file), true, 5, JSON_THROW_ON_ERROR);
         $failures = [];
-        foreach ($groups as $reason => $ids) {
-            foreach ($ids as $id) {
-                $failures[$id] = $reason;
+        foreach ($kinds as $kind => $reasons) {
+            foreach ($reasons as $reason => $ids) {
+                foreach ($ids as $id) {
+                    $failures[$id] = ['kind' => $kind, 'reason' => $reason];
+                }
             }
         }
 
@@ -31,27 +41,23 @@ final class KnownFailures
     }
 
     /**
-     * Writes the current failures. A reason already recorded for a case is kept,
-     * so a more precise one can be written by hand.
+     * Writes the current failures. The cause recorded for a case is kept while
+     * the case keeps failing the same way; a new one gets a placeholder, to be
+     * replaced by hand.
      *
-     * @param array<string, string> $failures
+     * @param array<string, string> $failures what the harness found, by case id
      */
     public function write(string $fixer, array $failures): void
     {
         $known = $this->read($fixer);
-        $groups = [];
-        foreach ($failures as $id => $reason) {
-            $groups[$known[$id] ?? $reason][] = $id;
+        $kinds = [];
+        foreach ($failures as $id => $found) {
+            $kind = Harness::kind($found);
+            $reason = ($known[$id]['kind'] ?? null) === $kind ? $known[$id]['reason'] : self::PLACEHOLDER . $found;
+            $kinds[$kind][$reason][] = $id;
         }
 
-        ksort($groups);
-        foreach ($groups as &$ids) {
-            sort($ids);
-        }
-
-        unset($ids);
-
-        if ($groups === []) {
+        if ($kinds === []) {
             if (is_file($this->path($fixer))) {
                 unlink($this->path($fixer));
             }
@@ -59,9 +65,21 @@ final class KnownFailures
             return;
         }
 
+        ksort($kinds);
+        foreach ($kinds as &$reasons) {
+            ksort($reasons);
+            foreach ($reasons as &$ids) {
+                sort($ids);
+            }
+
+            unset($ids);
+        }
+
+        unset($reasons);
+
         file_put_contents(
             $this->path($fixer),
-            json_encode($groups, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n",
+            json_encode($kinds, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n",
         );
     }
 

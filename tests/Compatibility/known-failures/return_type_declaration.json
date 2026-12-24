@@ -1,5 +1,7 @@
 {
-    "Mago formats the input and the expected code differently.": [
-        "testFix:78fd38c316"
-    ]
+    "missed": {
+        "A comment between `)` and `:` is placed differently.": [
+            "testFix:78fd38c316"
+        ]
+    }
 }

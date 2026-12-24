@@ -1,5 +1,7 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:429bc2f7c1"
-    ]
+    "missed": {
+        "With a comment after the operator, the formatter leaves the operator at the end of the line.": [
+            "testFix:429bc2f7c1"
+        ]
+    }
 }
