@@ -36,13 +36,11 @@ The preset sets up the formatter, loads the extension and turns on the lint
 rules that stand for something in the Symfony standard. It switches off every
 other rule Mago runs by default. Turn any of them back on in your own file.
 
-Symfony wants Yoda conditions. The preset does not check them, because the fix
-of Mago's rule also swaps a comparison with a function call, which can change
-what the code does. To turn it on anyway:
+Symfony wants Yoda conditions. To write `$value === null` instead:
 
 ```toml
 [linter.rules]
-yoda-conditions = { enabled = true }
+yoda-conditions = { enabled = false }
 ```
 
 `extends` adds to lists and does not replace them, so switch off single rules
@@ -79,12 +77,12 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 | --- | --- |
 | done | 42 (36 by the formatter, 3 by built-in Mago rules, 3 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 113 (85 with nothing yet, 28 covered in part) |
+| needs an extension rule | 113 (84 with nothing yet, 29 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 3 done, 9 partial, 9 reported without a fix, 20 needing an extension rule (18 with nothing yet, 2 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 3 done, 9 partial, 9 reported without a fix, 20 needing an extension rule (17 with nothing yet, 3 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -120,14 +118,18 @@ Elsewhere:
 - With `--potentially-unsafe`, fixes can change what code does:
   `no-alias-function` and `str-contains` or `str-starts-with` also rewrite calls
   to a namespace's own function of that name, `str-starts-with` rewrites
-  `strpos() == 0`, and `prefer-self` replaces `A::class` inside closures that may
-  be rebound.
+  `strpos() == 0`, and `prefer-self` replaces the class name inside closures
+  (`A::class`, `A::X`, `new A()`, `A::f()`) even where they may be rebound.
+- `yoda-conditions` also swaps comparisons with arrays and function calls that
+  PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
+  changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as
+  `foo() === 1`.
 - `no-redundant-use` removes an import and leaves the blank lines around it.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
 
-Ten built-in rules stay off because their fixes damage code:
+Nine built-in rules stay off because their fixes damage code:
 
 - `no-is-null` can drop parentheses the code needs.
 - `braced-string-interpolation` rewrites `"$name"`.
@@ -138,8 +140,6 @@ Ten built-in rules stay off because their fixes damage code:
   once instead of twice.
 - `no-redundant-else` moves a function or class declared in the `else` up a
   level, where PHP declares it before the condition is checked.
-- `yoda-conditions` also swaps comparisons with a function call, which can change
-  the order of evaluation.
 - `prefer-self-return-type` can cause a fatal error when a closure is rebound.
 - `use-specific-assertions` rewrites a test class's own `assertSame()` and drops
   assertion messages.

@@ -37,10 +37,14 @@ inline-empty-constructor-braces = false
 inline-empty-classlike-braces = false
 
 [linter]
-# Some of the rules below belong to these integrations and stay off without them.
-integrations = ["symfony", "phpunit"]
+# `prefer-pre-increment` below belongs to this integration and stays off without it.
+integrations = ["symfony"]
 
 [linter.rules]
+# Symfony wants Yoda conditions. To write `$value === null` instead, set
+# `yoda-conditions = { enabled = false }` in your own file.
+yoda-conditions = { enabled = true }
+
 # Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }
@@ -91,7 +95,6 @@ no-short-opening-tag = { enabled = false }
 prefer-self-return-type = { enabled = false }
 use-compound-assignment = { enabled = false }
 use-specific-assertions = { enabled = false }
-yoda-conditions = { enabled = false }
 
 # Every other rule Mago runs by default is switched off, so that `mago lint`
 # reports the Symfony standard and nothing else. Turn any of them back on in

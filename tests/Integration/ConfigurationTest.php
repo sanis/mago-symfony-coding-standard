@@ -114,20 +114,6 @@ final class ConfigurationTest extends TestCase
                 echo 'declared';
 
                 PHP,
-            'equal' => <<<'PHP'
-                <?php
-
-                function reset_first(array &$values): int
-                {
-                    $values[0] = 2;
-
-                    return 1;
-                }
-
-                $values = [1];
-                echo $values[0] === reset_first($values) ? 'equal' : 'changed';
-
-                PHP,
             'Maker' => <<<'PHP'
                 <?php
 

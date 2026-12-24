@@ -26,4 +26,4 @@ does.
 | `switch_case_semicolon_to_colon` |  | done | `deprecated-switch-semicolon`, PHP 8.5+ | 12 of 12 |  |  |
 | `switch_case_space` |  | done | formatter | 12 of 12 |  |  |
 | `switch_continue_to_break` |  | partial | `switch-continue-to-break` | 9 of 9 | 2 |  |
-| `yoda_style` |  | needs an extension rule |  | 111 |  | Mago's `yoda-conditions` also swaps comparisons with a function call, which can change the order of evaluation, so it stays off. |
+| `yoda_style` |  | needs an extension rule | `yoda-conditions` | 76 of 111 | 11 | Still needs an own rule with a safe fix: Mago also swaps comparisons with an array or a function call that PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call changes the other side, and it misses comparisons such as `foo() === 1`. |

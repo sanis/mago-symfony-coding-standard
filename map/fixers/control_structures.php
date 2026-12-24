@@ -22,5 +22,5 @@ return [
     'switch_case_semicolon_to_colon' => Entry::builtin('deprecated-switch-semicolon', '', '8.5'),
     'switch_case_space' => Entry::formatter(),
     'switch_continue_to_break' => Entry::builtin('switch-continue-to-break'),
-    'yoda_style' => Entry::planned('Mago\'s `yoda-conditions` also swaps comparisons with a function call, which can change the order of evaluation, so it stays off.'),
+    'yoda_style' => Entry::builtin('yoda-conditions', 'Still needs an own rule with a safe fix: Mago also swaps comparisons with an array or a function call that PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call changes the other side, and it misses comparisons such as `foo() === 1`.')->needsRule(),
 ];
