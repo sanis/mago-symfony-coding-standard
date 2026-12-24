@@ -109,13 +109,14 @@ final class Declarations
         // Unlike PHP-CS-Fixer, which ignores group and comma-separated imports, the classes in them resolve too.
         for ($i = $tokens->next($index); null !== $i; $i = $tokens->next($i)) {
             $token = $tokens->all[$i];
-            if (';' === $token->text || ',' === $token->text || '}' === $token->text) {
+            $ends = ';' === $token->text || T_CLOSE_TAG === $token->id;
+            if ($ends || ',' === $token->text || '}' === $token->text) {
                 $listed = $listed || ',' === $token->text;
                 if ($importsClass || !$listed) {
                     $this->import($prefix.$name, $alias);
                 }
 
-                if (';' === $token->text) {
+                if ($ends) {
                     return;
                 }
 
@@ -142,7 +143,6 @@ final class Declarations
 
     private function import(string $name, ?string $alias): void
     {
-        $name = ltrim($name, '\\');
         if ('' === $name || str_ends_with($name, '\\')) {
             return;
         }

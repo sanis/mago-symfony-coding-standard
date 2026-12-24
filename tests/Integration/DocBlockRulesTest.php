@@ -58,7 +58,7 @@ final class DocBlockRulesTest extends TestCase
         self::assertSame([], array_keys(array_diff_assoc($fixed, $expected)));
     }
 
-    /** Code the upstream cases do not cover: DNF types, keywords as names, braces in strings, function and constant imports, and non-ASCII bytes. */
+    /** Code the upstream cases do not cover: DNF types, keywords as names, braces in strings, imports of every shape, and non-ASCII bytes. */
     public function testTheyReadScopeTypesAndTextAsPhpCsFixerDoes(): void
     {
         $sources = [];
@@ -112,6 +112,25 @@ final class DocBlockRulesTest extends TestCase
         ] as $name => $import) {
             $sources["$name-after-class-import"] = "<?php\n\nuse App\\Model\\Note;\n$import\n\n/** @param \\App\\Model\\Note \$n */\nfunction f(Note \$n) {}\n";
             $sources["$name-in-namespace"] = "<?php\n\nnamespace App;\n\n$import\n\n/** @param \\X\\Note \$n */\nfunction f(Note \$n) {}\n";
+        }
+
+        foreach ([
+            'closure' => 'function () { return 1; }',
+            'match' => 'match (true) { default => 1 }',
+        ] as $name => $argument) {
+            foreach (['imported' => ['\\Q\\Shared', '\\Q\\Shared'], 'relative' => ['Shared', '\\N\\Shared']] as $form => [$trait, $documented]) {
+                $sources["anonymous-class-$name-$form"] = "<?php\n\nnamespace N;\n\n\$x = new class($argument) {\n    use $trait;\n};\n\n/** @param $documented \$b */\nfunction f(Shared \$b) {}\n";
+            }
+        }
+
+        foreach ([
+            'leading-backslash' => ['use \\Q\\Shared;', '\\Q\\Shared', 'Shared'],
+            'leading-backslash-alias' => ['use \\Q\\Shared as Baz;', '\\Q\\Shared', 'Baz'],
+            'closing-tag' => ["use A\\Foo ?>\n<?php", '\\A\\Foo', 'Foo'],
+            'closing-tag-alias' => ["use A\\Foo as Baz ?>\n<?php", '\\A\\Foo', 'Baz'],
+            'closing-tag-function' => ["use A\\Note;\nuse function B\\note ?>\n<?php", '\\A\\Note', 'Note'],
+        ] as $name => [$import, $documented, $native]) {
+            $sources[$name] = "<?php\n\n$import\n\n/** @param $documented \$a */\nfunction f($native \$a) {}\n";
         }
 
         $sources['no-break-space-line'] = "<?php\n\n/**\n * @param int \$a\n * \u{A0}\n * @return int\n */\nfunction f(\$a) {}\n";
