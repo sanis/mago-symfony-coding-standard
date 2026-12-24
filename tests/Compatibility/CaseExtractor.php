@@ -49,7 +49,7 @@ final class CaseExtractor
 
             foreach ([] === $providers ? [[]] : $this->datasets($class, $providers) as $dataset => $arguments) {
                 if ([] === $providers && $method->getNumberOfRequiredParameters() > 0) {
-                    continue;
+                    throw new \RuntimeException(sprintf('No data provider found for %s::%s.', $class, $name));
                 }
 
                 if (null === $minimumPhp) {
@@ -63,15 +63,17 @@ final class CaseExtractor
 
                 try {
                     $test->{$name}(...$arguments);
-                } catch (SkippedTest) {
-                    continue;
                 } catch (\Throwable $error) {
-                    // Methods that inspect the fixer itself never call doTest().
-                    if ([] === $test->recorded) {
-                        $problems[$name] = $error::class;
-
-                        continue;
+                    // A test that skips itself, or stops after some of its cases,
+                    // would lose them unnoticed.
+                    if ($error instanceof SkippedTest || [] !== $test->recorded) {
+                        throw new \RuntimeException(sprintf('%s::%s stopped early: %s', $class, $name, $error->getMessage()), 0, $error);
                     }
+
+                    // Methods that inspect the fixer itself never call doTest().
+                    $problems[$name] = $error::class;
+
+                    continue;
                 }
 
                 foreach ($test->recorded as $record) {

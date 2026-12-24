@@ -203,8 +203,22 @@ final class Documentation
             $parts[] = sprintf('%d %s', $counts[$category] ?? 0, $label);
         }
 
+        $tooOld = 0;
+        $unparsable = 0;
+        foreach (array_keys($this->coverage) as $fixer) {
+            $tooOld += $this->cases->tooOld($fixer);
+            $unparsable += $this->cases->unparsable($fixer);
+        }
+
         array_push(
             $lines,
+            '',
+            sprintf(
+                'Not run: %d upstream cases written for PHP older than %s, %d whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine\'s `php.ini`.',
+                $tooOld,
+                CaseExtractor::LOWEST_PHP,
+                $unparsable,
+            ),
             '',
             sprintf('Of the %d requirements on Symfony\'s coding standard page: %s.', count($page), implode(', ', $parts)),
             '',

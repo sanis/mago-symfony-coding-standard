@@ -17,6 +17,12 @@ final class RuleMapTest extends TestCase
      */
     private const METHODS_WITHOUT_CODE = 8;
 
+    /** Data sets for PHP versions below the lowest one the Mago SDK supports. */
+    private const CASES_FOR_OLDER_PHP = 110;
+
+    /** Cases whose code PHP 8.5 cannot parse, so there is no expected result. */
+    private const UNPARSABLE_CASES = 1;
+
     public function testTheMapHoldsEveryRuleOfTheSymfonySetsAndNoOther(): void
     {
         self::assertSame((new SymfonyRuleSet())->names(), array_keys((new RuleMap())->entries));
@@ -32,13 +38,19 @@ final class RuleMapTest extends TestCase
         $cases = new CaseSet();
         $total = 0;
         $problems = 0;
+        $tooOld = 0;
+        $unparsable = 0;
         foreach (array_keys((new RuleMap())->entries) as $fixer) {
             $total += count($cases->cases($fixer));
             $problems += count($cases->problems($fixer));
+            $tooOld += $cases->tooOld($fixer);
+            $unparsable += $cases->unparsable($fixer);
         }
 
         self::assertGreaterThan(9_000, $total);
         self::assertSame(self::METHODS_WITHOUT_CODE, $problems);
+        self::assertSame(self::CASES_FOR_OLDER_PHP, $tooOld);
+        self::assertSame(self::UNPARSABLE_CASES, $unparsable);
     }
 
     public function testEveryExtensionRuleIsInTheMap(): void

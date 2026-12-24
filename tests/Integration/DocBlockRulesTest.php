@@ -58,7 +58,7 @@ final class DocBlockRulesTest extends TestCase
         self::assertSame([], array_keys(array_diff_assoc($fixed, $expected)));
     }
 
-    /** Rules must not fight the formatter: after fixing, formatting changes nothing more than it would have. */
+    /** Rules must not fight the formatter: formatting after fixing changes nothing more. */
     public function testFormattingAfterFixingIsStable(): void
     {
         $cases = new CaseSet();
@@ -70,10 +70,10 @@ final class DocBlockRulesTest extends TestCase
         }
 
         $mago = new MagoWorkspace();
-        $once = $mago->format($mago->fix($mago->format($sources, '8.5'), '8.5', self::rules()), '8.5');
+        $fixed = $mago->fix($mago->format($sources, '8.5'), '8.5', self::rules());
 
-        self::assertSame($once, $mago->fix($once, '8.5', self::rules()), 'The rules change formatted code again.');
-        self::assertSame($once, $mago->format($once, '8.5'), 'The formatter changes fixed code again.');
+        self::assertSame($fixed, $mago->format($fixed, '8.5'), 'The formatter changes fixed code again.');
+        self::assertSame($fixed, $mago->fix($fixed, '8.5', self::rules()), 'The rules change fixed code again.');
     }
 
     /** @return list<string> */
