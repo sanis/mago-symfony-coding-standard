@@ -15,9 +15,12 @@ final class MagoWorkspace
 
     private readonly string $root;
 
-    public function __construct()
+    private readonly string $worker;
+
+    public function __construct(?string $worker = null)
     {
         $this->root = dirname(__DIR__, 2);
+        $this->worker = $worker ?? $this->root . '/bin/worker.php';
     }
 
     /**
@@ -49,10 +52,7 @@ final class MagoWorkspace
         return $this->inDirectory($sources, $php, function (string $directory) use ($rules): void {
             $previous = null;
             for ($pass = 0; $pass < self::MAXIMUM_PASSES; ++$pass) {
-                $output = $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', '--unsafe']);
-                if (str_contains($output, 'Extension') && str_contains($output, 'ERROR')) {
-                    throw new \RuntimeException("The extension failed:\n" . $output);
-                }
+                $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', '--unsafe']);
 
                 $current = $this->fingerprint($directory);
                 if ($current === $previous) {
@@ -80,7 +80,9 @@ final class MagoWorkspace
                 $directory,
                 ['lint', '--only', implode(',', $rules), '--reporting-format', 'emacs'],
             );
-            preg_match_all('~(?:^|/)src/([\w-]+)\.php:\d+:\d+:~m', $output, $matches);
+            // Parse errors are listed the same way, so only the asked rules are counted.
+            $codes = implode('|', array_map(static fn (string $rule): string => preg_quote($rule, '~'), $rules));
+            preg_match_all(sprintf('~(?:^|/)src/([\w-]+)\.php:\d+:\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
             foreach ($matches[1] as $name) {
                 ++$counts[$name];
             }
@@ -132,7 +134,7 @@ final class MagoWorkspace
     {
         $recommended = (string) file_get_contents($this->root . '/config/mago.toml');
         // The recommended file points at the installed package; here it is the repository itself.
-        $worker = json_encode([PHP_BINARY, $this->root . '/bin/worker.php'], JSON_UNESCAPED_SLASHES);
+        $worker = json_encode([PHP_BINARY, $this->worker], JSON_UNESCAPED_SLASHES);
         $recommended = preg_replace('/^command = .*$/m', 'command = ' . $worker, $recommended, 1, $count);
         if ($count !== 1) {
             throw new \RuntimeException('config/mago.toml has no extension host command.');
@@ -159,7 +161,14 @@ final class MagoWorkspace
 
         $output = (string) stream_get_contents($pipes[1]);
         fclose($pipes[1]);
-        proc_close($process);
+        $status = proc_close($process);
+
+        // 0 is a clean run and 1 means issues or unparsable snippets. Anything
+        // else, such as a crashed worker or a broken configuration, would
+        // otherwise look like a case that fails.
+        if ($status > 1 || $status < 0 || str_contains($output, 'No rules found')) {
+            throw new \RuntimeException(sprintf("mago %s exited with %d:\n%s", $arguments[0], $status, $output));
+        }
 
         return $output;
     }
