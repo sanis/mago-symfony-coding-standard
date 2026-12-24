@@ -32,7 +32,7 @@ final class Annotation
     /** The tag name without `@`, or `other` when there is none. */
     public function getTagName(): string
     {
-        return preg_match('/@[a-zA-Z0-9_-]+(?=\s|$)/', $this->lines[0]->content ?? '', $matches) === 1
+        return Preg::match('/@[a-zA-Z0-9_-]+(?=\s|$)/', $this->lines[0]->content ?? '', $matches)
             ? substr($matches[0], 1)
             : 'other';
     }
@@ -61,7 +61,7 @@ final class Annotation
             TypeExpression::REGEX_IDENTIFIER,
         );
 
-        return preg_match($pattern, $this->getContent(), $matches) === 1 ? $matches['variable'] : null;
+        return Preg::match($pattern, $this->getContent(), $matches) ? $matches['variable'] : null;
     }
 
     /** Removes the annotation, keeping the docblock's opening and closing markers. */
@@ -71,9 +71,9 @@ final class Annotation
             if ($line->isTheStart() && $line->isTheEnd()) {
                 $line->remove();
             } elseif ($line->isTheStart()) {
-                $line->content = (string) preg_replace('#(\s*/\*\*).*#', '$1', $line->content);
+                $line->content = Preg::replace('#(\s*/\*\*).*#', '$1', $line->content);
             } elseif ($line->isTheEnd()) {
-                $line->content = (string) preg_replace('#(\s*)\S.*(\*/.*)#', '$1$2', $line->content);
+                $line->content = Preg::replace('#(\s*)\S.*(\*/.*)#', '$1$2', $line->content);
             } else {
                 $line->remove();
             }
@@ -89,6 +89,6 @@ final class Annotation
             .TypeExpression::REGEX_TYPES
             .'(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
 
-        return preg_match($pattern, $this->getContent(), $matches) === 1 ? $matches['types'] : null;
+        return Preg::match($pattern, $this->getContent(), $matches) ? $matches['types'] : null;
     }
 }

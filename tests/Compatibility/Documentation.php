@@ -72,7 +72,8 @@ final class Documentation
             '',
             '"Cases" counts the upstream cases in which the code has to change, and how',
             'many of them come out exactly. "Damaged" counts cases in which code that',
-            'was already right is changed or reported.',
+            'was already right is changed or reported, or code that parsed no longer',
+            'does.',
             '',
             '| PHP-CS-Fixer rule | Symfony\'s options | Coverage | Done by | Cases | Damaged | Notes |',
             '| --- | --- | --- | --- | --- | --- | --- |',
@@ -89,7 +90,7 @@ final class Documentation
                     $coverage->category,
                     $this->mechanism($coverage->entry),
                     null === $coverage->passed ? (string) $coverage->total : $coverage->passed.' of '.$coverage->total,
-                    0 === $coverage->altered ? '' : (string) $coverage->altered,
+                    0 === $coverage->damaged ? '' : (string) $coverage->damaged,
                     str_replace('|', '\\|', $coverage->entry->note),
                 ])
                 .' |';

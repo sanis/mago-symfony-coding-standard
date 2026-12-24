@@ -49,11 +49,11 @@
         "docs": "@php tests/docs.php",
         "test": "phpunit",
         "analyse": "phpstan analyse --memory-limit=1G",
-        "lint": "mago lint",
+        "lint": "mago lint --minimum-fail-level note",
         "format": "mago format",
         "check": [
             "mago format --check",
-            "mago lint",
+            "mago lint --minimum-fail-level note",
             "@analyse",
             "@test"
         ]

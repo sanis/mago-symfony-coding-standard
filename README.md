@@ -61,8 +61,11 @@ In CI:
 
 ```sh
 vendor/bin/mago format --check
-vendor/bin/mago lint
+vendor/bin/mago lint --minimum-fail-level note
 ```
+
+The `--minimum-fail-level note` flag is what makes CI fail: everything the preset
+reports is below `error`, and `mago lint` alone exits successfully on it.
 
 ## Coverage
 

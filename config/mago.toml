@@ -4,7 +4,7 @@
 #
 #     extends = "vendor/sanis/mago-symfony-coding-standard/config/mago.toml"
 #
-# `docs/rules.md` in the package says which rule of the standard each part
+# `docs/rules/` in the package says which rule of the standard each part
 # covers, and how far.
 
 [extension-hosts.symfony]

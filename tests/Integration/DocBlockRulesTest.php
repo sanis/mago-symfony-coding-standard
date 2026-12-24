@@ -58,6 +58,65 @@ final class DocBlockRulesTest extends TestCase
         self::assertSame([], array_keys(array_diff_assoc($fixed, $expected)));
     }
 
+    /** Code the upstream cases do not cover: DNF types, keywords as names, braces in strings and non-ASCII bytes. */
+    public function testTheyReadScopeTypesAndTextAsPhpCsFixerDoes(): void
+    {
+        $sources = [];
+        foreach ([
+            'dnf-first' => ['(Countable&Traversable)|Other', 'Countable&Traversable'],
+            'dnf-both' => ['(A&B)|(C&D)', 'C&D'],
+            'dnf-null' => ['(A&B)|null', 'A&B'],
+            'dnf-last-plain' => ['C|(A&B)', 'C'],
+            'dnf-last-group' => ['C|(A&B)', 'A&B'],
+        ] as $name => [$native, $documented]) {
+            $sources[$name] = "<?php\n\n/**\n * @param $documented \$x\n * @param int \$y\n */\nfunction f($native \$x, int \$y) {}\n";
+        }
+
+        foreach ([
+            'namespace-constant' => "private const NAMESPACE = 'x';",
+            'namespace-fetch' => 'public $x = self::NAMESPACE;',
+            'namespace-method' => 'public function namespace() {}',
+            'class-like-methods' => 'public function class() {} public function interface() {} public function trait() {}',
+            'closing-brace-in-string' => 'public function a($i) { return "$i}"; }',
+            'opening-brace-in-string' => 'public function a($i) { return "$i{"; }',
+            'trait-use-after-string' => 'public function a($i) { return "$i}"; } use Shared\\Foo;',
+        ] as $name => $member) {
+            $sources[$name] = <<<PHP
+                <?php
+
+                namespace App;
+
+                class Box
+                {
+                    $member
+
+                    /**
+                     * @param \\Bar \$other
+                     * @param \\App\\Foo \$same
+                     * @return Box
+                     */
+                    public function b(Bar \$other, Foo \$same): self {}
+                }
+
+                PHP;
+        }
+
+        $sources['no-break-space-line'] = "<?php\n\n/**\n * @param int \$a\n * \u{A0}\n * @return int\n */\nfunction f(\$a) {}\n";
+        $sources['invalid-utf-8'] = "<?php\n\n/**\n * Caf\xE9.\n * @return int\n * @param int \$a\n */\nfunction f(int \$a) {}\n";
+
+        $oracle = new PhpCsFixerOracle(new SymfonyRuleSet());
+        $expected = [];
+        foreach ($sources as $name => $source) {
+            foreach (self::FIXERS as $fixer) {
+                $source = $oracle->fix($fixer, $source);
+            }
+
+            $expected[$name] = $source;
+        }
+
+        self::assertSame($expected, (new MagoWorkspace())->fix($sources, '8.5', self::rules(), safety: []));
+    }
+
     /** Rules must not fight the formatter: formatting after fixing changes nothing more. */
     public function testFormattingAfterFixingIsStable(): void
     {

@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\PhpDoc\TypeExpression;
 use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -193,13 +194,19 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     {
         $parameters = [];
         $before = $open;
+        $enclosing = [];
         $code = '';
 
         for ($index = $open + 1; $index < $close; ++$index) {
             $token = $tokens->all[$index];
             $code .= $token->text;
 
-            if ('(' === $token->text || ',' === $token->text) {
+            if (ord('(') === $token->id) {
+                $enclosing[] = $before;
+                $before = $index;
+            } elseif (ord(')') === $token->id) {
+                $before = array_pop($enclosing) ?? $open;
+            } elseif (ord(',') === $token->id) {
                 $before = $index;
             } elseif ($token->is(T_ATTRIBUTE)) {
                 $end = $tokens->blockEnd($index);
@@ -243,8 +250,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
             }
         }
 
-        preg_match_all('|/\*[^$]*(\$\w+)[^*]*\*/|', $code, $matches);
-        foreach ($matches[1] as $hidden) {
+        foreach (Preg::matchAll('|/\*[^$]*(\$\w+)[^*]*\*/|', $code) as $hidden) {
             $parameters[$hidden] = self::NO_TYPE;
         }
 
@@ -272,6 +278,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
 
         while (null !== $index) {
             $text = strtolower($tokens->all[$index]->text);
+            // Unlike PHP-CS-Fixer, the type of a `final` promoted property is read too.
             if (
                 in_array($text, ['readonly', 'public', 'protected', 'private', 'final'], true)
                 || preg_match('/^(public|protected|private)\(set\)$/', $text) === 1
@@ -325,7 +332,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         };
 
         // Malformed tags and tags with a description are kept.
-        if (preg_match($pattern, $annotation->getContent(), $matches) !== 1 || isset($matches['description'])) {
+        if (!Preg::match($pattern, $annotation->getContent(), $matches) || isset($matches['description'])) {
             return false;
         }
 
@@ -406,7 +413,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
 
     private function removeInheritDoc(string $docBlock): string
     {
-        return (string) preg_replace('~
+        return Preg::replace('~
             # $1: before the @inheritDoc tag
             (
                 (?:

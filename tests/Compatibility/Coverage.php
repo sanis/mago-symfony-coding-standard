@@ -9,8 +9,9 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
  * rather than by the name of a Mago rule.
  *
  * Only cases where the code has to change count towards `passed` and `total`:
- * leaving right code alone is no achievement. Damage to right code is counted
- * apart, in `altered`.
+ * leaving right code alone is no achievement. Damage is counted apart, in
+ * `damaged`: right code that is changed or reported, and code that parsed and
+ * no longer does.
  */
 final class Coverage
 {
@@ -26,7 +27,7 @@ final class Coverage
         public readonly Entry $entry,
         public readonly ?int $passed,
         public readonly int $total,
-        public readonly int $altered,
+        public readonly int $damaged,
     ) {
     }
 
@@ -41,7 +42,7 @@ final class Coverage
 
         $failures = $known->read($fixer);
         $passed = count(array_diff_key($changing, $failures));
-        $altered = count(array_filter($failures, static fn (array $failure): bool => 'altered' === $failure['kind']));
+        $damaged = count(array_filter($failures, static fn (array $failure): bool => 'missed' !== $failure['kind']));
 
         $category = match (true) {
             // Reporting a problem is not yet fixing it.
@@ -50,6 +51,6 @@ final class Coverage
             default => self::PARTIAL,
         };
 
-        return new self($category, $entry, $passed, count($changing), $altered);
+        return new self($category, $entry, $passed, count($changing), $damaged);
     }
 }

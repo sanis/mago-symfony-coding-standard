@@ -17,12 +17,13 @@ final class Tokens
 
     public function __construct(string $code)
     {
-        $this->all = array_values(\PhpToken::tokenize($code));
-    }
+        try {
+            $tokens = \PhpToken::tokenize($code, \TOKEN_PARSE);
+        } catch (\CompileError) {
+            $tokens = \PhpToken::tokenize($code);
+        }
 
-    public function get(int $index): ?\PhpToken
-    {
-        return $this->all[$index] ?? null;
+        $this->all = array_values($tokens);
     }
 
     public function is(?int $index, int|string ...$kinds): bool
@@ -57,7 +58,7 @@ final class Tokens
     public function nextOf(int $index, string $text): ?int
     {
         for ($i = $index + 1, $count = count($this->all); $i < $count; ++$i) {
-            if ($this->all[$i]->text === $text) {
+            if (ord($text) === $this->all[$i]->id) {
                 return $i;
             }
         }
@@ -69,22 +70,17 @@ final class Tokens
     public function blockEnd(int $open): ?int
     {
         $depth = 0;
-        $closing = match ($this->all[$open]->text) {
-            '(' => ')',
-            '[', '#[' => ']',
-            default => '}',
-        };
-        $openings = match ($closing) {
-            ')' => ['('],
-            ']' => ['[', '#['],
-            '}' => ['{', '${'],
+        [$closing, $openings] = match ($this->all[$open]->text) {
+            '(' => [ord(')'), [ord('(')]],
+            '[', '#[' => [ord(']'), [ord('['), T_ATTRIBUTE]],
+            default => [ord('}'), [ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES]],
         };
 
         for ($i = $open, $count = count($this->all); $i < $count; ++$i) {
             $token = $this->all[$i];
-            if (in_array($token->text, $openings, true)) {
+            if ($token->is($openings)) {
                 ++$depth;
-            } elseif ($token->text === $closing && --$depth === 0) {
+            } elseif ($token->id === $closing && --$depth === 0) {
                 return $i;
             }
         }

@@ -23,7 +23,6 @@ final class PageItem
         public readonly string $note = '',
         public readonly ?string $good = null,
         public readonly ?string $bad = null,
-        public readonly string $file = 'Example',
     ) {
     }
 
@@ -40,11 +39,10 @@ final class PageItem
     /**
      * @param string $good code the rules accept
      * @param string $bad  code they report
-     * @param string $file the name, without `.php`, both examples are saved under
      */
-    public function proven(string $good, string $bad, string $file = 'Example'): self
+    public function proven(string $good, string $bad): self
     {
-        return new self($this->requirement, $this->fixers, $this->own, $this->note, $good, $bad, $file);
+        return new self($this->requirement, $this->fixers, $this->own, $this->note, $good, $bad);
     }
 
     /** What the page and PHP-CS-Fixer's set disagree on, or what is left out. */
@@ -57,7 +55,6 @@ final class PageItem
             trim($this->note.' '.$note),
             $this->good,
             $this->bad,
-            $this->file,
         );
     }
 }

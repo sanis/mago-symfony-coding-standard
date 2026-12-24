@@ -215,7 +215,7 @@ final class TypeExpression
 
         while ($index < $length) {
             $pattern = '{\G'.self::REGEX_TYPE.'(?<glue_raw>\h*(?<glue>[|&])\h*(?!$)|$)}';
-            if (preg_match($pattern, $value, $matches, 0, $index) !== 1) {
+            if (!Preg::match($pattern, $value, $matches, $index)) {
                 return [$value];
             }
 

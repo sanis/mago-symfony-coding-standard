@@ -19,8 +19,7 @@ final class DocBlock
 
     public function __construct(string $content)
     {
-        $parts = preg_split('/([^\n\r]+\R*)/', $content, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE);
-        foreach (false === $parts ? [$content] : $parts as $part) {
+        foreach (Preg::split('/([^\n\r]+\R*)/', $content) as $part) {
             $this->lines[] = new Line($part);
         }
     }

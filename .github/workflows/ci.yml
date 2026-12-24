@@ -52,5 +52,5 @@ jobs:
       - run: composer validate --strict
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/mago format --check
-      - run: vendor/bin/mago lint
+      - run: vendor/bin/mago lint --minimum-fail-level note
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

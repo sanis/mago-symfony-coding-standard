@@ -6,7 +6,6 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 
 use PhpCsFixer\Fixer\FixerInterface;
 use PhpCsFixer\Tests\Test\AbstractFixerTestCase;
-use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\SkippedTest;
 
 require_once __DIR__.'/Upstream/AbstractFixerTestCase.php';
@@ -102,18 +101,9 @@ final class CaseExtractor
     /** @return list<string> */
     private function providers(\ReflectionMethod $method): array
     {
-        $providers = [];
-        foreach ($method->getAttributes() as $attribute) {
-            if (str_ends_with($attribute->getName(), '\\DataProvider')) {
-                $providers[] = (string) $attribute->getArguments()[0];
-            }
-        }
+        preg_match_all('/@dataProvider\s+(\w+)/', (string) $method->getDocComment(), $matches);
 
-        if ([] === $providers && preg_match_all('/@dataProvider\s+(\w+)/', (string) $method->getDocComment(), $matches)) {
-            $providers = $matches[1];
-        }
-
-        return $providers;
+        return $matches[1];
     }
 
     /**
@@ -134,17 +124,10 @@ final class CaseExtractor
     /** Null when the method only applies to PHP versions below the lowest supported one. */
     private function minimumPhp(\ReflectionMethod $method): ?string
     {
-        $constraints = [];
-        foreach ($method->getAttributes(RequiresPhp::class) as $attribute) {
-            $constraints[] = (string) $attribute->getArguments()[0];
-        }
-
-        if (preg_match_all('/@requires\s+PHP\s+([<>=]*\s*[\d.]+)/', (string) $method->getDocComment(), $matches)) {
-            $constraints = [...$constraints, ...$matches[1]];
-        }
+        preg_match_all('/@requires\s+PHP\s+([<>=]*\s*[\d.]+)/', (string) $method->getDocComment(), $matches);
 
         $minimum = self::LOWEST_PHP;
-        foreach ($constraints as $constraint) {
+        foreach ($matches[1] as $constraint) {
             if (preg_match('/^\s*([<>=]*)\s*([\d.]+)/', $constraint, $parts) !== 1) {
                 throw new \RuntimeException(sprintf('Unreadable PHP requirement "%s".', $constraint));
             }

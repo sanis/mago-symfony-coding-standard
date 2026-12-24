@@ -43,11 +43,11 @@ final class PageMapTest extends TestCase
 
         self::assertSame(
             [0],
-            array_values($mago->report([$item->file => $item->good], '8.5', $item->own->rules)),
+            array_values($mago->report(['Example' => $item->good], '8.5', $item->own->rules)),
         );
         self::assertGreaterThan(
             0,
-            $mago->report([$item->file => $item->bad], '8.5', $item->own->rules)[$item->file],
+            $mago->report(['Example' => $item->bad], '8.5', $item->own->rules)['Example'],
         );
     }
 }

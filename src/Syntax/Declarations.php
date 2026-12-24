@@ -115,6 +115,7 @@ final class Declarations
                 $alias = null;
                 $afterAs = false;
             } elseif ('{' === $token->text) {
+                // Unlike PHP-CS-Fixer, which ignores group imports, these resolve too.
                 $prefix = $name;
                 $name = '';
             } elseif ($token->is(T_AS)) {

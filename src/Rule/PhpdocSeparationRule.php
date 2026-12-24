@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -115,7 +116,7 @@ final class PhpdocSeparationRule extends AbstractDocBlockRule
     /** Unlike the plain tag name, this also reads tags such as `@Assert\Type(`. */
     private function tagOf(Annotation $annotation): ?string
     {
-        return preg_match('/@([a-zA-Z0-9_\\\\-]+(?=\s|$|\())/', $annotation->getContent(), $matches) === 1
+        return Preg::match('/@([a-zA-Z0-9_\\\\-]+(?=\s|$|\())/', $annotation->getContent(), $matches)
             ? $matches[1]
             : null;
     }

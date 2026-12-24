@@ -4,7 +4,8 @@ Written by `composer docs` from `map/fixers/phpdoc.php` and the harness results.
 
 "Cases" counts the upstream cases in which the code has to change, and how
 many of them come out exactly. "Damaged" counts cases in which code that
-was already right is changed or reported.
+was already right is changed or reported, or code that parsed no longer
+does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -12,7 +13,7 @@ was already right is changed or reported.
 | `general_phpdoc_tag_rename` | `{"replacements":{"inheritDocs":"inheritDoc"}}` | needs an extension rule |  | 2 |  |  |
 | `no_blank_lines_after_phpdoc` |  | needs an extension rule |  | 6 |  |  |
 | `no_empty_phpdoc` |  | needs an extension rule |  | 10 |  |  |
-| `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  |  |
+| `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, resolves group imports and reads the type of `final` promoted properties. |
 | `phpdoc_align` |  | needs an extension rule |  | 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | needs an extension rule |  | 9 |  |  |
 | `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |

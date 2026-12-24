@@ -9,7 +9,10 @@ return [
     'general_phpdoc_tag_rename' => Entry::planned(),
     'no_blank_lines_after_phpdoc' => Entry::planned(),
     'no_empty_phpdoc' => Entry::planned(),
-    'no_superfluous_phpdoc_tags' => Entry::extension('no_superfluous_phpdoc_tags'),
+    'no_superfluous_phpdoc_tags' => Entry::extension(
+        'no_superfluous_phpdoc_tags',
+        'Unlike PHP-CS-Fixer, resolves group imports and reads the type of `final` promoted properties.',
+    ),
     'phpdoc_align' => Entry::planned(),
     'phpdoc_annotation_without_dot' => Entry::planned(),
     'phpdoc_indent' => Entry::formatter(),

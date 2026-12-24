@@ -18,13 +18,13 @@ final class Line
 
     public function containsUsefulContent(): bool
     {
-        return preg_match('/\*\s*\S+/', $this->content) === 1 && trim(str_replace(['/', '*'], ' ', $this->content)) !== '';
+        return Preg::match('/\*\s*\S+/', $this->content) && trim(str_replace(['/', '*'], ' ', $this->content)) !== '';
     }
 
     /** A line with a tag is the first line of an annotation. */
     public function containsATag(): bool
     {
-        return preg_match('/\*\s*@/', $this->content) === 1;
+        return Preg::match('/\*\s*@/', $this->content);
     }
 
     public function isTheStart(): bool
@@ -46,7 +46,7 @@ final class Line
     /** Appends an empty ` *` line with the same indentation. */
     public function addBlank(): void
     {
-        if (preg_match('/^(\h*\*)[^\r\n]*(\r?\n)$/', $this->content, $matches) === 1) {
+        if (Preg::match('/^(\h*\*)[^\r\n]*(\r?\n)$/', $this->content, $matches)) {
             $this->content .= $matches[1].$matches[2];
         }
     }
