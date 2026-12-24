@@ -26,14 +26,35 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     private const NO_TYPE = ['types' => [], 'allowsNull' => true];
 
     private const RESERVED_TYPES = [
-        'array', 'bool', 'callable', 'false', 'float', 'int', 'iterable', 'list', 'mixed', 'never', 'null',
-        'object', 'parent', 'resource', 'self', 'static', 'string', 'true', 'void',
+        'array',
+        'bool',
+        'callable',
+        'false',
+        'float',
+        'int',
+        'iterable',
+        'list',
+        'mixed',
+        'never',
+        'null',
+        'object',
+        'parent',
+        'resource',
+        'self',
+        'static',
+        'string',
+        'true',
+        'void',
     ];
 
     private const MODIFIERS = ['private', 'protected', 'public', 'abstract', 'final', 'static', 'readonly'];
 
     private const NAME_TOKENS = [
-        T_STRING, T_NS_SEPARATOR, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE,
+        T_STRING,
+        T_NS_SEPARATOR,
+        T_NAME_QUALIFIED,
+        T_NAME_FULLY_QUALIFIED,
+        T_NAME_RELATIVE,
     ];
 
     protected function fixerName(): string
@@ -60,18 +81,18 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     {
         assert($state instanceof Declarations);
         $element = $this->documentedElement($tokens, $index);
-        if ($element === null) {
+        if (null === $element) {
             return $docBlock;
         }
 
         [$type, $start, $modifiers, $typeStart] = $element;
         $doc = new DocBlock($this->removeInheritDoc($docBlock));
 
-        if ($type === 'function') {
+        if ('function' === $type) {
             $this->fixFunction($doc, $tokens, $start, $index, $state);
             $this->removeModifierTags($doc, $modifiers);
-        } elseif ($type === 'property') {
-            $native = $typeStart === null ? self::NO_TYPE : $this->typeHint($tokens, $typeStart);
+        } elseif ('property' === $type) {
+            $native = null === $typeStart ? self::NO_TYPE : $this->typeHint($tokens, $typeStart);
             foreach ($doc->getAnnotationsOfType(['var']) as $annotation) {
                 if ($this->isSuperfluous($annotation, $native, $index, $state)) {
                     $annotation->remove();
@@ -83,7 +104,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
 
         $content = $doc->getContent();
 
-        return $content === '' ? '/**  */' : $content;
+        return '' === $content ? '/**  */' : $content;
     }
 
     /**
@@ -95,14 +116,14 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     private function documentedElement(Tokens $tokens, int $docBlock): ?array
     {
         $index = $tokens->next($docBlock);
-        while ($index !== null && $tokens->is($index, T_ATTRIBUTE)) {
+        while (null !== $index && $tokens->is($index, T_ATTRIBUTE)) {
             $end = $tokens->blockEnd($index);
-            $index = $end === null ? null : $tokens->next($end);
+            $index = null === $end ? null : $tokens->next($end);
         }
 
         $modifiers = [];
         $typeStart = null;
-        for (; $index !== null; $index = $tokens->next($index)) {
+        for (; null !== $index; $index = $tokens->next($index)) {
             $token = $tokens->all[$index];
             $text = strtolower($token->text);
 
@@ -122,8 +143,14 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
                 $modifiers[] = $text;
             } elseif (preg_match('/^(public|protected|private)\(set\)$/', $text) === 1) {
                 $modifiers[] = $text;
-            } elseif ($token->is([...self::NAME_TOKENS, T_ARRAY]) || $text === '?' || $text === '|'
-                || ($text === '&' && !$this->isReference($tokens, $index))
+            } elseif (
+                $token->is([...self::NAME_TOKENS, T_ARRAY])
+                || '?' === $text
+                || '|' === $text
+                || (
+                    '&' === $text
+                    && !$this->isReference($tokens, $index)
+                )
             ) {
                 $typeStart ??= $index;
             } else {
@@ -137,18 +164,18 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     private function fixFunction(DocBlock $doc, Tokens $tokens, int $function, int $docBlock, Declarations $declarations): void
     {
         $open = $tokens->nextOf($function, '(');
-        $close = $open === null ? null : $tokens->blockEnd($open);
-        if ($open === null || $close === null) {
+        $close = null === $open ? null : $tokens->blockEnd($open);
+        if (null === $open || null === $close) {
             return;
         }
 
         $parameters = $this->parameters($tokens, $open, $close);
         foreach ($doc->getAnnotationsOfType(['param']) as $annotation) {
             $name = $annotation->getVariableName();
-            $native = $name === null ? self::NO_TYPE : ($parameters[$name] ?? null);
+            $native = null === $name ? self::NO_TYPE : $parameters[$name] ?? null;
 
             // A `@param` naming no parameter is superfluous in itself.
-            if ($native === null || $this->isSuperfluous($annotation, $native, $docBlock, $declarations)) {
+            if (null === $native || $this->isSuperfluous($annotation, $native, $docBlock, $declarations)) {
                 $annotation->remove();
             }
         }
@@ -172,11 +199,11 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
             $token = $tokens->all[$index];
             $code .= $token->text;
 
-            if ($token->text === '(' || $token->text === ',') {
+            if ('(' === $token->text || ',' === $token->text) {
                 $before = $index;
             } elseif ($token->is(T_ATTRIBUTE)) {
                 $end = $tokens->blockEnd($index);
-                if ($end !== null) {
+                if (null !== $end) {
                     $code .= implode('', array_map(
                         static fn (\PhpToken $inner): string => $inner->text,
                         array_slice($tokens->all, $index + 1, $end - $index),
@@ -185,14 +212,15 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
                 }
             } elseif ($token->is(T_VARIABLE)) {
                 $typeStart = $tokens->next($before);
-                $native = $typeStart === null || $typeStart === $index
-                    ? self::NO_TYPE
-                    : $this->typeHint($tokens, $typeStart);
+                $native =
+                    null === $typeStart || $typeStart === $index
+                        ? self::NO_TYPE
+                        : $this->typeHint($tokens, $typeStart);
 
                 if (!$native['allowsNull']) {
                     $equals = $tokens->next($index);
-                    $default = $equals === null || $tokens->all[$equals]->text !== '=' ? null : $tokens->next($equals);
-                    if ($default !== null && strtolower($tokens->all[$default]->text) === 'null') {
+                    $default = null === $equals || '=' !== $tokens->all[$equals]->text ? null : $tokens->next($equals);
+                    if (null !== $default && strtolower($tokens->all[$default]->text) === 'null') {
                         $native['allowsNull'] = true;
                     }
                 }
@@ -227,13 +255,13 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     private function returnType(Tokens $tokens, int $close): array
     {
         $colon = $tokens->next($close);
-        if ($colon === null || $tokens->all[$colon]->text !== ':') {
+        if (null === $colon || ':' !== $tokens->all[$colon]->text) {
             return self::NO_TYPE;
         }
 
         $start = $tokens->next($colon);
 
-        return $start === null ? self::NO_TYPE : $this->typeHint($tokens, $start);
+        return null === $start ? self::NO_TYPE : $this->typeHint($tokens, $start);
     }
 
     /** @return array{types: list<string>, allowsNull: bool} */
@@ -242,9 +270,10 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         $allowsNull = false;
         $types = [];
 
-        while ($index !== null) {
+        while (null !== $index) {
             $text = strtolower($tokens->all[$index]->text);
-            if (in_array($text, ['readonly', 'public', 'protected', 'private', 'final'], true)
+            if (
+                in_array($text, ['readonly', 'public', 'protected', 'private', 'final'], true)
                 || preg_match('/^(public|protected|private)\(set\)$/', $text) === 1
             ) {
                 $index = $tokens->next($index);
@@ -252,24 +281,24 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
                 continue;
             }
 
-            if ($text === '?') {
+            if ('?' === $text) {
                 $allowsNull = true;
                 $index = $tokens->next($index);
             }
 
             $type = '';
-            while ($index !== null && $tokens->is($index, ...self::NAME_TOKENS, ...[T_STATIC, T_ARRAY, T_CALLABLE])) {
+            while (null !== $index && $tokens->is($index, ...self::NAME_TOKENS, ...[T_STATIC, T_ARRAY, T_CALLABLE])) {
                 $type .= $tokens->all[$index]->text;
                 $index = $tokens->next($index);
             }
 
-            if ($type === '' || $index === null) {
+            if ('' === $type || null === $index) {
                 break;
             }
 
             $types[] = $type;
             $glue = $tokens->all[$index]->text;
-            if ($glue !== '|' && ($glue !== '&' || $this->isReference($tokens, $index))) {
+            if ('|' !== $glue && ('&' !== $glue || $this->isReference($tokens, $index))) {
                 break;
             }
 
@@ -288,11 +317,11 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
     /** @param array{types: list<string>, allowsNull: bool} $native */
     private function isSuperfluous(Annotation $annotation, array $native, int $docBlock, Declarations $declarations): bool
     {
-        $types = '(?:\h+' . TypeExpression::REGEX_TYPES . ')?(?!\S)';
+        $types = '(?:\h+'.TypeExpression::REGEX_TYPES.')?(?!\S)';
         $pattern = match ($annotation->getTagName()) {
-            'param' => '{\*\h*@param' . $types . '(?:\h+(?:\&\h*)?(?:\.{3}\h*)?\$\S+)?(?:\s+(?<description>(?!\*+\/)\S+))?}s',
-            'var' => '{\*\h*@var' . $types . '(?:\h+\$\S+)?(?:\s+(?<description>(?!\*\/)\S+))?}s',
-            default => '{\*\h*@return' . $types . '(?:\s+(?<description>(?!\*\/)\S+))?}s',
+            'param' => '{\*\h*@param'.$types.'(?:\h+(?:\&\h*)?(?:\.{3}\h*)?\$\S+)?(?:\s+(?<description>(?!\*+\/)\S+))?}s',
+            'var' => '{\*\h*@var'.$types.'(?:\h+\$\S+)?(?:\s+(?<description>(?!\*\/)\S+))?}s',
+            default => '{\*\h*@return'.$types.'(?:\s+(?<description>(?!\*\/)\S+))?}s',
         };
 
         // Malformed tags and tags with a description are kept.
@@ -300,16 +329,16 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
             return false;
         }
 
-        if (!isset($matches['types']) || $matches['types'] === '') {
+        if (!isset($matches['types']) || '' === $matches['types']) {
             return true;
         }
 
         $documented = $this->comparable($annotation->getTypes(), $docBlock, $declarations);
-        if ($documented === ['null'] && $native['types'] !== ['null']) {
+        if (['null'] === $documented && ['null'] !== $native['types']) {
             return false;
         }
 
-        if ($documented === ['mixed'] && $native['types'] === []) {
+        if (['mixed'] === $documented && [] === $native['types']) {
             return true;
         }
 
@@ -339,7 +368,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
      */
     private function comparable(array $types, int $docBlock, Declarations $declarations): array
     {
-        if (isset($types[0][0]) && $types[0][0] === '?') {
+        if (isset($types[0][0]) && '?' === $types[0][0]) {
             $types = [substr($types[0], 1), 'null'];
         }
 
@@ -348,7 +377,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
                 return implode('&', $this->comparable(explode('&', $type), $docBlock, $declarations));
             }
 
-            if ($type === 'self') {
+            if ('self' === $type) {
                 $type = $declarations->classAt($docBlock) ?? $type;
             }
 
@@ -363,8 +392,8 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
             }
 
             $namespace = $declarations->namespaceAt($docBlock);
-            if ($namespace !== null && !in_array($type, self::RESERVED_TYPES, true)) {
-                return strtolower($namespace) . '\\' . $type;
+            if (null !== $namespace && !in_array($type, self::RESERVED_TYPES, true)) {
+                return strtolower($namespace).'\\'.$type;
             }
 
             return $type;

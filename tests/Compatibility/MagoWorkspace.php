@@ -20,7 +20,7 @@ final class MagoWorkspace
     public function __construct(?string $worker = null)
     {
         $this->root = dirname(__DIR__, 2);
-        $this->worker = $worker ?? $this->root . '/bin/worker.php';
+        $this->worker = $worker ?? $this->root.'/bin/worker.php';
     }
 
     /**
@@ -145,7 +145,9 @@ final class MagoWorkspace
         $rules = [];
         $this->inDirectory(['empty' => "<?php\n"], $php, function (string $directory) use (&$rules): void {
             $output = $this->mago($directory, ['lint', '--list-rules', '--json']);
+            // Log lines surround the list.
             $json = (string) strstr($output, "[\n");
+            $json = substr($json, 0, (int) strrpos($json, "\n]") + 2);
             /** @var list<array{code: string}> $listed */
             $listed = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
             $rules = array_column($listed, 'code');
@@ -163,70 +165,72 @@ final class MagoWorkspace
      */
     private function inDirectory(array $sources, string $php, \Closure $run): array
     {
-        if ($sources === []) {
+        if ([] === $sources) {
             return [];
         }
 
-        $directory = sys_get_temp_dir() . '/mago-symfony-' . bin2hex(random_bytes(6));
-        mkdir($directory . '/src', 0o777, true);
+        $directory = sys_get_temp_dir().'/mago-symfony-'.bin2hex(random_bytes(6));
+        mkdir($directory.'/src', 0o777, true);
 
         try {
             foreach ($sources as $name => $source) {
-                file_put_contents($directory . '/src/' . $name . '.php', $source);
+                file_put_contents($directory.'/src/'.$name.'.php', $source);
             }
 
-            file_put_contents($directory . '/mago.toml', $this->configuration($php));
+            file_put_contents($directory.'/mago.toml', $this->configuration($php));
             $run($directory);
 
             $results = [];
             foreach (array_keys($sources) as $name) {
-                $results[$name] = (string) file_get_contents($directory . '/src/' . $name . '.php');
+                $results[$name] = (string) file_get_contents($directory.'/src/'.$name.'.php');
             }
 
             return $results;
         } finally {
-            foreach (glob($directory . '/src/*.php') ?: [] as $file) {
+            foreach (glob($directory.'/src/*.php') ?: [] as $file) {
                 unlink($file);
             }
 
-            @unlink($directory . '/mago.toml');
-            rmdir($directory . '/src');
+            @unlink($directory.'/mago.toml');
+            rmdir($directory.'/src');
             rmdir($directory);
         }
     }
 
     private function configuration(string $php): string
     {
-        $recommended = (string) file_get_contents($this->root . '/config/mago.toml');
+        $recommended = (string) file_get_contents($this->root.'/config/mago.toml');
         // The recommended file points at the installed package; here it is the repository itself.
         $worker = json_encode([PHP_BINARY, $this->worker], JSON_UNESCAPED_SLASHES);
-        $recommended = preg_replace('/^command = .*$/m', 'command = ' . $worker, $recommended, 1, $count);
-        if ($count !== 1) {
+        $recommended = preg_replace('/^command = .*$/m', 'command = '.$worker, $recommended, 1, $count);
+        if (1 !== $count) {
             throw new \RuntimeException('config/mago.toml has no extension host command.');
         }
 
         // At most two workers, so a test run stays small.
-        return sprintf("php-version = \"%s\"\nthreads = 2\n\n", $php)
-            . "[source]\npaths = [\"src\"]\n\n"
-            . str_replace('command = ', "workers = 2\ncommand = ", (string) $recommended);
+        return sprintf("php-version = \"%s\"\nthreads = 2\n\n", $php)."[source]\npaths = [\"src\"]\n\n".str_replace('command = ', "workers = 2\ncommand = ", (string) $recommended);
     }
 
     /** @param list<string> $arguments */
     private function mago(string $directory, array $arguments): string
     {
+        // A file, not a second pipe, so neither stream can block the other.
+        $errors = $directory.'/stderr';
         $process = proc_open(
-            [PHP_BINARY, $this->root . '/vendor/bin/mago', '--workspace', $directory, ...$arguments],
-            [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+            [PHP_BINARY, $this->root.'/vendor/bin/mago', '--workspace', $directory, ...$arguments],
+            [1 => ['pipe', 'w'], 2 => ['file', $errors, 'w']],
             $pipes,
             $directory,
         );
-        if ($process === false) {
+        if (false === $process) {
             throw new \RuntimeException('Could not start mago.');
         }
 
         $output = (string) stream_get_contents($pipes[1]);
         fclose($pipes[1]);
         $status = proc_close($process);
+        $output .= (string) file_get_contents($errors);
+        unlink($errors);
 
         // 0 is a clean run and 1 means issues or unparsable snippets. Anything
         // else, such as a crashed worker or a broken configuration, would
@@ -241,7 +245,7 @@ final class MagoWorkspace
     private function fingerprint(string $directory): string
     {
         $hashes = [];
-        foreach (glob($directory . '/src/*.php') ?: [] as $file) {
+        foreach (glob($directory.'/src/*.php') ?: [] as $file) {
             $hashes[] = md5_file($file);
         }
 

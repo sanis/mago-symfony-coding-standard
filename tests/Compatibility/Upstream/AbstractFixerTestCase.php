@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace PhpCsFixer\Tests\Test;
 
+use PhpCsFixer\Fixer\FixerInterface;
 use PhpCsFixer\Tests\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\Upstream\RecordingFixer;
 
@@ -21,10 +22,18 @@ abstract class AbstractFixerTestCase extends TestCase
     /** @var RecordingFixer|null */
     protected $fixer;
 
-    /** @var list<array<string, mixed>> */
+    /**
+     * @var list<array{
+     *     expected: string,
+     *     input: string|null,
+     *     configuration: array<array-key, mixed>|null,
+     *     whitespaces: array{indent: string, lineEnding: string}|null,
+     *     file: string|null,
+     * }>
+     */
     public $recorded = [];
 
-    /** @var mixed */
+    /** @var object|null */
     protected $linter;
 
     public function startRecording(): void
@@ -33,15 +42,25 @@ abstract class AbstractFixerTestCase extends TestCase
         $this->recorded = [];
     }
 
+    /** @return RecordingFixer */
     protected function createFixer()
     {
         $class = preg_replace('/^(PhpCsFixer)\\\\Tests(\\\\.+)Test$/', '$1$2', static::class);
 
-        return new RecordingFixer(new $class());
+        $fixer = new $class();
+        if (!$fixer instanceof FixerInterface) {
+            throw new \LogicException(sprintf('%s is not a fixer.', $class));
+        }
+
+        return new RecordingFixer($fixer);
     }
 
     protected function doTest(string $expected, ?string $input = null, ?\SplFileInfo $fileInfo = null): void
     {
+        if (null === $this->fixer) {
+            throw new \LogicException('startRecording() was not called.');
+        }
+
         $this->recorded[] = [
             'expected' => $expected,
             'input' => $input,

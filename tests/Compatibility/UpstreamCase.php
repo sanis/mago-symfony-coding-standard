@@ -20,13 +20,14 @@ final class UpstreamCase
         public readonly ?array $whitespaces,
         public readonly ?string $file,
         public readonly string $minimumPhp,
-    ) {}
+    ) {
+    }
 
     /** Stable across runs and across data provider reordering. */
     public function id(): string
     {
         $content = serialize([$this->input, $this->expected, $this->configuration, $this->whitespaces]);
 
-        return $this->method . ':' . substr(sha1($content), 0, 10);
+        return $this->method.':'.substr(sha1($content), 0, 10);
     }
 }

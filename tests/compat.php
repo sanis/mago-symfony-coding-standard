@@ -19,11 +19,11 @@ use Sanis\MagoSymfony\Tests\Compatibility\KnownFailures;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__).'/vendor/autoload.php';
 
 error_reporting(E_ALL & ~E_DEPRECATED);
 
-$arguments = array_slice($argv, 1);
+$arguments = array_slice($_SERVER['argv'], 1);
 $update = in_array('--update', $arguments, true);
 $show = in_array('--show', $arguments, true);
 $selected = array_values(array_filter($arguments, static fn (string $argument): bool => !str_starts_with($argument, '--')));
@@ -55,7 +55,7 @@ if ($show) {
 }
 
 $differences = 0;
-foreach ($selected === [] ? array_keys($map->entries) : $selected as $fixer) {
+foreach ([] === $selected ? array_keys($map->entries) : $selected as $fixer) {
     if (!$map->entries[$fixer]->status->isDone()) {
         continue;
     }
@@ -91,4 +91,4 @@ foreach ($selected === [] ? array_keys($map->entries) : $selected as $fixer) {
     }
 }
 
-exit($differences === 0 ? 0 : 1);
+exit(0 === $differences ? 0 : 1);

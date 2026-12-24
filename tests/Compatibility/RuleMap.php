@@ -20,8 +20,8 @@ final class RuleMap
     {
         $groups = [];
         $entries = [];
-        $files = glob(dirname(__DIR__, 2) . '/map/fixers/*.php');
-        foreach ($files === false ? [] : $files as $file) {
+        $files = glob(dirname(__DIR__, 2).'/map/fixers/*.php');
+        foreach (false === $files ? [] : $files as $file) {
             $group = basename($file, '.php');
             $groups[$group] = require $file;
             foreach ($groups[$group] as $fixer => $entry) {

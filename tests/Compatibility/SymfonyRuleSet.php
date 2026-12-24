@@ -47,7 +47,11 @@ final class SymfonyRuleSet
         return $this->fixers[$name];
     }
 
-    /** The options Symfony sets explicitly, without the fixer's defaults. */
+    /**
+     * The options Symfony sets explicitly, without the fixer's defaults.
+     *
+     * @return array<array-key, mixed>
+     */
     public function declaredOptions(string $name): array
     {
         $options = $this->rules[$name];
@@ -74,14 +78,17 @@ final class SymfonyRuleSet
     {
         $default = new WhitespacesFixerConfig();
 
-        return null === $whitespaces
-            || $whitespaces === ['indent' => $default->getIndent(), 'lineEnding' => $default->getLineEnding()];
+        return null === $whitespaces || ['indent' => $default->getIndent(), 'lineEnding' => $default->getLineEnding()] === $whitespaces;
     }
 
     /** @param array<array-key, mixed> $configuration */
     private function effective(string $name, array $configuration): mixed
     {
         $fixer = clone $this->fixers[$name];
+        if (!$fixer instanceof ConfigurableFixerInterface) {
+            throw new \LogicException(sprintf('%s takes no configuration.', $name));
+        }
+
         $fixer->configure($configuration);
 
         $property = new \ReflectionProperty($fixer, 'configuration');

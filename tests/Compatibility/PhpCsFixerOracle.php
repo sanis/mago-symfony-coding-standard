@@ -13,7 +13,10 @@ use PhpCsFixer\Tokenizer\Tokens;
  */
 final class PhpCsFixerOracle
 {
-    public function __construct(private readonly SymfonyRuleSet $set) {}
+    public function __construct(
+        private readonly SymfonyRuleSet $set,
+    ) {
+    }
 
     public function fix(string $fixerName, string $code, ?string $fileName = null): string
     {

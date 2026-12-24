@@ -16,9 +16,15 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 final class PhpdocOrderRule extends AbstractDocBlockRule
 {
     private const ORDER = [
-        'param', 'phpstan-param', 'psalm-param',
-        'return', 'phpstan-return', 'psalm-return',
-        'throws', 'phpstan-throws', 'psalm-throws',
+        'param',
+        'phpstan-param',
+        'psalm-param',
+        'return',
+        'phpstan-return',
+        'psalm-return',
+        'throws',
+        'phpstan-throws',
+        'psalm-throws',
     ];
 
     protected function fixerName(): string
@@ -56,7 +62,7 @@ final class PhpdocOrderRule extends AbstractDocBlockRule
         $docBlock = new DocBlock($content);
         $moved = $docBlock->getAnnotationsOfType([$move]);
         $others = $docBlock->getAnnotationsOfType($before);
-        if ($moved === [] || $others === []) {
+        if ([] === $moved || [] === $others) {
             return $content;
         }
 
@@ -64,7 +70,7 @@ final class PhpdocOrderRule extends AbstractDocBlockRule
         $line = $docBlock->getLine($end);
         foreach ($others as $other) {
             // Appending to a line keeps the other line numbers valid.
-            if ($line !== null && $other->start < $end) {
+            if (null !== $line && $other->start < $end) {
                 $line->content .= $other->getContent();
                 $other->remove();
             }
@@ -79,15 +85,15 @@ final class PhpdocOrderRule extends AbstractDocBlockRule
         $docBlock = new DocBlock($content);
         $moved = $docBlock->getAnnotationsOfType([$move]);
         $others = $docBlock->getAnnotationsOfType($after);
-        if ($moved === [] || $others === []) {
+        if ([] === $moved || [] === $others) {
             return $content;
         }
 
         $start = $moved[0]->start;
         $line = $docBlock->getLine($start);
         foreach (array_reverse($others) as $other) {
-            if ($line !== null && $other->end > $start) {
-                $line->content = $other->getContent() . $line->content;
+            if (null !== $line && $other->end > $start) {
+                $line->content = $other->getContent().$line->content;
                 $other->remove();
             }
         }

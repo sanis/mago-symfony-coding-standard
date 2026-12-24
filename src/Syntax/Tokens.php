@@ -27,7 +27,7 @@ final class Tokens
 
     public function is(?int $index, int|string ...$kinds): bool
     {
-        return $index !== null && isset($this->all[$index]) && $this->all[$index]->is($kinds);
+        return null !== $index && isset($this->all[$index]) && $this->all[$index]->is($kinds);
     }
 
     /** The next token that is neither whitespace nor a comment. */

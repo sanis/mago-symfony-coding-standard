@@ -10,15 +10,15 @@ declare(strict_types=1);
 
 use Sanis\MagoSymfony\Tests\Compatibility\Documentation;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+require dirname(__DIR__).'/vendor/autoload.php';
 
 error_reporting(E_ALL & ~E_DEPRECATED);
 
 $root = dirname(__DIR__);
 foreach ((new Documentation())->files() as $path => $content) {
-    if (!is_dir(dirname($root . '/' . $path))) {
-        mkdir(dirname($root . '/' . $path), 0o777, true);
+    if (!is_dir(dirname($root.'/'.$path))) {
+        mkdir(dirname($root.'/'.$path), 0o777, true);
     }
 
-    file_put_contents($root . '/' . $path, $content);
+    file_put_contents($root.'/'.$path, $content);
 }

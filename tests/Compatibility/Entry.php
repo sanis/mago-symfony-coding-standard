@@ -23,7 +23,8 @@ final class Entry
         public readonly ?string $php = null,
         public readonly bool $needsRule = false,
         public readonly bool $potentiallyUnsafe = false,
-    ) {}
+    ) {
+    }
 
     /** Mago's formatter, with the settings in `config/mago.toml`. */
     public static function formatter(string $note = ''): self
@@ -46,7 +47,7 @@ final class Entry
     /** A rule of this extension, named after the PHP-CS-Fixer rule it ports. */
     public static function extension(string $fixer, string $note = ''): self
     {
-        return new self(Status::Extension, ['symfony/' . $fixer], $note);
+        return new self(Status::Extension, ['symfony/'.$fixer], $note);
     }
 
     /**
@@ -58,7 +59,7 @@ final class Entry
         return new self(
             $this->status,
             $this->rules,
-            trim($this->note . ' ' . $why),
+            trim($this->note.' '.$why),
             $this->fixes,
             $this->php,
             needsRule: true,

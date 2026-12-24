@@ -25,13 +25,13 @@ final class ConfigurationTest extends TestCase
     {
         $mapped = self::ABOUT_THE_TOOL;
         foreach ((new RuleMap())->entries as $entry) {
-            if ($entry->status === Status::Builtin) {
+            if (Status::Builtin === $entry->status) {
                 $mapped = [...$mapped, ...$entry->rules];
             }
         }
 
         foreach ((new PageMap())->items() as $item) {
-            if ($item->own?->status === Status::Builtin) {
+            if (Status::Builtin === $item->own?->status) {
                 $mapped = [...$mapped, ...$item->own->rules];
             }
         }
@@ -47,7 +47,7 @@ final class ConfigurationTest extends TestCase
         $mago = new MagoWorkspace();
         $active = [];
         foreach ((new RuleMap())->entries as $fixer => $entry) {
-            if ($entry->status !== Status::Builtin) {
+            if (Status::Builtin !== $entry->status) {
                 continue;
             }
 

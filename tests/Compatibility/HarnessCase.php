@@ -13,7 +13,8 @@ final class HarnessCase
         public readonly string $expected,
         public readonly string $php,
         public readonly bool $computed,
-    ) {}
+    ) {
+    }
 
     public function changes(): bool
     {

@@ -29,7 +29,8 @@ final class Harness
         private readonly CaseSet $cases,
         private readonly RuleMap $map,
         private readonly MagoWorkspace $mago = new MagoWorkspace(),
-    ) {}
+    ) {
+    }
 
     /** Which of the three ways a case can fail a reason describes. */
     public static function kind(string $reason): string
@@ -80,7 +81,7 @@ final class Harness
                 $reason = $this->breaks($case->input, $formatted["in-$i"]) || $this->breaks($case->expected, $formatted["ex-$i"])
                     ? self::BROKEN
                     : $this->formatterReason($fixer, $formatted["in-$i"], $formatted["ex-$i"]);
-                if ($reason !== null) {
+                if (null !== $reason) {
                     $failures[$case->id] = $reason;
                 }
             }
@@ -156,7 +157,7 @@ final class Harness
             foreach (array_values($cases) as $i => $case) {
                 if ($reports["ex-$i"] > 0) {
                     $failures[$case->id] = self::ALTERED_BY_REPORT;
-                } elseif ($case->changes() && $reports["in-$i"] === 0) {
+                } elseif ($case->changes() && 0 === $reports["in-$i"]) {
                     $failures[$case->id] = 'Mago does not report the input.';
                 }
             }
@@ -191,7 +192,7 @@ final class Harness
     {
         $groups = [];
         foreach ($cases as $id => $case) {
-            $php = $minimum !== null && version_compare($minimum, $case->php, '>') ? $minimum : $case->php;
+            $php = null !== $minimum && version_compare($minimum, $case->php, '>') ? $minimum : $case->php;
             $groups[$php][$id] = $case;
         }
 

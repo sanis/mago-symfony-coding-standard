@@ -10,7 +10,7 @@ use Mago\Sdk\Worker;
 use Sanis\MagoSymfony\SymfonyExtension;
 
 // The second path applies when this package is installed under `vendor/`.
-foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+foreach ([__DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php'] as $autoload) {
     if (is_file($autoload)) {
         require $autoload;
 

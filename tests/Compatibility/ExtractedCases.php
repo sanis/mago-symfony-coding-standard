@@ -16,5 +16,6 @@ final class ExtractedCases
         public readonly array $cases,
         public readonly array $problems,
         public readonly int $tooOld,
-    ) {}
+    ) {
+    }
 }

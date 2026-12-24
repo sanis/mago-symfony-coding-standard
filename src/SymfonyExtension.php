@@ -14,7 +14,9 @@ final class SymfonyExtension
 {
     public const VERSION = '0.1.0';
 
-    private function __construct() {}
+    private function __construct()
+    {
+    }
 
     public static function create(): Extension
     {
@@ -33,11 +35,11 @@ final class SymfonyExtension
      */
     public static function rules(): array
     {
-        $files = glob(__DIR__ . '/Rule/*Rule.php');
+        $files = glob(__DIR__.'/Rule/*Rule.php');
         $rules = [];
-        foreach ($files === false ? [] : $files as $file) {
+        foreach (false === $files ? [] : $files as $file) {
             /** @var class-string<Rule> $class */
-            $class = __NAMESPACE__ . '\\Rule\\' . basename($file, '.php');
+            $class = __NAMESPACE__.'\\Rule\\'.basename($file, '.php');
             $rules[] = new $class();
         }
 

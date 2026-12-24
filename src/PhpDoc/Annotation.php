@@ -17,8 +17,10 @@ final class Annotation
     /**
      * @param list<Line> $lines shared with the docblock, so editing them edits it
      */
-    public function __construct(private readonly array $lines, public readonly int $start)
-    {
+    public function __construct(
+        private readonly array $lines,
+        public readonly int $start,
+    ) {
         $this->end = $start + count($lines) - 1;
     }
 
@@ -46,7 +48,7 @@ final class Annotation
     {
         $types = $this->getTypesContent();
 
-        return $types === null ? [] : TypeExpression::split($types);
+        return null === $types ? [] : TypeExpression::split($types);
     }
 
     /** The `$name` a `@param` annotation documents. */
@@ -80,8 +82,12 @@ final class Annotation
 
     private function getTypesContent(): ?string
     {
-        $pattern = '{^(?:\h*\*|/\*\*)[\h*]*@' . $this->getTagName() . '\h+' . TypeExpression::REGEX_TYPES
-            . '(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
+        $pattern =
+            '{^(?:\h*\*|/\*\*)[\h*]*@'
+            .$this->getTagName()
+            .'\h+'
+            .TypeExpression::REGEX_TYPES
+            .'(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
 
         return preg_match($pattern, $this->getContent(), $matches) === 1 ? $matches['types'] : null;
     }

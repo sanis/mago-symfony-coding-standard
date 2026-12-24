@@ -27,25 +27,26 @@ final class Coverage
         public readonly ?int $passed,
         public readonly int $total,
         public readonly int $altered,
-    ) {}
+    ) {
+    }
 
     public static function of(string $fixer, Entry $entry, CaseSet $cases, KnownFailures $known): self
     {
         $changing = array_filter($cases->cases($fixer), static fn (HarnessCase $case): bool => $case->changes());
         if (!$entry->status->isDone()) {
-            $category = $entry->status === Status::Impossible ? self::IMPOSSIBLE : self::NEEDS_RULE;
+            $category = Status::Impossible === $entry->status ? self::IMPOSSIBLE : self::NEEDS_RULE;
 
             return new self($category, $entry, null, count($changing), 0);
         }
 
         $failures = $known->read($fixer);
         $passed = count(array_diff_key($changing, $failures));
-        $altered = count(array_filter($failures, static fn (array $failure): bool => $failure['kind'] === 'altered'));
+        $altered = count(array_filter($failures, static fn (array $failure): bool => 'altered' === $failure['kind']));
 
         $category = match (true) {
             // Reporting a problem is not yet fixing it.
             $entry->needsRule, !$entry->fixes => self::NEEDS_RULE,
-            $passed === count($changing) && $failures === [] => self::DONE,
+            count($changing) === $passed && [] === $failures => self::DONE,
             default => self::PARTIAL,
         };
 

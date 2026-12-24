@@ -15,7 +15,7 @@ final class MagoWorkspaceTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('exited with');
 
-        (new MagoWorkspace(__DIR__ . '/no-such-worker.php'))->fix(['Case' => "<?php\n"], '8.1', ['symfony/phpdoc_order']);
+        (new MagoWorkspace(__DIR__.'/no-such-worker.php'))->fix(['Case' => "<?php\n"], '8.1', ['symfony/phpdoc_order']);
     }
 
     public function testAnUnknownRuleFailsTheRun(): void

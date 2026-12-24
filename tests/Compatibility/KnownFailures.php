@@ -53,11 +53,11 @@ final class KnownFailures
         $kinds = [];
         foreach ($failures as $id => $found) {
             $kind = Harness::kind($found);
-            $reason = ($known[$id]['kind'] ?? null) === $kind ? $known[$id]['reason'] : self::PLACEHOLDER . $found;
+            $reason = ($known[$id]['kind'] ?? null) === $kind ? $known[$id]['reason'] : self::PLACEHOLDER.$found;
             $kinds[$kind][$reason][] = $id;
         }
 
-        if ($kinds === []) {
+        if ([] === $kinds) {
             if (is_file($this->path($fixer))) {
                 unlink($this->path($fixer));
             }
@@ -79,7 +79,7 @@ final class KnownFailures
 
         file_put_contents(
             $this->path($fixer),
-            json_encode($kinds, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n",
+            json_encode($kinds, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n",
         );
     }
 
@@ -88,12 +88,12 @@ final class KnownFailures
     {
         return array_map(
             static fn (string $file): string => basename($file, '.json'),
-            glob(__DIR__ . '/known-failures/*.json') ?: [],
+            glob(__DIR__.'/known-failures/*.json') ?: [],
         );
     }
 
     private function path(string $fixer): string
     {
-        return __DIR__ . '/known-failures/' . $fixer . '.json';
+        return __DIR__.'/known-failures/'.$fixer.'.json';
     }
 }

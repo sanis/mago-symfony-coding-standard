@@ -43,10 +43,10 @@ final class RealCodeTest extends TestCase
 
     public function testTheRecipeSettlesAndDoesOnlyKnownDamage(): void
     {
-        $vendor = dirname(__DIR__, 2) . '/vendor/symfony/';
+        $vendor = dirname(__DIR__, 2).'/vendor/symfony/';
         $sources = [];
         foreach (self::COMPONENTS as $component) {
-            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($vendor . $component, \FilesystemIterator::SKIP_DOTS));
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($vendor.$component, \FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
                 if ($file->getExtension() === 'php') {
                     $name = str_replace(['/', '\\', '.'], '-', substr($file->getPathname(), strlen($vendor), -4));
@@ -85,12 +85,12 @@ final class RealCodeTest extends TestCase
      */
     private static function fixersThatWouldChange(array $sources): array
     {
-        $directory = sys_get_temp_dir() . '/mago-symfony-real-' . bin2hex(random_bytes(6));
+        $directory = sys_get_temp_dir().'/mago-symfony-real-'.bin2hex(random_bytes(6));
         mkdir($directory);
 
         try {
             foreach ($sources as $name => $source) {
-                file_put_contents($directory . '/' . $name . '.php', $source);
+                file_put_contents($directory.'/'.$name.'.php', $source);
             }
 
             $application = new Application();
@@ -117,7 +117,7 @@ final class RealCodeTest extends TestCase
 
             return $fixers;
         } finally {
-            foreach (glob($directory . '/*.php') ?: [] as $file) {
+            foreach (glob($directory.'/*.php') ?: [] as $file) {
                 unlink($file);
             }
 

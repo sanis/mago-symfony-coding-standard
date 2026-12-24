@@ -26,7 +26,7 @@ abstract class AbstractDocBlockRule implements Rule
     final public function getDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            code: 'symfony/' . $this->fixerName(),
+            code: 'symfony/'.$this->fixerName(),
             name: $this->name(),
             description: $this->message(),
             defaultLevel: Level::Warning,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
-final class PhpdocSeparationRuleTest extends RuleTestCase
+final class PhpdocSeparationRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
     {

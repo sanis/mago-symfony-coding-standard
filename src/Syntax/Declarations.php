@@ -26,7 +26,7 @@ final class Declarations
                 $name = $tokens->next($index);
                 $this->namespaces[] = [
                     $index,
-                    $name !== null && $tokens->is($name, T_STRING, T_NAME_QUALIFIED) ? $tokens->all[$name]->text : null,
+                    null !== $name && $tokens->is($name, T_STRING, T_NAME_QUALIFIED) ? $tokens->all[$name]->text : null,
                 ];
             } elseif ($token->is([T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM])) {
                 $end = $this->addClassLike($tokens, $index);
@@ -34,7 +34,7 @@ final class Declarations
             } elseif ($token->is(T_USE) && $index > $bodiesEnd) {
                 // Not a trait use (inside a body) and not a closure's `use (...)`.
                 $next = $tokens->next($index);
-                if ($next !== null && $tokens->all[$next]->text !== '(') {
+                if (null !== $next && '(' !== $tokens->all[$next]->text) {
                     $this->addImport($tokens, $index);
                 }
             }
@@ -82,14 +82,14 @@ final class Declarations
         }
 
         $open = $tokens->nextOf($index, '{');
-        if ($open === null) {
+        if (null === $open) {
             return null;
         }
 
         $end = $tokens->blockEnd($open);
         $name = $tokens->next($index);
         // An anonymous class has no name, and does not change what `self` refers to here.
-        if ($end !== null && $name !== null && $tokens->is($name, T_STRING) && !$tokens->is($index, T_TRAIT)) {
+        if (null !== $end && null !== $name && $tokens->is($name, T_STRING) && !$tokens->is($index, T_TRAIT)) {
             $this->classes[] = [$index, $end, $tokens->all[$name]->text];
         }
 
@@ -103,18 +103,18 @@ final class Declarations
         $alias = null;
         $afterAs = false;
 
-        for ($i = $tokens->next($index); $i !== null; $i = $tokens->next($i)) {
+        for ($i = $tokens->next($index); null !== $i; $i = $tokens->next($i)) {
             $token = $tokens->all[$i];
-            if ($token->text === ';' || $token->text === ',' || $token->text === '}') {
-                $this->import($prefix . $name, $alias);
-                if ($token->text === ';') {
+            if (';' === $token->text || ',' === $token->text || '}' === $token->text) {
+                $this->import($prefix.$name, $alias);
+                if (';' === $token->text) {
                     return;
                 }
 
                 $name = '';
                 $alias = null;
                 $afterAs = false;
-            } elseif ($token->text === '{') {
+            } elseif ('{' === $token->text) {
                 $prefix = $name;
                 $name = '';
             } elseif ($token->is(T_AS)) {
@@ -131,7 +131,7 @@ final class Declarations
     private function import(string $name, ?string $alias): void
     {
         $name = ltrim($name, '\\');
-        if ($name === '' || str_ends_with($name, '\\')) {
+        if ('' === $name || str_ends_with($name, '\\')) {
             return;
         }
 

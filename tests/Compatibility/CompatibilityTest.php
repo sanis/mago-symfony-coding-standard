@@ -64,9 +64,9 @@ final class CompatibilityTest extends TestCase
         $known = new KnownFailures();
         foreach ($known->fixers() as $fixer) {
             foreach ($known->read($fixer) as $id => $failure) {
-                self::assertNotSame('', trim($failure['reason']), $fixer . ':' . $id);
-                self::assertStringStartsNotWith(KnownFailures::PLACEHOLDER, $failure['reason'], $fixer . ':' . $id);
-                self::assertContains($failure['kind'], ['altered', 'broken', 'missed'], $fixer . ':' . $id);
+                self::assertNotSame('', trim($failure['reason']), $fixer.':'.$id);
+                self::assertStringStartsNotWith(KnownFailures::PLACEHOLDER, $failure['reason'], $fixer.':'.$id);
+                self::assertContains($failure['kind'], ['altered', 'broken', 'missed'], $fixer.':'.$id);
             }
         }
     }
@@ -78,12 +78,12 @@ final class CompatibilityTest extends TestCase
         $map = new RuleMap();
         foreach ($known->fixers() as $fixer) {
             foreach ($known->read($fixer) as $id => $failure) {
-                if ($failure['kind'] !== 'broken') {
+                if ('broken' !== $failure['kind']) {
                     continue;
                 }
 
-                self::assertSame(Status::Formatter, $map->entries[$fixer]->status, $fixer . ':' . $id);
-                self::assertStringContainsString('?>', self::cases()->cases($fixer)[$id]->input, $fixer . ':' . $id);
+                self::assertSame(Status::Formatter, $map->entries[$fixer]->status, $fixer.':'.$id);
+                self::assertStringContainsString('?>', self::cases()->cases($fixer)[$id]->input, $fixer.':'.$id);
             }
         }
     }
@@ -92,7 +92,7 @@ final class CompatibilityTest extends TestCase
     {
         $harness = new Harness(self::cases(), new RuleMap());
         foreach ((new RuleMap())->entries as $fixer => $entry) {
-            if ($entry->status !== Status::Builtin || $entry->fixes) {
+            if (Status::Builtin !== $entry->status || $entry->fixes) {
                 continue;
             }
 
@@ -107,7 +107,7 @@ final class CompatibilityTest extends TestCase
     {
         $mago = new MagoWorkspace();
         foreach ((new RuleMap())->entries as $fixer => $entry) {
-            if ($entry->status !== Status::Builtin || !$entry->fixes) {
+            if (Status::Builtin !== $entry->status || !$entry->fixes) {
                 continue;
             }
 

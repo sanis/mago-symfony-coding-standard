@@ -16,13 +16,13 @@ final class DocumentationTest extends TestCase
         $files = (new Documentation())->files();
 
         foreach ($files as $path => $content) {
-            self::assertFileExists($root . '/' . $path, 'Run `composer docs`.');
-            self::assertSame($content, file_get_contents($root . '/' . $path), 'Run `composer docs`.');
+            self::assertFileExists($root.'/'.$path, 'Run `composer docs`.');
+            self::assertSame($content, file_get_contents($root.'/'.$path), 'Run `composer docs`.');
         }
 
         $written = array_map(
-            static fn (string $file): string => 'docs/rules/' . basename($file),
-            glob($root . '/docs/rules/*.md') ?: [],
+            static fn (string $file): string => 'docs/rules/'.basename($file),
+            glob($root.'/docs/rules/*.md') ?: [],
         );
         self::assertSame([], array_diff($written, array_keys($files)), 'A group of rules is gone; delete its page.');
     }

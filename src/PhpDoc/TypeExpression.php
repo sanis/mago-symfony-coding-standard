@@ -214,20 +214,20 @@ final class TypeExpression
         $length = strlen($value);
 
         while ($index < $length) {
-            $pattern = '{\G' . self::REGEX_TYPE . '(?<glue_raw>\h*(?<glue>[|&])\h*(?!$)|$)}';
+            $pattern = '{\G'.self::REGEX_TYPE.'(?<glue_raw>\h*(?<glue>[|&])\h*(?!$)|$)}';
             if (preg_match($pattern, $value, $matches, 0, $index) !== 1) {
                 return [$value];
             }
 
             $glue = $matches['glue'] ?? '';
-            if ($glue === '' && $types === []) {
+            if ('' === $glue && [] === $types) {
                 return [$value];
             }
 
             $types[] = $matches['type'];
             $glues[] = [$glue, $matches['glue_raw'] ?? ''];
             // With mixed glues, `|` wins over `&`, as in PHP-CS-Fixer.
-            if ($glue === '|' || ($glue === '&' && $mainGlue === null)) {
+            if ('|' === $glue || ('&' === $glue && null === $mainGlue)) {
                 $mainGlue = $glue;
             }
 
@@ -239,7 +239,7 @@ final class TypeExpression
         foreach ($types as $position => $type) {
             $member .= $type;
             [$glue, $raw] = $glues[$position];
-            if ($glue === '' || $glue === $mainGlue) {
+            if ('' === $glue || $glue === $mainGlue) {
                 $members[] = $member;
                 $member = '';
             } else {

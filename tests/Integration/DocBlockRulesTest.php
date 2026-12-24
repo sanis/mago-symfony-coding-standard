@@ -21,7 +21,7 @@ final class DocBlockRulesTest extends TestCase
     /** Every PHP file of the development dependencies, a few thousand in all. */
     public function testTheyWriteExactlyWhatPhpCsFixerWritesOnRealCode(): void
     {
-        $vendor = dirname(__DIR__, 2) . '/vendor/';
+        $vendor = dirname(__DIR__, 2).'/vendor/';
         $sources = [];
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($vendor, \FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
@@ -38,7 +38,7 @@ final class DocBlockRulesTest extends TestCase
                 continue;
             }
 
-            $sources['file-' . count($sources)] = $source;
+            $sources['file-'.count($sources)] = $source;
         }
 
         $oracle = new PhpCsFixerOracle(new SymfonyRuleSet());
@@ -79,6 +79,6 @@ final class DocBlockRulesTest extends TestCase
     /** @return list<string> */
     private static function rules(): array
     {
-        return array_map(static fn (string $fixer): string => 'symfony/' . $fixer, self::FIXERS);
+        return array_map(static fn (string $fixer): string => 'symfony/'.$fixer, self::FIXERS);
     }
 }

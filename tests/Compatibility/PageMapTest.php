@@ -23,7 +23,7 @@ final class PageMapTest extends TestCase
     #[DataProvider('items')]
     public function testTheClaimHolds(PageItem $item): void
     {
-        if ($item->own === null) {
+        if (null === $item->own) {
             self::assertNotSame([], $item->fixers);
             self::assertSame([], array_diff($item->fixers, array_keys((new RuleMap())->entries)));
 
@@ -32,7 +32,7 @@ final class PageMapTest extends TestCase
 
         if (!$item->own->status->isDone()) {
             self::assertNull($item->bad);
-            self::assertTrue($item->own->status === Status::Planned || $item->note !== '');
+            self::assertTrue(Status::Planned === $item->own->status || '' !== $item->note);
 
             return;
         }

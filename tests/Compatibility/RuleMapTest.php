@@ -25,7 +25,7 @@ final class RuleMapTest extends TestCase
     public function testTheUpstreamTestsWereInstalled(): void
     {
         self::assertDirectoryExists(
-            dirname(__DIR__, 2) . '/vendor/friendsofphp/php-cs-fixer/tests/Fixer',
+            dirname(__DIR__, 2).'/vendor/friendsofphp/php-cs-fixer/tests/Fixer',
             'PHP-CS-Fixer has to be installed from source: run `composer reinstall friendsofphp/php-cs-fixer --prefer-source`.',
         );
 
@@ -45,7 +45,7 @@ final class RuleMapTest extends TestCase
     {
         $mapped = [];
         foreach ((new RuleMap())->entries as $entry) {
-            if ($entry->status === Status::Extension) {
+            if (Status::Extension === $entry->status) {
                 $mapped = [...$mapped, ...$entry->rules];
             }
         }
@@ -64,7 +64,7 @@ final class RuleMapTest extends TestCase
     public function testWeakCoverageIsNotCalledPartial(): void
     {
         foreach ((new Documentation())->coverage() as $fixer => $coverage) {
-            if ($coverage->category !== Coverage::PARTIAL) {
+            if (Coverage::PARTIAL !== $coverage->category) {
                 continue;
             }
 
@@ -75,7 +75,7 @@ final class RuleMapTest extends TestCase
     public function testEveryRuleThatCannotBeDoneSaysWhy(): void
     {
         foreach ((new RuleMap())->entries as $fixer => $entry) {
-            if ($entry->status === Status::Impossible) {
+            if (Status::Impossible === $entry->status) {
                 self::assertNotSame('', $entry->note, $fixer);
             }
         }

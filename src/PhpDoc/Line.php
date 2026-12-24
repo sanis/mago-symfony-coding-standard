@@ -11,12 +11,14 @@ namespace Sanis\MagoSymfony\PhpDoc;
  */
 final class Line
 {
-    public function __construct(public string $content) {}
+    public function __construct(
+        public string $content,
+    ) {
+    }
 
     public function containsUsefulContent(): bool
     {
-        return preg_match('/\*\s*\S+/', $this->content) === 1
-            && trim(str_replace(['/', '*'], ' ', $this->content)) !== '';
+        return preg_match('/\*\s*\S+/', $this->content) === 1 && trim(str_replace(['/', '*'], ' ', $this->content)) !== '';
     }
 
     /** A line with a tag is the first line of an annotation. */
@@ -45,7 +47,7 @@ final class Line
     public function addBlank(): void
     {
         if (preg_match('/^(\h*\*)[^\r\n]*(\r?\n)$/', $this->content, $matches) === 1) {
-            $this->content .= $matches[1] . $matches[2];
+            $this->content .= $matches[1].$matches[2];
         }
     }
 }

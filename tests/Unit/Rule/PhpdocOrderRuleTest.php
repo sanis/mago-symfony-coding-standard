@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
-final class PhpdocOrderRuleTest extends RuleTestCase
+final class PhpdocOrderRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
     {

@@ -20,7 +20,7 @@ final class DocBlock
     public function __construct(string $content)
     {
         $parts = preg_split('/([^\n\r]+\R*)/', $content, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE);
-        foreach ($parts === false ? [$content] : $parts as $part) {
+        foreach (false === $parts ? [$content] : $parts as $part) {
             $this->lines[] = new Line($part);
         }
     }
@@ -44,7 +44,7 @@ final class DocBlock
     /** @return list<Annotation> */
     public function getAnnotations(): array
     {
-        if ($this->annotations !== null) {
+        if (null !== $this->annotations) {
             return $this->annotations;
         }
 
@@ -86,7 +86,7 @@ final class DocBlock
             if (!$line->containsUsefulContent()) {
                 // A blank line ends the annotation unless its description goes on after it.
                 $next = $this->getLine($index + 1);
-                if ($next === null || !$next->containsUsefulContent() || $next->containsATag()) {
+                if (null === $next || !$next->containsUsefulContent() || $next->containsATag()) {
                     break;
                 }
             }

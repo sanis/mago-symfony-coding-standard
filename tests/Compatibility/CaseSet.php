@@ -68,7 +68,8 @@ final class CaseSet
 
         foreach ($extracted->cases as $upstream) {
             $input = $upstream->input ?? $upstream->expected;
-            $asSymfony = $this->ruleSet->isSymfonyWhitespace($upstream->whitespaces)
+            $asSymfony =
+                $this->ruleSet->isSymfonyWhitespace($upstream->whitespaces)
                 && $this->ruleSet->isSymfonyConfiguration($fixer, $upstream->configuration);
 
             try {

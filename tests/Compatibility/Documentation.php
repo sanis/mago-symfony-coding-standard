@@ -21,8 +21,9 @@ final class Documentation
     /** @var array<string, Coverage> */
     private array $coverage = [];
 
-    public function __construct(private readonly CaseSet $cases = new CaseSet())
-    {
+    public function __construct(
+        private readonly CaseSet $cases = new CaseSet(),
+    ) {
         $this->root = dirname(__DIR__, 2);
         $this->map = new RuleMap();
 
@@ -43,16 +44,16 @@ final class Documentation
     {
         $files = [];
         foreach ($this->map->groups as $group => $entries) {
-            $files['docs/rules/' . $group . '.md'] = $this->group($group, array_keys($entries));
+            $files['docs/rules/'.$group.'.md'] = $this->group($group, array_keys($entries));
         }
 
         $files['docs/symfony-page.md'] = $this->page();
 
-        $readme = (string) file_get_contents($this->root . '/README.md');
+        $readme = (string) file_get_contents($this->root.'/README.md');
         $pattern = sprintf('~%s.*?%s~s', preg_quote(self::START, '~'), preg_quote(self::END, '~'));
-        $block = self::START . "\n\n" . $this->summary() . "\n" . self::END;
+        $block = self::START."\n\n".$this->summary()."\n".self::END;
         $updated = preg_replace_callback($pattern, static fn (): string => $block, $readme, 1, $count);
-        if ($count !== 1) {
+        if (1 !== $count) {
             throw new \RuntimeException('README.md has lost its coverage markers.');
         }
 
@@ -65,7 +66,7 @@ final class Documentation
     private function group(string $group, array $fixers): string
     {
         $lines = [
-            '# Rules: ' . str_replace('_', ' ', $group),
+            '# Rules: '.str_replace('_', ' ', $group),
             '',
             sprintf('Written by `composer docs` from `map/fixers/%s.php` and the harness results.', $group),
             '',
@@ -80,26 +81,29 @@ final class Documentation
         foreach ($fixers as $fixer) {
             $coverage = $this->coverage[$fixer];
             $options = $this->cases->ruleSet->declaredOptions($fixer);
-            $lines[] = '| ' . implode(' | ', [
-                '`' . $fixer . '`',
-                $options === [] ? '' : '`' . str_replace('|', '\\|', (string) json_encode($options, JSON_UNESCAPED_SLASHES)) . '`',
-                $coverage->category,
-                $this->mechanism($coverage->entry),
-                $coverage->passed === null ? (string) $coverage->total : $coverage->passed . ' of ' . $coverage->total,
-                $coverage->altered === 0 ? '' : (string) $coverage->altered,
-                str_replace('|', '\\|', $coverage->entry->note),
-            ]) . ' |';
+            $lines[] =
+                '| '
+                .implode(' | ', [
+                    '`'.$fixer.'`',
+                    [] === $options ? '' : '`'.str_replace('|', '\\|', (string) json_encode($options, JSON_UNESCAPED_SLASHES)).'`',
+                    $coverage->category,
+                    $this->mechanism($coverage->entry),
+                    null === $coverage->passed ? (string) $coverage->total : $coverage->passed.' of '.$coverage->total,
+                    0 === $coverage->altered ? '' : (string) $coverage->altered,
+                    str_replace('|', '\\|', $coverage->entry->note),
+                ])
+                .' |';
         }
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 
     private function mechanism(Entry $entry): string
     {
-        $rules = implode(', ', array_map(static fn (string $rule): string => '`' . $rule . '`', $entry->rules));
+        $rules = implode(', ', array_map(static fn (string $rule): string => '`'.$rule.'`', $entry->rules));
         $mechanism = match ($entry->status) {
             Status::Formatter => 'formatter',
-            Status::Builtin => $rules . ($entry->fixes ? '' : ' (no exact fix)'),
+            Status::Builtin => $rules.($entry->fixes ? '' : ' (no exact fix)'),
             Status::Extension => 'this extension',
             Status::Planned, Status::Impossible => '',
         };
@@ -107,7 +111,7 @@ final class Documentation
             $mechanism .= ', needs `--potentially-unsafe`';
         }
 
-        return $entry->php === null ? $mechanism : $mechanism . ', PHP ' . $entry->php . '+';
+        return null === $entry->php ? $mechanism : $mechanism.', PHP '.$entry->php.'+';
     }
 
     private function page(): string
@@ -119,25 +123,25 @@ final class Documentation
             'Written by `composer docs` from `map/symfony-page.php`.',
         ];
         foreach ((new PageMap())->sections as $section => $items) {
-            array_push($lines, '', '## ' . $section, '', '| Requirement | Coverage | Done by | Notes |', '| --- | --- | --- | --- |');
+            array_push($lines, '', '## '.$section, '', '| Requirement | Coverage | Done by | Notes |', '| --- | --- | --- | --- |');
             foreach ($items as $item) {
-                $by = $item->own === null
+                $by = null === $item->own
                     ? implode(', ', array_map(
                         fn (string $fixer): string => sprintf('`%s` (%s)', $fixer, $this->coverage[$fixer]->category),
                         $item->fixers,
                     ))
                     : $this->mechanism($item->own);
-                $lines[] = '| ' . implode(' | ', [$item->requirement, $this->pageCategory($item), $by, $item->note]) . ' |';
+                $lines[] = '| '.implode(' | ', [$item->requirement, $this->pageCategory($item), $by, $item->note]).' |';
             }
         }
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 
     /** Page requirements that PHP-CS-Fixer does not check are never "done" by reporting alone. */
     public function pageCategory(PageItem $item): string
     {
-        if ($item->own !== null) {
+        if (null !== $item->own) {
             return match ($item->own->status) {
                 Status::Planned => Coverage::NEEDS_RULE,
                 Status::Impossible => Coverage::IMPOSSIBLE,
@@ -168,12 +172,12 @@ final class Documentation
             foreach ($mechanisms as $name => $status) {
                 $count = count(array_filter($in, static fn (Coverage $coverage): bool => $coverage->entry->status === $status));
                 if ($count > 0) {
-                    $detail[] = $count . ' ' . $name;
+                    $detail[] = $count.' '.$name;
                 }
             }
 
-            $planned = count(array_filter($in, static fn (Coverage $coverage): bool => $coverage->entry->status === Status::Planned));
-            if ($category === Coverage::NEEDS_RULE) {
+            $planned = count(array_filter($in, static fn (Coverage $coverage): bool => Status::Planned === $coverage->entry->status));
+            if (Coverage::NEEDS_RULE === $category) {
                 $detail = [sprintf('%d with nothing yet, %d covered in part', $planned, count($in) - $planned)];
             }
 
@@ -181,7 +185,7 @@ final class Documentation
                 '| %s | %d%s |',
                 $category,
                 count($in),
-                $detail === [] || $category === Coverage::IMPOSSIBLE ? '' : ' (' . implode(', ', $detail) . ')',
+                [] === $detail || Coverage::IMPOSSIBLE === $category ? '' : ' ('.implode(', ', $detail).')',
             );
         }
 
@@ -207,6 +211,6 @@ final class Documentation
             'Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).',
         );
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 }

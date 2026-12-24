@@ -12,12 +12,12 @@ final class PageMap
 
     public function __construct()
     {
-        $this->sections = require dirname(__DIR__, 2) . '/map/symfony-page.php';
+        $this->sections = require dirname(__DIR__, 2).'/map/symfony-page.php';
     }
 
     /** @return list<PageItem> */
     public function items(): array
     {
-        return array_merge(...array_values($this->sections));
+        return array_values(array_merge(...array_values($this->sections)));
     }
 }

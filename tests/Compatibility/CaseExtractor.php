@@ -9,7 +9,7 @@ use PhpCsFixer\Tests\Test\AbstractFixerTestCase;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\SkippedTest;
 
-require_once __DIR__ . '/Upstream/AbstractFixerTestCase.php';
+require_once __DIR__.'/Upstream/AbstractFixerTestCase.php';
 
 /**
  * Runs the upstream test methods of one fixer and collects the cases they assert.
@@ -21,27 +21,30 @@ final class CaseExtractor
 
     public function extract(FixerInterface $fixer): ExtractedCases
     {
-        $class = str_replace('PhpCsFixer\\', 'PhpCsFixer\\Tests\\', $fixer::class) . 'Test';
+        $class = str_replace('PhpCsFixer\\', 'PhpCsFixer\\Tests\\', $fixer::class).'Test';
         $cases = [];
         $problems = [];
         $tooOld = 0;
+        if (!is_subclass_of($class, AbstractFixerTestCase::class)) {
+            throw new \RuntimeException(sprintf('The upstream test %s is missing: install PHP-CS-Fixer from source.', $class));
+        }
 
         foreach ((new \ReflectionClass($class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
             $name = $method->getName();
             // Invalid-configuration tests assert exceptions, not code.
-            if (!str_starts_with($name, 'test') || str_contains($name, 'Invalid') || $method->class === AbstractFixerTestCase::class) {
+            if (!str_starts_with($name, 'test') || str_contains($name, 'Invalid') || AbstractFixerTestCase::class === $method->class) {
                 continue;
             }
 
             $minimumPhp = $this->minimumPhp($method);
             $providers = $this->providers($method);
 
-            foreach ($providers === [] ? [[]] : $this->datasets($class, $providers) as $dataset => $arguments) {
-                if ($providers === [] && $method->getNumberOfRequiredParameters() > 0) {
+            foreach ([] === $providers ? [[]] : $this->datasets($class, $providers) as $dataset => $arguments) {
+                if ([] === $providers && $method->getNumberOfRequiredParameters() > 0) {
                     continue;
                 }
 
-                if ($minimumPhp === null) {
+                if (null === $minimumPhp) {
                     ++$tooOld;
 
                     continue;
@@ -56,7 +59,7 @@ final class CaseExtractor
                     continue;
                 } catch (\Throwable $error) {
                     // Methods that inspect the fixer itself never call doTest().
-                    if ($test->recorded === []) {
+                    if ([] === $test->recorded) {
                         $problems[$name] = $error::class;
 
                         continue;
@@ -95,7 +98,7 @@ final class CaseExtractor
             }
         }
 
-        if ($providers === [] && preg_match_all('/@dataProvider\s+(\w+)/', (string) $method->getDocComment(), $matches)) {
+        if ([] === $providers && preg_match_all('/@dataProvider\s+(\w+)/', (string) $method->getDocComment(), $matches)) {
             $providers = $matches[1];
         }
 
@@ -131,7 +134,10 @@ final class CaseExtractor
 
         $minimum = self::LOWEST_PHP;
         foreach ($constraints as $constraint) {
-            preg_match('/^\s*([<>=]*)\s*([\d.]+)/', $constraint, $parts);
+            if (preg_match('/^\s*([<>=]*)\s*([\d.]+)/', $constraint, $parts) !== 1) {
+                throw new \RuntimeException(sprintf('Unreadable PHP requirement "%s".', $constraint));
+            }
+
             [, $operator, $version] = $parts;
             if (str_starts_with($operator, '<')) {
                 if (version_compare($version, self::LOWEST_PHP, '<=')) {

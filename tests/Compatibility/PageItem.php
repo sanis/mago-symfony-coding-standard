@@ -24,7 +24,8 @@ final class PageItem
         public readonly ?string $good = null,
         public readonly ?string $bad = null,
         public readonly string $file = 'Example',
-    ) {}
+    ) {
+    }
 
     public static function checkedBy(string $requirement, string ...$fixers): self
     {
@@ -53,7 +54,7 @@ final class PageItem
             $this->requirement,
             $this->fixers,
             $this->own,
-            trim($this->note . ' ' . $note),
+            trim($this->note.' '.$note),
             $this->good,
             $this->bad,
             $this->file,
