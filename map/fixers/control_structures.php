@@ -13,7 +13,7 @@ return [
     'empty_loop_condition' => Entry::planned(),
     'include' => Entry::formatter(),
     'no_alternative_syntax' => Entry::reports('no-alternative-syntax'),
-    'no_empty_statement' => Entry::builtin('no-noop'),
+    'no_empty_statement' => Entry::builtin('no-noop')->needsRule(),
     'no_unneeded_braces' => Entry::formatter()->needsRule(),
     'no_unneeded_control_parentheses' => Entry::formatter(),
     'no_useless_else' => Entry::reports('no-redundant-else', 'Mago also reports an `else` after a branch that returns or throws where PHP-CS-Fixer keeps it, as the Symfony page asks.')->needsRule(),

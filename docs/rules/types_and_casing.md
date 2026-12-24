@@ -1,0 +1,26 @@
+# Rules: types and casing
+
+Written by `composer docs` from `map/fixers/types_and_casing.php` and the harness results.
+
+"Cases" counts the upstream cases in which the code has to change, and how
+many of them come out exactly. "Damaged" counts cases in which code that
+was already right is changed or reported.
+
+| PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `class_reference_name_casing` |  | needs an extension rule |  | 11 |  |  |
+| `constant_case` |  | done | formatter | 19 of 19 |  |  |
+| `integer_literal_case` |  | needs an extension rule |  | 11 |  |  |
+| `lowercase_cast` |  | done | formatter | 40 of 40 |  |  |
+| `lowercase_keywords` |  | partial | formatter | 8 of 10 |  |  |
+| `lowercase_static_reference` |  | done | formatter | 22 of 22 |  |  |
+| `magic_constant_casing` |  | needs an extension rule |  | 13 |  |  |
+| `magic_method_casing` |  | needs an extension rule |  | 42 |  |  |
+| `native_function_casing` |  | needs an extension rule |  | 7 |  |  |
+| `native_type_declaration_casing` |  | done | formatter | 56 of 56 |  |  |
+| `no_short_bool_cast` |  | needs an extension rule | `no-short-bool-cast` (no exact fix) | 3 of 3 |  |  |
+| `no_unset_cast` |  | needs an extension rule |  | 5 |  |  |
+| `nullable_type_declaration` |  | done | formatter | 13 of 13 |  |  |
+| `nullable_type_declaration_for_default_null_value` |  | needs an extension rule | `explicit-nullable-param`, PHP 8.4+ | 47 of 61 |  |  |
+| `ordered_types` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | partial | formatter | 9 of 10 |  |  |
+| `short_scalar_cast` |  | needs an extension rule | `deprecated-cast`, PHP 8.5+ | 8 of 20 |  |  |

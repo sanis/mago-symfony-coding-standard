@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Compatibility;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhp;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Every rule the map calls covered runs PHP-CS-Fixer's own cases through Mago.
+ * The cases that do not pass must be exactly the listed ones, so a case that
+ * starts to pass fails the test until it is taken off its list.
+ */
+#[RequiresPhp('>= 8.5')]
+final class CompatibilityTest extends TestCase
+{
+    private static ?CaseSet $cases = null;
+
+    /** @return iterable<string, array{string}> */
+    public static function coveredFixers(): iterable
+    {
+        foreach ((new RuleMap())->entries as $fixer => $entry) {
+            if ($entry->status->isDone()) {
+                yield $fixer => [$fixer];
+            }
+        }
+    }
+
+    #[DataProvider('coveredFixers')]
+    public function testCasesFailExactlyAsListed(string $fixer): void
+    {
+        $harness = new Harness(self::cases(), new RuleMap());
+
+        $found = array_map(Harness::kind(...), $harness->failures($fixer));
+        $listed = array_map(static fn (array $failure): string => $failure['kind'], (new KnownFailures())->read($fixer));
+        ksort($found);
+        ksort($listed);
+
+        self::assertSame(
+            $listed,
+            $found,
+            sprintf('Run `composer compat -- %s` to see the difference, with `--update` to rewrite the list.', $fixer),
+        );
+    }
+
+    public function testEveryListedCaseStillExists(): void
+    {
+        $known = new KnownFailures();
+        $map = new RuleMap();
+        foreach ($known->fixers() as $fixer) {
+            self::assertTrue($map->entries[$fixer]->status->isDone(), sprintf('%s has a list but nothing covers it.', $fixer));
+            self::assertSame(
+                [],
+                array_keys(array_diff_key($known->read($fixer), self::cases()->cases($fixer))),
+                sprintf('%s lists cases that are no longer extracted.', $fixer),
+            );
+        }
+    }
+
+    public function testEveryListedCaseHasAWrittenCause(): void
+    {
+        $known = new KnownFailures();
+        foreach ($known->fixers() as $fixer) {
+            foreach ($known->read($fixer) as $id => $failure) {
+                self::assertNotSame('', trim($failure['reason']), $fixer . ':' . $id);
+                self::assertStringStartsNotWith(KnownFailures::PLACEHOLDER, $failure['reason'], $fixer . ':' . $id);
+                self::assertContains($failure['kind'], ['altered', 'broken', 'missed'], $fixer . ':' . $id);
+            }
+        }
+    }
+
+    /** Only the formatter may leave code that no longer parses, and only as listed here. */
+    public function testNoFixBreaksCode(): void
+    {
+        $known = new KnownFailures();
+        $map = new RuleMap();
+        foreach ($known->fixers() as $fixer) {
+            foreach ($known->read($fixer) as $id => $failure) {
+                if ($failure['kind'] !== 'broken') {
+                    continue;
+                }
+
+                self::assertSame(Status::Formatter, $map->entries[$fixer]->status, $fixer . ':' . $id);
+                self::assertStringContainsString('?>', self::cases()->cases($fixer)[$id]->input, $fixer . ':' . $id);
+            }
+        }
+    }
+
+    public function testRulesThatOnlyReportDoNotBreakCodeWhenTheirFixesRun(): void
+    {
+        $harness = new Harness(self::cases(), new RuleMap());
+        foreach ((new RuleMap())->entries as $fixer => $entry) {
+            if ($entry->status !== Status::Builtin || $entry->fixes) {
+                continue;
+            }
+
+            $failures = $harness->failuresWith($fixer, Entry::builtin(implode(' ', $entry->rules), '', $entry->php));
+
+            self::assertNotContains(Harness::BROKEN, $failures, $fixer);
+        }
+    }
+
+    /** The fixes the map says need `--potentially-unsafe` are the ones that do. */
+    public function testFixSafetyIsRecorded(): void
+    {
+        $mago = new MagoWorkspace();
+        foreach ((new RuleMap())->entries as $fixer => $entry) {
+            if ($entry->status !== Status::Builtin || !$entry->fixes) {
+                continue;
+            }
+
+            $passing = array_filter(
+                array_diff_key(self::cases()->cases($fixer), (new KnownFailures())->read($fixer)),
+                static fn (HarnessCase $case): bool => $case->changes(),
+            );
+            $groups = [];
+            foreach (array_values($passing) as $i => $case) {
+                $groups[$entry->php ?? $case->php]["case-$i"] = $case;
+            }
+
+            $unfixed = 0;
+            foreach ($groups as $php => $cases) {
+                $fixed = $mago->fix(
+                    array_map(static fn (HarnessCase $case): string => $case->input, $cases),
+                    (string) $php,
+                    $entry->rules,
+                    safety: [],
+                );
+                foreach ($cases as $name => $case) {
+                    $unfixed += $fixed[$name] === $case->expected ? 0 : 1;
+                }
+            }
+
+            self::assertSame($entry->potentiallyUnsafe, $unfixed > 0, $fixer);
+        }
+    }
+
+    private static function cases(): CaseSet
+    {
+        return self::$cases ??= new CaseSet();
+    }
+}

@@ -1,0 +1,78 @@
+# The Symfony coding standard page
+
+Every requirement of <https://symfony.com/doc/current/contributing/code/standards.html>.
+Written by `composer docs` from `map/symfony-page.php`.
+
+## Structure
+
+| Requirement | Coverage | Done by | Notes |
+| --- | --- | --- | --- |
+| A single space after each comma delimiter. | done | `whitespace_after_comma_in_array` (done), `method_argument_space` (done) |  |
+| A single space around binary operators, except concatenation. | done | `binary_operator_spaces` (done), `concat_space` (done) |  |
+| Unary operators adjacent to their variable. | done | `unary_operator_spaces` (done) |  |
+| Identical comparison, unless type juggling is needed. | reported | `identity-comparison` (no exact fix) | It cannot tell when the juggling is wanted. |
+| Yoda conditions when comparing a variable with an expression. | needs an extension rule | `yoda_style` (needs an extension rule) |  |
+| A comma after the last item of a multi-line array. | partial | `trailing_comma_in_multiline` (partial) |  |
+| A blank line before `return`, unless it is alone in its block. | partial | `blank_line_before_statement` (partial) |  |
+| `return null;` for a nullable value, `return;` in a `void` function. | needs an extension rule |  |  |
+| No `void` return type on methods in tests. | needs an extension rule |  |  |
+| Braces around every control structure body. | needs an extension rule | `control_structure_braces` (needs an extension rule) |  |
+| One class per file, private helper classes aside. | reported | `single-class-per-file` (no exact fix) | Mago reports helper classes too. |
+| Parent class and interfaces on the line of the class name. | partial | `class_definition` (partial) |  |
+| Properties before methods. | needs an extension rule |  | PHP-CS-Fixer's `ordered_class_elements` only orders trait imports in Symfony's set. |
+| Public, then protected, then private methods; constructor, `setUp()` and `tearDown()` first. | needs an extension rule |  |  |
+| Arguments on one line with the name, except promoted constructor properties, one per line. | done | `method_argument_space` (done) | Disagreement: Symfony's set keeps arguments written over several lines (`on_multiline: ignore`). |
+| Parentheses when instantiating a class. | partial | `new_with_parentheses` (partial) | Disagreement: Symfony's set removes them for anonymous classes. |
+| Exception and error messages built with `sprintf()`. | needs an extension rule |  |  |
+| No backticks in messages; names are quoted with double quotes. | needs an extension rule |  |  |
+| Messages start with a capital letter and end with a dot. | needs an extension rule |  |  |
+| `get_debug_type()`, not `::class`, for class names in messages. | needs an extension rule |  |  |
+| No `else`, `elseif` or `break` after a branch that returns or throws. | needs an extension rule | `no_useless_else` (needs an extension rule) | Disagreement: Symfony's set keeps some of them. |
+| No spaces around the brackets of an offset. | partial | `no_spaces_around_offset` (partial) |  |
+| A `use` statement for every class outside the global namespace. | needs an extension rule | `fully_qualified_strict_types` (needs an extension rule), `global_namespace_import` (needs an extension rule) |  |
+| `null` last in a union type, also in PHPDoc. | partial | `ordered_types` (partial), `phpdoc_types_order` (needs an extension rule) |  |
+
+## Naming
+
+| Requirement | Coverage | Done by | Notes |
+| --- | --- | --- | --- |
+| camelCase variables, functions, methods and arguments. | reported | `variable-name`, `function-name`, `method-name`, `property-name` (no exact fix) |  |
+| snake_case configuration parameters, route names and Twig variables. | not possible |  | They are values in YAML, Twig and PHP strings, which a linter cannot tell from other strings. |
+| SCREAMING_SNAKE_CASE constants. | reported | `constant-name` (no exact fix) |  |
+| UpperCamelCase enumeration cases. | needs an extension rule |  |  |
+| Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names. | reported | `class-name`, `interface-name`, `trait-name`, `enum-name` (no exact fix) | A missing namespace is not reported. |
+| Abstract classes prefixed `Abstract`, PHPUnit test cases aside. | reported | `class-name` (no exact fix) | Mago reports `*TestCase` classes too. |
+| Interfaces suffixed `Interface`. | reported | `interface-name` (no exact fix) |  |
+| Traits suffixed `Trait`. | reported | `trait-name` (no exact fix) |  |
+| No other suffixes for classes and enumerations. | needs an extension rule |  |  |
+| Exceptions suffixed `Exception`. | needs an extension rule |  |  |
+| Attributes about service configuration prefixed `As`. | not possible |  | What an attribute is for cannot be read from its code. |
+| Attributes about controller arguments prefixed `Map`. | not possible |  | What an attribute is for cannot be read from its code. |
+| UpperCamelCase PHP file names. | reported | `file-name` (no exact fix) | A file named after its class, whose name is checked above. |
+| snake_case names for Twig templates and web assets. | not possible |  | They are not PHP files. |
+| `bool`, `int` and `float` in PHPDoc and casts. | needs an extension rule | `phpdoc_scalar` (needs an extension rule), `short_scalar_cast` (needs an extension rule) |  |
+
+## Service naming
+
+| Requirement | Coverage | Done by | Notes |
+| --- | --- | --- | --- |
+| A service is named after its class; further services of a class use lowercase names. | not possible |  | Service definitions live in YAML, XML and configurator calls, out of a style rule's reach. |
+| Lowercase parameter names, except environment variables. | not possible |  | Parameters live in configuration files. |
+| A class alias for every public service. | not possible |  | Whether a service is public is decided by the container, not one file. |
+
+## Documentation
+
+| Requirement | Coverage | Done by | Notes |
+| --- | --- | --- | --- |
+| PHPDoc only where it adds to the name, the native type and the context. | partial | `no_superfluous_phpdoc_tags` (done), `phpdoc_no_useless_inheritdoc` (needs an extension rule) | Whether a description adds anything takes a reader. |
+| Only the annotations and types of the PHPDoc reference. | needs an extension rule |  |  |
+| Annotations grouped by type, with a blank line between groups. | done | `phpdoc_separation` (done) |  |
+| No `@return` when a method returns nothing. | needs an extension rule |  | `no_superfluous_phpdoc_tags` covers `@return void` next to a native `void`. |
+| No one-line PHPDoc on classes, methods and functions. | needs an extension rule |  |  |
+| `@author` may be added. | not possible |  | Optional, so there is nothing to enforce. |
+
+## License
+
+| Requirement | Coverage | Done by | Notes |
+| --- | --- | --- | --- |
+| The license header at the top of every file. | needs an extension rule |  | Applies to Symfony's own repository; PHP-CS-Fixer sets it there, not in `@Symfony`. |

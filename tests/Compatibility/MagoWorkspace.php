@@ -93,6 +93,70 @@ final class MagoWorkspace
     }
 
     /**
+     * The whole recipe of the README with the shipped configuration and no
+     * `--only`: format, fix until nothing changes, format again.
+     *
+     * @param array<array-key, string> $sources
+     *
+     * @return array<array-key, string>
+     */
+    public function recipe(array $sources, string $php): array
+    {
+        return $this->inDirectory($sources, $php, function (string $directory): void {
+            $this->mago($directory, ['format']);
+
+            $previous = null;
+            for ($pass = 0; $pass < self::MAXIMUM_PASSES; ++$pass) {
+                $this->mago($directory, ['lint', '--fix', '--potentially-unsafe']);
+                $current = $this->fingerprint($directory);
+                if ($current === $previous) {
+                    $this->mago($directory, ['format']);
+
+                    return;
+                }
+
+                $previous = $current;
+            }
+
+            throw new \RuntimeException('Fixes do not settle.');
+        });
+    }
+
+    /**
+     * @param array<array-key, string> $sources
+     *
+     * @return list<string> the code of every issue the shipped configuration reports, without `--only`
+     */
+    public function issues(array $sources, string $php): array
+    {
+        $codes = [];
+        $this->inDirectory($sources, $php, function (string $directory) use (&$codes): void {
+            $output = $this->mago($directory, ['lint', '--reporting-format', 'emacs']);
+            preg_match_all('~\.php:\d+:\d+:\w+ - ([\w/-]+):~', $output, $matches);
+            $codes = $matches[1];
+        });
+
+        return $codes;
+    }
+
+    /** @return list<string> the built-in rules the shipped configuration leaves on */
+    public function activeRules(string $php): array
+    {
+        $rules = [];
+        $this->inDirectory(['empty' => "<?php\n"], $php, function (string $directory) use (&$rules): void {
+            $output = $this->mago($directory, ['lint', '--list-rules', '--json']);
+            $json = (string) strstr($output, "[\n");
+            /** @var list<array{code: string}> $listed */
+            $listed = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+            $rules = array_column($listed, 'code');
+        });
+
+        sort($rules);
+
+        return $rules;
+    }
+
+    /**
      * @param array<array-key, string> $sources keys must be usable as file names
      *
      * @return array<array-key, string>

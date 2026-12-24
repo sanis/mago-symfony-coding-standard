@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Compatibility;
+
+/**
+ * Writes the rule map and the coverage numbers as Markdown: `docs/rules/`, one
+ * file per group of `map/fixers/`, `docs/symfony-page.md`, and the block between
+ * the coverage markers of the README.
+ */
+final class Documentation
+{
+    private const START = '<!-- coverage:start, written by `composer docs` -->';
+    private const END = '<!-- coverage:end -->';
+
+    private readonly string $root;
+
+    private readonly RuleMap $map;
+
+    /** @var array<string, Coverage> */
+    private array $coverage = [];
+
+    public function __construct(private readonly CaseSet $cases = new CaseSet())
+    {
+        $this->root = dirname(__DIR__, 2);
+        $this->map = new RuleMap();
+
+        $known = new KnownFailures();
+        foreach ($this->map->entries as $fixer => $entry) {
+            $this->coverage[$fixer] = Coverage::of($fixer, $entry, $cases, $known);
+        }
+    }
+
+    /** @return array<string, Coverage> by fixer */
+    public function coverage(): array
+    {
+        return $this->coverage;
+    }
+
+    /** @return array<string, string> the content of every generated file, by path */
+    public function files(): array
+    {
+        $files = [];
+        foreach ($this->map->groups as $group => $entries) {
+            $files['docs/rules/' . $group . '.md'] = $this->group($group, array_keys($entries));
+        }
+
+        $files['docs/symfony-page.md'] = $this->page();
+
+        $readme = (string) file_get_contents($this->root . '/README.md');
+        $pattern = sprintf('~%s.*?%s~s', preg_quote(self::START, '~'), preg_quote(self::END, '~'));
+        $block = self::START . "\n\n" . $this->summary() . "\n" . self::END;
+        $updated = preg_replace_callback($pattern, static fn (): string => $block, $readme, 1, $count);
+        if ($count !== 1) {
+            throw new \RuntimeException('README.md has lost its coverage markers.');
+        }
+
+        $files['README.md'] = (string) $updated;
+
+        return $files;
+    }
+
+    /** @param list<string> $fixers */
+    private function group(string $group, array $fixers): string
+    {
+        $lines = [
+            '# Rules: ' . str_replace('_', ' ', $group),
+            '',
+            sprintf('Written by `composer docs` from `map/fixers/%s.php` and the harness results.', $group),
+            '',
+            '"Cases" counts the upstream cases in which the code has to change, and how',
+            'many of them come out exactly. "Damaged" counts cases in which code that',
+            'was already right is changed or reported.',
+            '',
+            '| PHP-CS-Fixer rule | Symfony\'s options | Coverage | Done by | Cases | Damaged | Notes |',
+            '| --- | --- | --- | --- | --- | --- | --- |',
+        ];
+        sort($fixers);
+        foreach ($fixers as $fixer) {
+            $coverage = $this->coverage[$fixer];
+            $options = $this->cases->ruleSet->declaredOptions($fixer);
+            $lines[] = '| ' . implode(' | ', [
+                '`' . $fixer . '`',
+                $options === [] ? '' : '`' . str_replace('|', '\\|', (string) json_encode($options, JSON_UNESCAPED_SLASHES)) . '`',
+                $coverage->category,
+                $this->mechanism($coverage->entry),
+                $coverage->passed === null ? (string) $coverage->total : $coverage->passed . ' of ' . $coverage->total,
+                $coverage->altered === 0 ? '' : (string) $coverage->altered,
+                str_replace('|', '\\|', $coverage->entry->note),
+            ]) . ' |';
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    private function mechanism(Entry $entry): string
+    {
+        $rules = implode(', ', array_map(static fn (string $rule): string => '`' . $rule . '`', $entry->rules));
+        $mechanism = match ($entry->status) {
+            Status::Formatter => 'formatter',
+            Status::Builtin => $rules . ($entry->fixes ? '' : ' (no exact fix)'),
+            Status::Extension => 'this extension',
+            Status::Planned, Status::Impossible => '',
+        };
+        if ($entry->potentiallyUnsafe) {
+            $mechanism .= ', needs `--potentially-unsafe`';
+        }
+
+        return $entry->php === null ? $mechanism : $mechanism . ', PHP ' . $entry->php . '+';
+    }
+
+    private function page(): string
+    {
+        $lines = [
+            '# The Symfony coding standard page',
+            '',
+            'Every requirement of <https://symfony.com/doc/current/contributing/code/standards.html>.',
+            'Written by `composer docs` from `map/symfony-page.php`.',
+        ];
+        foreach ((new PageMap())->sections as $section => $items) {
+            array_push($lines, '', '## ' . $section, '', '| Requirement | Coverage | Done by | Notes |', '| --- | --- | --- | --- |');
+            foreach ($items as $item) {
+                $by = $item->own === null
+                    ? implode(', ', array_map(
+                        fn (string $fixer): string => sprintf('`%s` (%s)', $fixer, $this->coverage[$fixer]->category),
+                        $item->fixers,
+                    ))
+                    : $this->mechanism($item->own);
+                $lines[] = '| ' . implode(' | ', [$item->requirement, $this->pageCategory($item), $by, $item->note]) . ' |';
+            }
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    /** Page requirements that PHP-CS-Fixer does not check are never "done" by reporting alone. */
+    public function pageCategory(PageItem $item): string
+    {
+        if ($item->own !== null) {
+            return match ($item->own->status) {
+                Status::Planned => Coverage::NEEDS_RULE,
+                Status::Impossible => Coverage::IMPOSSIBLE,
+                default => $item->own->fixes ? Coverage::DONE : 'reported',
+            };
+        }
+
+        $categories = array_unique(array_map(fn (string $fixer): string => $this->coverage[$fixer]->category, $item->fixers));
+        if (count($categories) === 1) {
+            return reset($categories);
+        }
+
+        return Coverage::PARTIAL;
+    }
+
+    private function summary(): string
+    {
+        $mechanisms = ['by the formatter' => Status::Formatter, 'by built-in Mago rules' => Status::Builtin, 'by this extension' => Status::Extension];
+        $lines = [
+            sprintf('PHP-CS-Fixer\'s `@Symfony` and `@Symfony:risky` sets resolve to %d rules.', count($this->coverage)),
+            '',
+            '| Coverage | Rules |',
+            '| --- | --- |',
+        ];
+        foreach (Coverage::ALL as $category) {
+            $in = array_filter($this->coverage, static fn (Coverage $coverage): bool => $coverage->category === $category);
+            $detail = [];
+            foreach ($mechanisms as $name => $status) {
+                $count = count(array_filter($in, static fn (Coverage $coverage): bool => $coverage->entry->status === $status));
+                if ($count > 0) {
+                    $detail[] = $count . ' ' . $name;
+                }
+            }
+
+            $planned = count(array_filter($in, static fn (Coverage $coverage): bool => $coverage->entry->status === Status::Planned));
+            if ($category === Coverage::NEEDS_RULE) {
+                $detail = [sprintf('%d with nothing yet, %d covered in part', $planned, count($in) - $planned)];
+            }
+
+            $lines[] = sprintf(
+                '| %s | %d%s |',
+                $category,
+                count($in),
+                $detail === [] || $category === Coverage::IMPOSSIBLE ? '' : ' (' . implode(', ', $detail) . ')',
+            );
+        }
+
+        $page = (new PageMap())->items();
+        $counts = array_count_values(array_map($this->pageCategory(...), $page));
+        $parts = [];
+        $labels = [
+            Coverage::DONE => 'done',
+            Coverage::PARTIAL => 'partial',
+            'reported' => 'reported without a fix',
+            Coverage::NEEDS_RULE => 'still without a rule',
+            Coverage::IMPOSSIBLE => 'not possible',
+        ];
+        foreach ($labels as $category => $label) {
+            $parts[] = sprintf('%d %s', $counts[$category] ?? 0, $label);
+        }
+
+        array_push(
+            $lines,
+            '',
+            sprintf('Of the %d requirements on Symfony\'s coding standard page: %s.', count($page), implode(', ', $parts)),
+            '',
+            'Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).',
+        );
+
+        return implode("\n", $lines) . "\n";
+    }
+}

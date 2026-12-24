@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Integration;
+
+use PHPUnit\Framework\Attributes\RequiresPhp;
+use PHPUnit\Framework\TestCase;
+use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
+use Sanis\MagoSymfony\Tests\Compatibility\PageMap;
+use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
+use Sanis\MagoSymfony\Tests\Compatibility\Status;
+
+/**
+ * The harness picks rules with `--only`, which runs them whether or not
+ * `config/mago.toml` switches them on. These tests check the file itself.
+ */
+#[RequiresPhp('>= 8.5')]
+final class ConfigurationTest extends TestCase
+{
+    /** Rules about Mago itself, which say nothing about the code's style. */
+    private const ABOUT_THE_TOOL = ['ineffective-format-ignore-next', 'ineffective-format-ignore-region'];
+
+    public function testExactlyTheRulesOfTheMapAreOn(): void
+    {
+        $mapped = self::ABOUT_THE_TOOL;
+        foreach ((new RuleMap())->entries as $entry) {
+            if ($entry->status === Status::Builtin) {
+                $mapped = [...$mapped, ...$entry->rules];
+            }
+        }
+
+        foreach ((new PageMap())->items() as $item) {
+            if ($item->own?->status === Status::Builtin) {
+                $mapped = [...$mapped, ...$item->own->rules];
+            }
+        }
+
+        $mapped = array_values(array_unique($mapped));
+        sort($mapped);
+
+        self::assertSame($mapped, (new MagoWorkspace())->activeRules('8.5'));
+    }
+
+    public function testEachMappedRuleRunsFromTheLowestVersionTheMapNames(): void
+    {
+        $mago = new MagoWorkspace();
+        $active = [];
+        foreach ((new RuleMap())->entries as $fixer => $entry) {
+            if ($entry->status !== Status::Builtin) {
+                continue;
+            }
+
+            $php = $entry->php ?? '8.1';
+            $active[$php] ??= $mago->activeRules($php);
+
+            self::assertSame([], array_diff($entry->rules, $active[$php]), sprintf('%s on PHP %s', $fixer, $php));
+        }
+    }
+
+    public function testTheExtensionRulesRunWithoutBeingAskedFor(): void
+    {
+        $code = <<<'PHP'
+            <?php
+
+            class Foo
+            {
+                /**
+                 * @return void
+                 * @param int $count
+                 *
+                 *
+                 * @param string $name Its name
+                 */
+                public function bar(int $count, $name): void {}
+            }
+
+            PHP;
+
+        $codes = (new MagoWorkspace())->issues(['Foo' => $code], '8.4');
+
+        self::assertContains('symfony/phpdoc_order', $codes);
+        self::assertContains('symfony/phpdoc_separation', $codes);
+        self::assertContains('symfony/no_superfluous_phpdoc_tags', $codes);
+    }
+}

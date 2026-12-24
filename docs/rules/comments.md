@@ -1,0 +1,15 @@
+# Rules: comments
+
+Written by `composer docs` from `map/fixers/comments.php` and the harness results.
+
+"Cases" counts the upstream cases in which the code has to change, and how
+many of them come out exactly. "Damaged" counts cases in which code that
+was already right is changed or reported.
+
+| PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `no_break_comment` |  | needs an extension rule |  | 91 |  |  |
+| `no_empty_comment` |  | partial | `no-empty-comment` | 19 of 20 | 1 |  |
+| `no_trailing_whitespace_in_comment` |  | done | formatter | 6 of 6 |  |  |
+| `single_line_comment_spacing` |  | needs an extension rule | formatter | 1 of 5 |  |  |
+| `single_line_comment_style` | `{"comment_types":["hash"]}` | needs an extension rule | formatter | 5 of 7 |  |  |

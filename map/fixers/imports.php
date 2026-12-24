@@ -13,7 +13,7 @@ return [
     'no_leading_namespace_whitespace' => Entry::formatter(),
     'no_unneeded_import_alias' => Entry::planned(),
     'no_unused_imports' => Entry::builtin('no-redundant-use', 'Mago also drops imports from the global namespace that do nothing, and leaves a blank line where an import was.')->needsRule(),
-    'ordered_imports' => Entry::formatter(),
+    'ordered_imports' => Entry::formatter()->needsRule(),
     'single_import_per_statement' => Entry::formatter()->needsRule(),
     'single_line_after_imports' => Entry::formatter()->needsRule(),
 ];
