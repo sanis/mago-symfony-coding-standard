@@ -202,6 +202,19 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         }
 
         // Parameters kept only in a comment, such as `/* , $options = [] */`, count as declared.
+        // Unlike PHP-CS-Fixer, a comment right after the `)` counts too: `mago format`
+        // moves such a comment there.
+        for ($index = $close + 1, $count = count($tokens->all); $index < $count; ++$index) {
+            $token = $tokens->all[$index];
+            if (in_array($token->text, ['{', ';'], true) || $token->is(T_DOUBLE_ARROW)) {
+                break;
+            }
+
+            if ($token->is([T_COMMENT, T_DOC_COMMENT])) {
+                $code .= $token->text;
+            }
+        }
+
         preg_match_all('|/\*[^$]*(\$\w+)[^*]*\*/|', $code, $matches);
         foreach ($matches[1] as $hidden) {
             $parameters[$hidden] = self::NO_TYPE;

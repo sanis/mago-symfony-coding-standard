@@ -30,6 +30,7 @@ preserve-breaking-conditional-expression = true
 preserve-breaking-condition-expression = true
 preserve-breaking-binary-expression = true
 preserve-breaking-pipe-expression = true
+preserve-redundant-logical-binary-expression-parentheses = true
 inline-empty-function-braces = false
 inline-empty-method-braces = false
 inline-empty-constructor-braces = false
@@ -44,8 +45,8 @@ integrations = ["symfony", "phpunit"]
 # `yoda-conditions = { enabled = false }` in your own file.
 yoda-conditions = { enabled = true }
 
-# Built-in rules that do the work of a Symfony rule. Some are off in Mago by
-# default, and some only run for newer PHP versions; see `docs/rules.md`.
+# Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some
+# only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }
 block-statement = { enabled = true }
 deprecated-cast = { enabled = true }
@@ -75,33 +76,116 @@ switch-continue-to-break = { enabled = true }
 use-compound-assignment = { enabled = true }
 use-specific-assertions = { enabled = true }
 
-# On by default in Mago, but against Symfony's own code and rules.
-strict-types = { enabled = false }
-no-shorthand-ternary = { enabled = false }
-no-else-clause = { enabled = false }
-literal-named-argument = { enabled = false }
-# Symfony silences deprecations and `unlink()` with `@`.
-no-error-control-operator = { enabled = false }
-# Their fixes damage code that Symfony accepts, or code altogether.
+# Built-in rules that check what the Symfony coding standard page asks for and
+# PHP-CS-Fixer does not.
+class-name = { enabled = true, psr = true }
+constant-name = { enabled = true }
+enum-name = { enabled = true }
+file-name = { enabled = true }
+function-name = { enabled = true, camel = true, either = false }
+identity-comparison = { enabled = true }
+interface-name = { enabled = true, psr = true }
+method-name = { enabled = true }
+property-name = { enabled = true }
+single-class-per-file = { enabled = true }
+trait-name = { enabled = true, psr = true }
+variable-name = { enabled = true, camel = true, either = false }
+
+# Their fixes change code that Symfony accepts, or break it.
 braced-string-interpolation = { enabled = false }
 no-is-null = { enabled = false }
 no-redundant-string-concat = { enabled = false }
-# Added by the integrations above; Symfony has no such rules.
-final-controller = { enabled = false }
-prefer-interface = { enabled = false }
-assertion-style = { enabled = false }
-strict-assertions = { enabled = false }
-no-empty = { enabled = false }
-no-isset = { enabled = false }
-no-boolean-flag-parameter = { enabled = false }
 
-# Size and complexity limits, which are not part of the Symfony standard.
+# Every other rule Mago runs by default is switched off, so that `mago lint`
+# reports the Symfony standard and nothing else. Turn any of them back on in
+# your own file.
+assert-description = { enabled = false }
+assertion-style = { enabled = false }
+combine-consecutive-issets = { enabled = false }
+constant-condition = { enabled = false }
 cyclomatic-complexity = { enabled = false }
+disallowed-functions = { enabled = false }
 excessive-method-length = { enabled = false }
 excessive-nesting = { enabled = false }
 excessive-parameter-list = { enabled = false }
+explicit-octal = { enabled = false }
+final-controller = { enabled = false }
 halstead = { enabled = false }
+inline-variable-return = { enabled = false }
+instanceof-stringable = { enabled = false }
+invalid-open-tag = { enabled = false }
 kan-defect = { enabled = false }
+literal-named-argument = { enabled = false }
+loop-does-not-iterate = { enabled = false }
+lowercase-keyword = { enabled = false }
+lowercase-type-hint = { enabled = false }
+no-assign-in-condition = { enabled = false }
+no-boolean-flag-parameter = { enabled = false }
+no-closing-tag = { enabled = false }
+no-debug-symbols = { enabled = false }
+no-duplicate-match-arm = { enabled = false }
+no-else-clause = { enabled = false }
+no-empty = { enabled = false }
+no-empty-catch-clause = { enabled = false }
+no-empty-loop = { enabled = false }
+no-error-control-operator = { enabled = false }
+no-eval = { enabled = false }
+no-ffi = { enabled = false }
+no-global = { enabled = false }
+no-goto = { enabled = false }
+no-hash-comment = { enabled = false }
+no-hash-emoji = { enabled = false }
+no-ini-set = { enabled = false }
+no-insecure-comparison = { enabled = false }
+no-isset = { enabled = false }
+no-literal-password = { enabled = false }
+no-missing-format-argument = { enabled = false }
+no-multi-assignments = { enabled = false }
+no-nested-ternary = { enabled = false }
+no-php-tag-terminator = { enabled = false }
+no-redundant-block = { enabled = false }
+no-redundant-continue = { enabled = false }
+no-redundant-file = { enabled = false }
+no-redundant-isset = { enabled = false }
+no-redundant-label = { enabled = false }
+no-redundant-literal-return = { enabled = false }
+no-redundant-math = { enabled = false }
+no-redundant-method-override = { enabled = false }
+no-redundant-nullsafe = { enabled = false }
+no-redundant-parentheses = { enabled = false }
+no-redundant-readonly = { enabled = false }
+no-redundant-write-visibility = { enabled = false }
+no-redundant-yield-from = { enabled = false }
+no-request-variable = { enabled = false }
+no-self-assignment = { enabled = false }
+no-shell-execute-string = { enabled = false }
+no-shorthand-ternary = { enabled = false }
+no-sprintf-concat = { enabled = false }
+no-trailing-space = { enabled = false }
+no-underscore-class = { enabled = false }
+no-unsafe-finally = { enabled = false }
+no-unused-return-value = { enabled = false }
+no-variable-variable = { enabled = false }
+no-void-reference-return = { enabled = false }
+optional-param-order = { enabled = false }
+prefer-arrow-function = { enabled = false }
+prefer-early-continue = { enabled = false }
+prefer-first-class-callable = { enabled = false }
+prefer-interface = { enabled = false }
+prefer-null-coalescing-assignment = { enabled = false }
+prefer-static-closure = { enabled = false }
+prefer-while-loop = { enabled = false }
+readable-literal = { enabled = false }
+require-preg-quote-delimiter = { enabled = false }
+sensitive-parameter = { enabled = false }
+strict-assertions = { enabled = false }
+strict-behavior = { enabled = false }
+strict-types = { enabled = false }
+suspicious-explode-arguments = { enabled = false }
+tagged-fixme = { enabled = false }
+tagged-todo = { enabled = false }
+tainted-data-to-sink = { enabled = false }
 too-many-enum-cases = { enabled = false }
 too-many-methods = { enabled = false }
 too-many-properties = { enabled = false }
+valid-docblock = { enabled = false }
