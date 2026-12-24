@@ -77,12 +77,12 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 | --- | --- |
 | done | 42 (36 by the formatter, 3 by built-in Mago rules, 3 by this extension) |
 | partial | 32 (28 by the formatter, 4 by built-in Mago rules) |
-| needs an extension rule | 112 (79 with nothing yet, 33 covered in part) |
+| needs an extension rule | 112 (81 with nothing yet, 31 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 5 done, 7 partial, 9 reported without a fix, 20 needing an extension rule (16 with nothing yet, 4 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 3 done, 9 partial, 9 reported without a fix, 20 needing an extension rule (16 with nothing yet, 4 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -113,8 +113,8 @@ Seen when the preset runs over Symfony's own components:
 
 Elsewhere:
 
-- `mago format` drops a final `?>` that ends a statement without `;`, and adds
-  no `;`, which leaves invalid code.
+- `mago format` drops a final `?>` that ends a `use`, `namespace` or `const`
+  declaration without `;`, and adds no `;`, which leaves invalid code.
 - `yoda-conditions` also swaps comparisons with arrays that PHP-CS-Fixer leaves,
   and misses comparisons with a function call.
 - `no-redundant-use` removes an import and leaves the blank lines around it.
@@ -122,10 +122,12 @@ Elsewhere:
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
 
-Three built-in rules stay off because their fixes damage code:
+Five built-in rules stay off because their fixes damage code:
 `no-is-null` can drop parentheses the code needs, `braced-string-interpolation`
-rewrites `"$name"`, and `no-redundant-string-concat` joins strings split over
-lines.
+rewrites `"$name"`, `no-redundant-string-concat` joins strings split over lines,
+`no-protected-in-final` can cause a fatal error when a used trait declares the
+same property, and `use-compound-assignment` can cause one on string offsets and
+runs `$a[$i++]` once instead of twice.
 
 ## Companion extensions
 

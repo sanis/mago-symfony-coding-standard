@@ -23,6 +23,7 @@ final class PageItem
         public readonly string $note = '',
         public readonly ?string $good = null,
         public readonly ?string $bad = null,
+        public readonly bool $inPart = false,
     ) {
     }
 
@@ -42,11 +43,16 @@ final class PageItem
      */
     public function proven(string $good, string $bad): self
     {
-        return new self($this->requirement, $this->fixers, $this->own, $this->note, $good, $bad);
+        return new self($this->requirement, $this->fixers, $this->own, $this->note, $good, $bad, $this->inPart);
     }
 
-    /** What the page and PHP-CS-Fixer's set disagree on, or what is left out. */
-    public function noting(string $note): self
+    /**
+     * What the page and PHP-CS-Fixer's set disagree on, or what is left out.
+     *
+     * @param bool $inPart whether that leaves the requirement met only in part,
+     *                     however far its fixers are covered
+     */
+    public function noting(string $note, bool $inPart = false): self
     {
         return new self(
             $this->requirement,
@@ -55,6 +61,7 @@ final class PageItem
             trim($this->note.' '.$note),
             $this->good,
             $this->bad,
+            $inPart || $this->inPart,
         );
     }
 }

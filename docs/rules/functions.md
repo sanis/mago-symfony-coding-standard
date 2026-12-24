@@ -22,7 +22,7 @@ does.
 | `is_null` |  | needs an extension rule |  | 47 |  | Mago's `no-is-null` drops needed parentheses, turning `$a === is_null($x)` into a parse error, so it stays off. |
 | `lambda_not_used_import` |  | needs an extension rule | `no-unused-closure-capture` (no exact fix) | 8 of 9 | 2 |  |
 | `logical_operators` |  | needs an extension rule |  | 8 |  |  |
-| `long_to_shorthand_operator` |  | needs an extension rule | `use-compound-assignment` | 44 of 61 | 3 |  |
+| `long_to_shorthand_operator` |  | needs an extension rule |  | 61 |  | Mago's `use-compound-assignment` can cause a fatal error on string offsets, and runs `$a[$i++]` once instead of twice, so it stays off. |
 | `modernize_strpos` |  | needs an extension rule | `str-contains`, `str-starts-with` (no exact fix) | 17 of 17 |  |  |
 | `modernize_types_casting` |  | needs an extension rule |  | 20 |  |  |
 | `native_constant_invocation` | `{"strict":false}` | needs an extension rule |  | 17 |  |  |

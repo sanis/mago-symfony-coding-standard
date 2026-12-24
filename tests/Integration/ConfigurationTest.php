@@ -58,6 +58,54 @@ final class ConfigurationTest extends TestCase
         }
     }
 
+    /** Programs whose fixes once broke them or changed what they print. */
+    public function testTheRecipeKeepsWhatProgramsDo(): void
+    {
+        $programs = [
+            'ok' => <<<'PHP'
+                <?php
+
+                trait HasX
+                {
+                    protected int $x = 0;
+                }
+
+                final class A
+                {
+                    use HasX;
+
+                    protected int $x = 0;
+                }
+
+                echo 'ok';
+
+                PHP,
+            'Foo' => <<<'PHP'
+                <?php
+
+                $t = 'foo';
+                $t[0] = $t[0] & "\x5F";
+                echo $t;
+
+                PHP,
+            '7,2,3 2' => <<<'PHP'
+                <?php
+
+                $a = [1, 2, 3];
+                $i = 0;
+                $a[$i++] = $a[$i++] + 5;
+                echo implode(',', $a), ' ', $i;
+
+                PHP,
+        ];
+
+        $results = (new MagoWorkspace())->recipe(array_values($programs), '8.5');
+
+        foreach (array_keys($programs) as $i => $printed) {
+            self::assertSame($printed, self::execute($results[$i]));
+        }
+    }
+
     public function testTheExtensionRulesRunWithoutBeingAskedFor(): void
     {
         $code = <<<'PHP'
@@ -82,5 +130,15 @@ final class ConfigurationTest extends TestCase
         self::assertContains('symfony/phpdoc_order', $codes);
         self::assertContains('symfony/phpdoc_separation', $codes);
         self::assertContains('symfony/no_superfluous_phpdoc_tags', $codes);
+    }
+
+    private static function execute(string $code): string
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'mago-symfony-');
+        file_put_contents($file, $code);
+        $output = (string) shell_exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($file).' 2>&1');
+        unlink($file);
+
+        return $output;
     }
 }

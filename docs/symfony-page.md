@@ -21,7 +21,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Parent class and interfaces on the line of the class name. | partial | `class_definition` (partial) |  |
 | Properties before methods. | needs an extension rule |  | PHP-CS-Fixer's `ordered_class_elements` only orders trait imports in Symfony's set. |
 | Public, then protected, then private methods; constructor, `setUp()` and `tearDown()` first. | needs an extension rule |  |  |
-| Arguments on one line with the name, except promoted constructor properties, one per line. | done | `method_argument_space` (done) | Disagreement: Symfony's set keeps arguments written over several lines (`on_multiline: ignore`). |
+| Arguments on one line with the name, except promoted constructor properties, one per line. | partial | `method_argument_space` (done) | Disagreement: Symfony's set keeps arguments written over several lines (`on_multiline: ignore`). |
 | Parentheses when instantiating a class. | partial | `new_with_parentheses` (partial) | Disagreement: Symfony's set removes them for anonymous classes. |
 | Exception and error messages built with `sprintf()`. | needs an extension rule |  |  |
 | No backticks in messages; names are quoted with double quotes. | needs an extension rule |  |  |
@@ -66,7 +66,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | --- | --- | --- | --- |
 | PHPDoc only where it adds to the name, the native type and the context. | partial | `no_superfluous_phpdoc_tags` (done), `phpdoc_no_useless_inheritdoc` (needs an extension rule) | Whether a description adds anything takes a reader. |
 | Only the annotations and types of the PHPDoc reference. | needs an extension rule |  |  |
-| Annotations grouped by type, with a blank line between groups. | done | `phpdoc_separation` (done) |  |
+| Annotations grouped by type, with a blank line between groups. | partial | `phpdoc_separation` (done) | Annotations of one type that start out apart, such as two `@see`, are not moved together. |
 | No `@return` when a method returns nothing. | needs an extension rule |  | `no_superfluous_phpdoc_tags` covers `@return void` next to a native `void`. |
 | No one-line PHPDoc on classes, methods and functions. | needs an extension rule |  |  |
 | `@author` may be added. | not possible |  | Optional, so there is nothing to enforce. |

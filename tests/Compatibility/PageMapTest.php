@@ -45,9 +45,8 @@ final class PageMapTest extends TestCase
             [0],
             array_values($mago->report(['Example' => $item->good], '8.5', $item->own->rules)),
         );
-        self::assertGreaterThan(
-            0,
-            $mago->report(['Example' => $item->bad], '8.5', $item->own->rules)['Example'],
-        );
+        foreach ($item->own->rules as $rule) {
+            self::assertGreaterThan(0, $mago->report(['Example' => $item->bad], '8.5', [$rule])['Example'], $rule);
+        }
     }
 }

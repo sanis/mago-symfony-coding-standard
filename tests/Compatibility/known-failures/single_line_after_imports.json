@@ -13,7 +13,7 @@
         ]
     },
     "broken": {
-        "The formatter drops a final `?>` that ends a statement without `;` and adds no `;`, which leaves invalid code.": [
+        "The formatter drops a final `?>` that ends a `use`, `namespace` or `const` declaration without `;` and adds no `;`, which leaves invalid code.": [
             "testFix:14d153087b"
         ]
     },

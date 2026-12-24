@@ -31,8 +31,6 @@ final class RealCodeTest extends TestCase
         'no_extra_blank_lines',
         'statement_indentation',
         'phpdoc_trim_consecutive_blank_line_separation',
-        // `use-compound-assignment` writes `+= 1`, which PHP-CS-Fixer would then make `++`.
-        'standardize_increment',
     ];
 
     /**

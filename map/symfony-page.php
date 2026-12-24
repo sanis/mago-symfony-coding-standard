@@ -34,7 +34,7 @@ return [
             ->noting('PHP-CS-Fixer\'s `ordered_class_elements` only orders trait imports in Symfony\'s set.'),
         PageItem::notChecked('Public, then protected, then private methods; constructor, `setUp()` and `tearDown()` first.', Entry::planned()),
         PageItem::checkedBy('Arguments on one line with the name, except promoted constructor properties, one per line.', 'method_argument_space')
-            ->noting('Disagreement: Symfony\'s set keeps arguments written over several lines (`on_multiline: ignore`).'),
+            ->noting('Disagreement: Symfony\'s set keeps arguments written over several lines (`on_multiline: ignore`).', inPart: true),
         PageItem::checkedBy('Parentheses when instantiating a class.', 'new_with_parentheses')
             ->noting('Disagreement: Symfony\'s set removes them for anonymous classes.'),
         PageItem::notChecked('Exception and error messages built with `sprintf()`.', Entry::planned()),
@@ -58,7 +58,10 @@ return [
             ->proven('<?php final class A { public const IS_ARRAY = 1; }', '<?php final class A { public const isArray = 1; }'),
         PageItem::notChecked('UpperCamelCase enumeration cases.', Entry::planned()),
         PageItem::notChecked('Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names.', Entry::reports('class-name interface-name trait-name enum-name'))
-            ->proven('<?php enum InputMode {}', '<?php enum input_mode {}')
+            ->proven(
+                '<?php enum InputMode {} final class InputFilter {} interface InputLoaderInterface {} trait InputLoaderTrait {}',
+                '<?php enum input_mode {} final class input_filter {} interface input_loaderInterface {} trait input_loaderTrait {}',
+            )
             ->noting('A missing namespace is not reported.'),
         PageItem::notChecked('Abstract classes prefixed `Abstract`, PHPUnit test cases aside.', Entry::reports('class-name'))
             ->proven('<?php abstract class AbstractThing {}', '<?php abstract class Thing {}')
@@ -86,7 +89,8 @@ return [
         PageItem::checkedBy('PHPDoc only where it adds to the name, the native type and the context.', 'no_superfluous_phpdoc_tags', 'phpdoc_no_useless_inheritdoc')
             ->noting('Whether a description adds anything takes a reader.'),
         PageItem::notChecked('Only the annotations and types of the PHPDoc reference.', Entry::planned()),
-        PageItem::checkedBy('Annotations grouped by type, with a blank line between groups.', 'phpdoc_separation'),
+        PageItem::checkedBy('Annotations grouped by type, with a blank line between groups.', 'phpdoc_separation')
+            ->noting('Annotations of one type that start out apart, such as two `@see`, are not moved together.', inPart: true),
         PageItem::notChecked('No `@return` when a method returns nothing.', Entry::planned())
             ->noting('`no_superfluous_phpdoc_tags` covers `@return void` next to a native `void`.'),
         PageItem::notChecked('No one-line PHPDoc on classes, methods and functions.', Entry::planned()),

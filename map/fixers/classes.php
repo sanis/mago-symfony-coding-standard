@@ -16,7 +16,7 @@ return [
     'no_unneeded_final_method' => Entry::reports('no-redundant-final')->needsRule(),
     'ordered_class_elements' => Entry::planned('Symfony only asks for trait imports first.'),
     'ordered_traits' => Entry::planned(),
-    'protected_to_private' => Entry::builtin('no-protected-in-final')->needsRule(),
+    'protected_to_private' => Entry::planned('Mago\'s `no-protected-in-final` can cause a fatal error when a used trait declares the same property, so it stays off.'),
     'psr_autoloading' => Entry::planned('Mago\'s `file-name` reports a mismatch but over-reports on these cases.'),
     'self_accessor' => Entry::builtin('prefer-self prefer-self-return-type')->needsRule()->potentiallyUnsafe(),
     'single_class_element_per_statement' => Entry::planned(),

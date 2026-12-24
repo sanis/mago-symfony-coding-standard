@@ -151,7 +151,7 @@ final class Documentation
         }
 
         $categories = array_unique(array_map(fn (string $fixer): string => $this->coverage[$fixer]->category, $item->fixers));
-        if (count($categories) === 1) {
+        if (count($categories) === 1 && !$item->inPart) {
             return reset($categories);
         }
 

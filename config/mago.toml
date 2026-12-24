@@ -59,7 +59,6 @@ no-empty-comment = { enabled = true }
 no-legacy-constructor = { enabled = true }
 no-noop = { enabled = true }
 no-null-property-init = { enabled = true }
-no-protected-in-final = { enabled = true }
 no-redundant-binary-string-prefix = { enabled = true }
 no-redundant-else = { enabled = true }
 no-redundant-final = { enabled = true }
@@ -73,7 +72,6 @@ prefer-self-return-type = { enabled = true }
 str-contains = { enabled = true }
 str-starts-with = { enabled = true }
 switch-continue-to-break = { enabled = true }
-use-compound-assignment = { enabled = true }
 use-specific-assertions = { enabled = true }
 
 # Built-in rules that check what the Symfony coding standard page asks for and
@@ -94,7 +92,9 @@ variable-name = { enabled = true, camel = true, either = false }
 # Their fixes change code that Symfony accepts, or break it.
 braced-string-interpolation = { enabled = false }
 no-is-null = { enabled = false }
+no-protected-in-final = { enabled = false }
 no-redundant-string-concat = { enabled = false }
+use-compound-assignment = { enabled = false }
 
 # Every other rule Mago runs by default is switched off, so that `mago lint`
 # reports the Symfony standard and nothing else. Turn any of them back on in

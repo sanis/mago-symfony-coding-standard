@@ -18,7 +18,7 @@ return [
     'is_null' => Entry::planned('Mago\'s `no-is-null` drops needed parentheses, turning `$a === is_null($x)` into a parse error, so it stays off.'),
     'lambda_not_used_import' => Entry::reports('no-unused-closure-capture'),
     'logical_operators' => Entry::planned(),
-    'long_to_shorthand_operator' => Entry::builtin('use-compound-assignment')->needsRule(),
+    'long_to_shorthand_operator' => Entry::planned('Mago\'s `use-compound-assignment` can cause a fatal error on string offsets, and runs `$a[$i++]` once instead of twice, so it stays off.'),
     'modernize_strpos' => Entry::reports('str-contains str-starts-with'),
     'modernize_types_casting' => Entry::planned(),
     'native_constant_invocation' => Entry::planned(),

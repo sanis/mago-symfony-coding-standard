@@ -20,7 +20,7 @@ does.
 | `no_unneeded_final_method` |  | needs an extension rule | `no-redundant-final` (no exact fix) | 18 of 23 |  |  |
 | `ordered_class_elements` | `{"order":["use_trait"]}` | needs an extension rule |  | 7 |  | Symfony only asks for trait imports first. |
 | `ordered_traits` |  | needs an extension rule |  | 17 |  |  |
-| `protected_to_private` |  | needs an extension rule | `no-protected-in-final` | 16 of 21 | 1 |  |
+| `protected_to_private` |  | needs an extension rule |  | 21 |  | Mago's `no-protected-in-final` can cause a fatal error when a used trait declares the same property, so it stays off. |
 | `psr_autoloading` |  | needs an extension rule |  | 22 |  | Mago's `file-name` reports a mismatch but over-reports on these cases. |
 | `self_accessor` |  | needs an extension rule | `prefer-self`, `prefer-self-return-type`, needs `--potentially-unsafe` | 8 of 24 | 2 |  |
 | `single_class_element_per_statement` |  | needs an extension rule |  | 43 |  |  |
