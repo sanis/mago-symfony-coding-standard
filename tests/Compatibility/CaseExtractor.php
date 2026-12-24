@@ -19,12 +19,20 @@ final class CaseExtractor
     /** The lowest PHP version the Mago SDK supports, and so the lowest one tested. */
     public const LOWEST_PHP = '8.1';
 
+    /**
+     * Upstream skips these unless php.ini turns `short_open_tag` on. Symfony
+     * code has no short tags, so they are left out on every machine.
+     */
+    private const SHORT_OPEN_TAG_METHOD = 'testWithShortOpenTag';
+
     public function extract(FixerInterface $fixer): ExtractedCases
     {
         $class = str_replace('PhpCsFixer\\', 'PhpCsFixer\\Tests\\', $fixer::class).'Test';
         $cases = [];
         $problems = [];
         $tooOld = 0;
+        // src/Fixer/FixerInterface.php is three levels below the package.
+        $root = \dirname((string) (new \ReflectionClass(FixerInterface::class))->getFileName(), 3);
         if (!is_subclass_of($class, AbstractFixerTestCase::class)) {
             throw new \RuntimeException(sprintf('The upstream test %s is missing: install PHP-CS-Fixer from source.', $class));
         }
@@ -32,7 +40,7 @@ final class CaseExtractor
         foreach ((new \ReflectionClass($class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
             $name = $method->getName();
             // Invalid-configuration tests assert exceptions, not code.
-            if (!str_starts_with($name, 'test') || str_contains($name, 'Invalid') || AbstractFixerTestCase::class === $method->class) {
+            if (!str_starts_with($name, 'test') || str_contains($name, 'Invalid') || AbstractFixerTestCase::class === $method->class || self::SHORT_OPEN_TAG_METHOD === $name) {
                 continue;
             }
 
@@ -76,6 +84,7 @@ final class CaseExtractor
                         $record['whitespaces'],
                         $record['file'],
                         $minimumPhp,
+                        $root,
                     );
                     $cases[$case->id()] = $case;
                 }

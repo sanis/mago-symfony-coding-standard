@@ -96,6 +96,9 @@ Every case that does not pass is listed with its cause in
 [tests/Compatibility/known-failures](tests/Compatibility/known-failures), and
 the tests fail when a listed case starts to pass.
 
+Not run at all: cases for PHP older than 8.1, and PHP-CS-Fixer's two tests for
+`short_open_tag`, which would depend on the machine's `php.ini`.
+
 ## Limitations
 
 Seen when the preset runs over Symfony's own components:

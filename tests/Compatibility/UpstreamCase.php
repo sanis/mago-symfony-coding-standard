@@ -20,14 +20,21 @@ final class UpstreamCase
         public readonly ?array $whitespaces,
         public readonly ?string $file,
         public readonly string $minimumPhp,
+        private readonly string $installedIn,
     ) {
     }
 
-    /** Stable across runs and across data provider reordering. */
+    /** Stable across runs, across checkouts and across data provider reordering. */
     public function id(): string
     {
-        $content = serialize([$this->input, $this->expected, $this->configuration, $this->whitespaces]);
+        $content = [$this->input, $this->expected, $this->configuration, $this->whitespaces];
+        // Some configurations name directories of the installed package.
+        array_walk_recursive($content, function (mixed &$value): void {
+            if (\is_string($value)) {
+                $value = str_replace($this->installedIn, '', $value);
+            }
+        });
 
-        return $this->method.':'.substr(sha1($content), 0, 10);
+        return $this->method.':'.substr(sha1(serialize($content)), 0, 10);
     }
 }
