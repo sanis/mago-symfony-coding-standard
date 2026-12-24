@@ -22,6 +22,6 @@ does.
 | `ordered_traits` |  | needs an extension rule |  | 17 |  |  |
 | `protected_to_private` |  | needs an extension rule |  | 21 |  | Mago's `no-protected-in-final` can cause a fatal error when a used trait declares the same property, so it stays off. |
 | `psr_autoloading` |  | needs an extension rule |  | 22 |  | Mago's `file-name` reports a mismatch but over-reports on these cases. |
-| `self_accessor` |  | needs an extension rule | `prefer-self`, `prefer-self-return-type`, needs `--potentially-unsafe` | 8 of 24 | 2 |  |
+| `self_accessor` |  | needs an extension rule | `prefer-self`, needs `--potentially-unsafe` | 7 of 24 | 2 | With `--potentially-unsafe`, Mago also replaces `A::class` inside closures, which gives another class once the closure is rebound. |
 | `single_class_element_per_statement` |  | needs an extension rule |  | 43 |  |  |
 | `single_trait_insert_per_statement` |  | partial | formatter | 9 of 11 |  |  |

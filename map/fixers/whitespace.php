@@ -11,7 +11,7 @@ return [
     'blank_line_before_statement' => Entry::formatter(),
     'blank_lines_before_namespace' => Entry::formatter(),
     'encoding' => Entry::planned('A rule has to remove a byte order mark.'),
-    'full_opening_tag' => Entry::builtin('no-short-opening-tag'),
+    'full_opening_tag' => Entry::planned('Mago\'s `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run, so it stays off.'),
     'indentation_type' => Entry::formatter(),
     'line_ending' => Entry::formatter(),
     'linebreak_after_opening_tag' => Entry::formatter(),

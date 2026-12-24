@@ -41,10 +41,6 @@ inline-empty-classlike-braces = false
 integrations = ["symfony", "phpunit"]
 
 [linter.rules]
-# Symfony wants Yoda conditions. To write `$value === null` instead, set
-# `yoda-conditions = { enabled = false }` in your own file.
-yoda-conditions = { enabled = true }
-
 # Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }
@@ -60,19 +56,15 @@ no-legacy-constructor = { enabled = true }
 no-noop = { enabled = true }
 no-null-property-init = { enabled = true }
 no-redundant-binary-string-prefix = { enabled = true }
-no-redundant-else = { enabled = true }
 no-redundant-final = { enabled = true }
 no-redundant-use = { enabled = true }
 no-short-bool-cast = { enabled = true }
-no-short-opening-tag = { enabled = true }
 no-unused-closure-capture = { enabled = true }
 prefer-pre-increment = { enabled = true }
 prefer-self = { enabled = true }
-prefer-self-return-type = { enabled = true }
 str-contains = { enabled = true }
 str-starts-with = { enabled = true }
 switch-continue-to-break = { enabled = true }
-use-specific-assertions = { enabled = true }
 
 # Built-in rules that check what the Symfony coding standard page asks for and
 # PHP-CS-Fixer does not.
@@ -93,8 +85,13 @@ variable-name = { enabled = true, camel = true, either = false }
 braced-string-interpolation = { enabled = false }
 no-is-null = { enabled = false }
 no-protected-in-final = { enabled = false }
+no-redundant-else = { enabled = false }
 no-redundant-string-concat = { enabled = false }
+no-short-opening-tag = { enabled = false }
+prefer-self-return-type = { enabled = false }
 use-compound-assignment = { enabled = false }
+use-specific-assertions = { enabled = false }
+yoda-conditions = { enabled = false }
 
 # Every other rule Mago runs by default is switched off, so that `mago lint`
 # reports the Symfony standard and nothing else. Turn any of them back on in

@@ -16,11 +16,11 @@ return [
     'no_empty_statement' => Entry::builtin('no-noop')->needsRule(),
     'no_unneeded_braces' => Entry::formatter()->needsRule(),
     'no_unneeded_control_parentheses' => Entry::formatter(),
-    'no_useless_else' => Entry::reports('no-redundant-else', 'Mago also reports an `else` after a branch that returns or throws where PHP-CS-Fixer keeps it, as the Symfony page asks.')->needsRule(),
+    'no_useless_else' => Entry::planned('Mago\'s `no-redundant-else` moves a function or class declared in the `else` up a level, where PHP declares it before the condition is checked, so it stays off.'),
     'no_useless_return' => Entry::planned(),
     'single_line_throw' => Entry::formatter('The formatter joins no lines of a `throw` on its own.')->needsRule(),
     'switch_case_semicolon_to_colon' => Entry::builtin('deprecated-switch-semicolon', '', '8.5'),
     'switch_case_space' => Entry::formatter(),
     'switch_continue_to_break' => Entry::builtin('switch-continue-to-break'),
-    'yoda_style' => Entry::builtin('yoda-conditions', 'Mago also swaps comparisons with an array of variables or literals, and misses comparisons with a call or a concatenation.')->needsRule(),
+    'yoda_style' => Entry::planned('Mago\'s `yoda-conditions` also swaps comparisons with a function call, which can change the order of evaluation, so it stays off.'),
 ];

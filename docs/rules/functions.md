@@ -23,11 +23,11 @@ does.
 | `lambda_not_used_import` |  | needs an extension rule | `no-unused-closure-capture` (no exact fix) | 8 of 9 | 2 |  |
 | `logical_operators` |  | needs an extension rule |  | 8 |  |  |
 | `long_to_shorthand_operator` |  | needs an extension rule |  | 61 |  | Mago's `use-compound-assignment` can cause a fatal error on string offsets, and runs `$a[$i++]` once instead of twice, so it stays off. |
-| `modernize_strpos` |  | needs an extension rule | `str-contains`, `str-starts-with` (no exact fix) | 17 of 17 |  |  |
+| `modernize_strpos` |  | needs an extension rule | `str-contains`, `str-starts-with` (no exact fix) | 17 of 17 |  | With `--potentially-unsafe`, Mago also rewrites `strpos() == 0` and a namespace's own `strpos()`, which changes what the code does. |
 | `modernize_types_casting` |  | needs an extension rule |  | 20 |  |  |
 | `native_constant_invocation` | `{"strict":false}` | needs an extension rule |  | 17 |  |  |
 | `native_function_invocation` | `{"include":["@compiler_optimized"],"scope":"namespaced","strict":true}` | needs an extension rule |  | 11 |  | Mago's `no-fully-qualified-global-function` removes the `\` Symfony wants and must stay off. |
-| `no_alias_functions` |  | needs an extension rule | `no-alias-function`, needs `--potentially-unsafe` | 160 of 241 | 247 | Mago also renames aliases Symfony leaves alone, which behaves the same, and drops a leading `\`. |
+| `no_alias_functions` |  | needs an extension rule | `no-alias-function`, needs `--potentially-unsafe` | 160 of 241 | 247 | Mago also renames aliases Symfony leaves alone, drops a leading `\`, and renames a call to a namespace's own function that has an alias's name, such as `join()`. |
 | `no_alias_language_construct_call` |  | needs an extension rule |  | 3 |  |  |
 | `no_homoglyph_names` |  | needs an extension rule |  | 17 |  |  |
 | `no_unreachable_default_argument_value` |  | needs an extension rule |  | 28 |  |  |

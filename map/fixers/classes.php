@@ -18,7 +18,7 @@ return [
     'ordered_traits' => Entry::planned(),
     'protected_to_private' => Entry::planned('Mago\'s `no-protected-in-final` can cause a fatal error when a used trait declares the same property, so it stays off.'),
     'psr_autoloading' => Entry::planned('Mago\'s `file-name` reports a mismatch but over-reports on these cases.'),
-    'self_accessor' => Entry::builtin('prefer-self prefer-self-return-type')->needsRule()->potentiallyUnsafe(),
+    'self_accessor' => Entry::builtin('prefer-self', 'With `--potentially-unsafe`, Mago also replaces `A::class` inside closures, which gives another class once the closure is rebound.')->needsRule()->potentiallyUnsafe(),
     'single_class_element_per_statement' => Entry::planned(),
     'single_trait_insert_per_statement' => Entry::formatter(),
 ];

@@ -15,7 +15,7 @@ does.
 | `blank_line_before_statement` | `{"statements":["return"]}` | partial | formatter | 7 of 8 | 1 |  |
 | `blank_lines_before_namespace` |  | partial | formatter | 5 of 6 |  |  |
 | `encoding` |  | needs an extension rule |  | 2 |  | A rule has to remove a byte order mark. |
-| `full_opening_tag` |  | partial | `no-short-opening-tag` | 10 of 12 |  |  |
+| `full_opening_tag` |  | needs an extension rule |  | 12 |  | Mago's `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run, so it stays off. |
 | `indentation_type` |  | done | formatter | 26 of 26 |  |  |
 | `line_ending` |  | done | formatter | 15 of 15 |  |  |
 | `linebreak_after_opening_tag` |  | done | formatter | 4 of 4 |  |  |

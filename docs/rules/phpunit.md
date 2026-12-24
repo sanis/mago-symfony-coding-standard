@@ -9,7 +9,7 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `php_unit_construct` |  | needs an extension rule | `use-specific-assertions`, needs `--potentially-unsafe` | 49 of 72 | 2 |  |
+| `php_unit_construct` |  | needs an extension rule |  | 72 |  | Mago's `use-specific-assertions` rewrites a test class's own `assertSame()` and drops assertion messages, so it stays off. |
 | `php_unit_fqcn_annotation` |  | needs an extension rule |  | 1 |  |  |
 | `php_unit_method_casing` |  | needs an extension rule |  | 30 |  |  |
 | `php_unit_mock_short_will_return` |  | needs an extension rule |  | 9 |  |  |

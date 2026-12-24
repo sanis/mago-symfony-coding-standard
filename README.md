@@ -36,11 +36,13 @@ The preset sets up the formatter, loads the extension and turns on the lint
 rules that stand for something in the Symfony standard. It switches off every
 other rule Mago runs by default. Turn any of them back on in your own file.
 
-Symfony wants Yoda conditions. To write `$value === null` instead:
+Symfony wants Yoda conditions. The preset does not check them, because the fix
+of Mago's rule also swaps a comparison with a function call, which can change
+what the code does. To turn it on anyway:
 
 ```toml
 [linter.rules]
-yoda-conditions = { enabled = false }
+yoda-conditions = { enabled = true }
 ```
 
 `extends` adds to lists and does not replace them, so switch off single rules
@@ -76,13 +78,13 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 | Coverage | Rules |
 | --- | --- |
 | done | 42 (36 by the formatter, 3 by built-in Mago rules, 3 by this extension) |
-| partial | 32 (28 by the formatter, 4 by built-in Mago rules) |
-| needs an extension rule | 112 (81 with nothing yet, 31 covered in part) |
+| partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
+| needs an extension rule | 113 (85 with nothing yet, 28 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 3 done, 9 partial, 9 reported without a fix, 20 needing an extension rule (16 with nothing yet, 4 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 3 done, 9 partial, 9 reported without a fix, 20 needing an extension rule (18 with nothing yet, 2 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -115,19 +117,33 @@ Elsewhere:
 
 - `mago format` drops a final `?>` that ends a `use`, `namespace` or `const`
   declaration without `;`, and adds no `;`, which leaves invalid code.
-- `yoda-conditions` also swaps comparisons with arrays that PHP-CS-Fixer leaves,
-  and misses comparisons with a function call.
+- With `--potentially-unsafe`, fixes can change what code does:
+  `no-alias-function` and `str-contains` or `str-starts-with` also rewrite calls
+  to a namespace's own function of that name, `str-starts-with` rewrites
+  `strpos() == 0`, and `prefer-self` replaces `A::class` inside closures that may
+  be rebound.
 - `no-redundant-use` removes an import and leaves the blank lines around it.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
 
-Five built-in rules stay off because their fixes damage code:
-`no-is-null` can drop parentheses the code needs, `braced-string-interpolation`
-rewrites `"$name"`, `no-redundant-string-concat` joins strings split over lines,
-`no-protected-in-final` can cause a fatal error when a used trait declares the
-same property, and `use-compound-assignment` can cause one on string offsets and
-runs `$a[$i++]` once instead of twice.
+Ten built-in rules stay off because their fixes damage code:
+
+- `no-is-null` can drop parentheses the code needs.
+- `braced-string-interpolation` rewrites `"$name"`.
+- `no-redundant-string-concat` joins strings split over lines.
+- `no-protected-in-final` can cause a fatal error when a used trait declares the
+  same property.
+- `use-compound-assignment` can cause one on string offsets, and runs `$a[$i++]`
+  once instead of twice.
+- `no-redundant-else` moves a function or class declared in the `else` up a
+  level, where PHP declares it before the condition is checked.
+- `yoda-conditions` also swaps comparisons with a function call, which can change
+  the order of evaluation.
+- `prefer-self-return-type` can cause a fatal error when a closure is rebound.
+- `use-specific-assertions` rewrites a test class's own `assertSame()` and drops
+  assertion messages.
+- `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run.
 
 ## Companion extensions
 
@@ -135,17 +151,15 @@ runs `$a[$i++]` once instead of twice.
   adds static analysis for the container, console and configuration. It has no
   style rules.
 - [FriendsOfMago/mago-phpunit](https://github.com/FriendsOfMago/mago-phpunit)
-  adds PHPUnit types and lint rules. Its rules repeat the preset's
-  `use-specific-assertions`, so switch one of the two off, and its
-  `strict-assertions` and `assertion-style` rules are not part of Symfony's
-  standard.
+  adds PHPUnit types and lint rules. Its `strict-assertions` and
+  `assertion-style` rules are not part of Symfony's standard.
 
 ## Development
 
 ```sh
 composer install
 composer check                  # formatting, lint, PHPStan and all tests
-composer compat -- yoda_style   # the harness for some rules, or all without a name
+composer compat -- phpdoc_order # the harness for some rules, or all without a name
 composer docs                   # rewrite docs/ and the numbers above
 ```
 

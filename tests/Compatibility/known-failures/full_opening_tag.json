@@ -1,8 +1,0 @@
-{
-    "missed": {
-        "`no-short-opening-tag` does not report a tag written in mixed case, as `<?pHp`.": [
-            "testFix:42c6d34218",
-            "testFix:9e139050d8"
-        ]
-    }
-}

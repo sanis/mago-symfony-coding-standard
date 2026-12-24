@@ -1,6 +1,6 @@
 {
     "altered": {
-        "Mago also renames aliases from groups Symfony does not use, such as `mbereg` or `odbc_do`. The new name behaves the same.": [
+        "Mago also renames aliases from groups Symfony does not use, such as `mbereg` or `odbc_do`. For PHP's own function the new name behaves the same; a call to a namespace's own function of that name is renamed too.": [
             "testFix:008ac9454f",
             "testFix:009dc1cf1f",
             "testFix:011e9d5d84",

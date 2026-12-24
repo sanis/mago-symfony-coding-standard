@@ -20,10 +20,10 @@ does.
 | `no_empty_statement` |  | needs an extension rule | `no-noop` | 39 of 49 |  |  |
 | `no_unneeded_braces` | `{"namespaces":true}` | needs an extension rule | formatter | 1 of 8 |  |  |
 | `no_unneeded_control_parentheses` | `{"statements":["break","clone","continue","echo_print","negative_instanceof","others","return","switch_case","yield","yield_from"]}` | partial | formatter | 159 of 162 | 3 |  |
-| `no_useless_else` |  | needs an extension rule | `no-redundant-else` (no exact fix) | 57 of 115 | 56 | Mago also reports an `else` after a branch that returns or throws where PHP-CS-Fixer keeps it, as the Symfony page asks. |
+| `no_useless_else` |  | needs an extension rule |  | 115 |  | Mago's `no-redundant-else` moves a function or class declared in the `else` up a level, where PHP declares it before the condition is checked, so it stays off. |
 | `no_useless_return` |  | needs an extension rule |  | 6 |  |  |
 | `single_line_throw` |  | needs an extension rule | formatter | 3 of 28 | 6 | The formatter joins no lines of a `throw` on its own. |
 | `switch_case_semicolon_to_colon` |  | done | `deprecated-switch-semicolon`, PHP 8.5+ | 12 of 12 |  |  |
 | `switch_case_space` |  | done | formatter | 12 of 12 |  |  |
 | `switch_continue_to_break` |  | partial | `switch-continue-to-break` | 9 of 9 | 2 |  |
-| `yoda_style` |  | needs an extension rule | `yoda-conditions` | 76 of 111 | 11 | Mago also swaps comparisons with an array of variables or literals, and misses comparisons with a call or a concatenation. |
+| `yoda_style` |  | needs an extension rule |  | 111 |  | Mago's `yoda-conditions` also swaps comparisons with a function call, which can change the order of evaluation, so it stays off. |

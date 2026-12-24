@@ -4,7 +4,7 @@
  * Runs the compatibility harness by hand.
  *
  *     composer compat                             all fixers
- *     composer compat -- phpdoc_order yoda_style  some fixers
+ *     composer compat -- phpdoc_order array_syntax  some fixers
  *     composer compat -- --update [fixers]        rewrite the known failures
  *     composer compat -- --show fixer:case-id     one case, with what Mago makes of it
  *

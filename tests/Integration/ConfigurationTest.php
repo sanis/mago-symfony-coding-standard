@@ -97,6 +97,74 @@ final class ConfigurationTest extends TestCase
                 echo implode(',', $a), ' ', $i;
 
                 PHP,
+            'declared' => <<<'PHP'
+                <?php
+
+                if (function_exists('my_poly')) {
+                    echo 'exists';
+
+                    return;
+                } else {
+                    function my_poly()
+                    {
+                        return 1;
+                    }
+                }
+
+                echo 'declared';
+
+                PHP,
+            'equal' => <<<'PHP'
+                <?php
+
+                function reset_first(array &$values): int
+                {
+                    $values[0] = 2;
+
+                    return 1;
+                }
+
+                $values = [1];
+                echo $values[0] === reset_first($values) ? 'equal' : 'changed';
+
+                PHP,
+            'Maker' => <<<'PHP'
+                <?php
+
+                final class Maker
+                {
+                    public static function make(): \Closure
+                    {
+                        return static fn (object $made): Maker => $made;
+                    }
+                }
+
+                final class Other
+                {
+                }
+
+                echo get_class(\Closure::bind(Maker::make(), null, Other::class)(new Maker()));
+
+                PHP,
+            'checked' => <<<'PHP'
+                <?php
+
+                final class Checker
+                {
+                    public function assertSame(mixed $expected, mixed $actual): void
+                    {
+                        echo 'checked';
+                    }
+
+                    public function testIt(): void
+                    {
+                        $this->assertSame(null, null);
+                    }
+                }
+
+                (new Checker())->testIt();
+
+                PHP,
         ];
 
         $results = (new MagoWorkspace())->recipe(array_values($programs), '8.5');
@@ -104,6 +172,14 @@ final class ConfigurationTest extends TestCase
         foreach (array_keys($programs) as $i => $printed) {
             self::assertSame($printed, self::execute($results[$i]));
         }
+    }
+
+    public function testAPlainFixKeepsAShortOpeningTagRunnable(): void
+    {
+        $mago = new MagoWorkspace();
+        $results = $mago->fix(["<?echo 'short';\n"], '8.5', $mago->activeRules('8.5'), safety: []);
+
+        self::assertSame('short', self::execute($results[0]));
     }
 
     public function testTheExtensionRulesRunWithoutBeingAskedFor(): void
@@ -136,7 +212,7 @@ final class ConfigurationTest extends TestCase
     {
         $file = (string) tempnam(sys_get_temp_dir(), 'mago-symfony-');
         file_put_contents($file, $code);
-        $output = (string) shell_exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg($file).' 2>&1');
+        $output = (string) shell_exec(escapeshellarg(PHP_BINARY).' -d short_open_tag=1 '.escapeshellarg($file).' 2>&1');
         unlink($file);
 
         return $output;
