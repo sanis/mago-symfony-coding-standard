@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Syntax;
+
+/**
+ * The namespaces, imports and class-like bodies of one file.
+ */
+final class Declarations
+{
+    /** @var list<array{int, string|null}> token index and namespace name */
+    private array $namespaces = [];
+
+    /** @var array<string, string> lowercased alias to lowercased fully qualified name */
+    private array $imports = [];
+
+    /** @var list<array{int, int, string|null}> first and last token index, and name, of classes, interfaces and enums */
+    private array $classes = [];
+
+    public function __construct(Tokens $tokens)
+    {
+        $bodiesEnd = -1;
+        foreach ($tokens->all as $index => $token) {
+            if ($token->is(T_NAMESPACE)) {
+                $name = $tokens->next($index);
+                $this->namespaces[] = [
+                    $index,
+                    $name !== null && $tokens->is($name, T_STRING, T_NAME_QUALIFIED) ? $tokens->all[$name]->text : null,
+                ];
+            } elseif ($token->is([T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM])) {
+                $end = $this->addClassLike($tokens, $index);
+                $bodiesEnd = max($bodiesEnd, $end ?? -1);
+            } elseif ($token->is(T_USE) && $index > $bodiesEnd) {
+                // Not a trait use (inside a body) and not a closure's `use (...)`.
+                $next = $tokens->next($index);
+                if ($next !== null && $tokens->all[$next]->text !== '(') {
+                    $this->addImport($tokens, $index);
+                }
+            }
+        }
+    }
+
+    public function namespaceAt(int $index): ?string
+    {
+        $current = null;
+        foreach ($this->namespaces as [$start, $name]) {
+            if ($start > $index) {
+                break;
+            }
+
+            $current = $name;
+        }
+
+        return $current;
+    }
+
+    /** The name of the named class, interface or enum around a token. */
+    public function classAt(int $index): ?string
+    {
+        foreach ($this->classes as [$start, $end, $name]) {
+            if ($index > $start && $index < $end) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<string, string> */
+    public function imports(): array
+    {
+        return $this->imports;
+    }
+
+    private function addClassLike(Tokens $tokens, int $index): ?int
+    {
+        $previous = $tokens->previous($index);
+        // `Foo::class` is not a declaration.
+        if ($tokens->is($previous, T_DOUBLE_COLON)) {
+            return null;
+        }
+
+        $open = $tokens->nextOf($index, '{');
+        if ($open === null) {
+            return null;
+        }
+
+        $end = $tokens->blockEnd($open);
+        $name = $tokens->next($index);
+        // An anonymous class has no name, and does not change what `self` refers to here.
+        if ($end !== null && $name !== null && $tokens->is($name, T_STRING) && !$tokens->is($index, T_TRAIT)) {
+            $this->classes[] = [$index, $end, $tokens->all[$name]->text];
+        }
+
+        return $end;
+    }
+
+    private function addImport(Tokens $tokens, int $index): void
+    {
+        $prefix = '';
+        $name = '';
+        $alias = null;
+        $afterAs = false;
+
+        for ($i = $tokens->next($index); $i !== null; $i = $tokens->next($i)) {
+            $token = $tokens->all[$i];
+            if ($token->text === ';' || $token->text === ',' || $token->text === '}') {
+                $this->import($prefix . $name, $alias);
+                if ($token->text === ';') {
+                    return;
+                }
+
+                $name = '';
+                $alias = null;
+                $afterAs = false;
+            } elseif ($token->text === '{') {
+                $prefix = $name;
+                $name = '';
+            } elseif ($token->is(T_AS)) {
+                $afterAs = true;
+            } elseif ($afterAs) {
+                $alias = $token->text;
+                $afterAs = false;
+            } elseif (!$token->is([T_FUNCTION, T_CONST])) {
+                $name .= $token->text;
+            }
+        }
+    }
+
+    private function import(string $name, ?string $alias): void
+    {
+        $name = ltrim($name, '\\');
+        if ($name === '' || str_ends_with($name, '\\')) {
+            return;
+        }
+
+        $parts = explode('\\', $name);
+        $this->imports[strtolower($alias ?? end($parts))] = strtolower($name);
+    }
+}

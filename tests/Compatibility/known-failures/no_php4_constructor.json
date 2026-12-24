@@ -1,0 +1,15 @@
+{
+    "Mago does not report the input.": [
+        "testFix80:8a02672b52",
+        "testFix:0497ff437b",
+        "testFix:554b51f57a",
+        "testFix:97e2f72597",
+        "testFix:9dd1343d12",
+        "testFix:a42f38bec1",
+        "testFix:b55a2c5c26",
+        "testFix:e86a2fce37"
+    ],
+    "Mago reports code that PHP-CS-Fixer leaves alone.": [
+        "testFix:cc375bed5d"
+    ]
+}

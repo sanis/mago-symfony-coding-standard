@@ -1,0 +1,33 @@
+{
+    "Mago does not change the input: the rule does not report it, or has no fix.": [
+        "testFix:11ddac5c14",
+        "testFix:1395a6a1bf",
+        "testFix:1acd30cb77",
+        "testFix:2dba282238",
+        "testFix:36b7f24074",
+        "testFix:3728cb1aba",
+        "testFix:3f3da2d7b9",
+        "testFix:403e6d6d84",
+        "testFix:41dee923e2",
+        "testFix:4456481889",
+        "testFix:45018a33a9",
+        "testFix:4511ed5149",
+        "testFix:5164c465fc",
+        "testFix:59b437a655",
+        "testFix:5b8d61a57f",
+        "testFix:656e15c28d",
+        "testFix:658d18e9ce",
+        "testFix:a083dae413",
+        "testFix:b1ab43260d",
+        "testFix:c432be7cea"
+    ],
+    "The fix changes code that PHP-CS-Fixer leaves alone.": [
+        "testFix:09011ad3e4",
+        "testFix:402f667db6"
+    ],
+    "The fixed input differs from the expected code.": [
+        "testFix:123f10e039",
+        "testFix:447268151e",
+        "testFix:d3712c8790"
+    ]
+}

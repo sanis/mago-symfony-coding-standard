@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+use Sanis\MagoSymfony\Tests\Compatibility\Entry;
+
+return [
+    'array_push' => Entry::planned(),
+    'array_syntax' => Entry::builtin('array-style'),
+    'no_trailing_comma_in_singleline' => Entry::formatter(),
+    'no_whitespace_before_comma_in_array' => Entry::formatter(),
+    'normalize_index_brace' => Entry::impossible('Curly brace offsets (`$a{0}`) do not parse on PHP 8.'),
+    'trailing_comma_in_multiline' => Entry::formatter(),
+    'trim_array_spaces' => Entry::formatter(),
+    'whitespace_after_comma_in_array' => Entry::formatter(),
+];

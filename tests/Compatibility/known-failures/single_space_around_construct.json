@@ -1,0 +1,20 @@
+{
+    "Mago formats the input and the expected code differently.": [
+        "testFix80:cb19ef3ebb",
+        "testFix:3148f85c5f",
+        "testFix:3fbc496d57",
+        "testFix:81e00cb2f2",
+        "testFix:92b80da037",
+        "testFix:9eb894c6dc",
+        "testFix:c62fc8b6d8",
+        "testFix:d9cd8f56c9"
+    ],
+    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
+        "testFix:2381667132",
+        "testFix:294b9cc966",
+        "testFix:80b6029c59"
+    ],
+    "The formatted code cannot be parsed back.": [
+        "testFix:8d4e6cedcb"
+    ]
+}

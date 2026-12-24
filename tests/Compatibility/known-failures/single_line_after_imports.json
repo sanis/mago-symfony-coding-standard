@@ -1,0 +1,19 @@
+{
+    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
+        "testFix:0dfd74b301",
+        "testFix:2b39e4e513",
+        "testFix:3a4fae2c4e",
+        "testFix:9042fc4a23",
+        "testFix:99a4144f8e",
+        "testFix:9a04de416d",
+        "testFix:aef8787a49",
+        "testFix:b89ae8c5db",
+        "testFix:be3c669e2a",
+        "testFix:d502274423",
+        "testFix:da5ad4b764",
+        "testFix:f6beede867"
+    ],
+    "The formatted code cannot be parsed back.": [
+        "testFix:14d153087b"
+    ]
+}

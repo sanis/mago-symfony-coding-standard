@@ -1,0 +1,6 @@
+{
+    "Mago does not change the input: the rule does not report it, or has no fix.": [
+        "testFix:42c6d34218",
+        "testFix:9e139050d8"
+    ]
+}

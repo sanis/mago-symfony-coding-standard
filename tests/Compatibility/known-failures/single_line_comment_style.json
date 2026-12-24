@@ -1,0 +1,6 @@
+{
+    "Mago formats the input and the expected code differently.": [
+        "testFix:25e175d178",
+        "testFix:ba7fce58f9"
+    ]
+}

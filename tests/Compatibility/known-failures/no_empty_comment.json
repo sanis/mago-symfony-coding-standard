@@ -1,0 +1,8 @@
+{
+    "Mago does not change the input: the rule does not report it, or has no fix.": [
+        "testFix:aeaef6162d"
+    ],
+    "The fix changes code that PHP-CS-Fixer leaves alone.": [
+        "testFix:f3521a5e58"
+    ]
+}

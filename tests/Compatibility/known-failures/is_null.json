@@ -1,0 +1,29 @@
+{
+    "The fix changes code that PHP-CS-Fixer leaves alone.": [
+        "testFix:26f194f35b"
+    ],
+    "The fixed input differs from the expected code.": [
+        "testFix:12ecfc083b",
+        "testFix:1bea1a7d93",
+        "testFix:2328f4ffab",
+        "testFix:332c35c2ba",
+        "testFix:36ecfdcbc9",
+        "testFix:37866922ca",
+        "testFix:3dca4cf4e7",
+        "testFix:479d867a63",
+        "testFix:4cc9a44c0b",
+        "testFix:6290461d84",
+        "testFix:635d927824",
+        "testFix:7406ed5acb",
+        "testFix:7778429ac2",
+        "testFix:85f04730d9",
+        "testFix:8a9e39d82e",
+        "testFix:903bbd4004",
+        "testFix:9f4df13a4a",
+        "testFix:a2108eab0d",
+        "testFix:b30cceb59c",
+        "testFix:ba3a0479e9",
+        "testFix:c96eff683c",
+        "testFix:d13956ce41"
+    ]
+}

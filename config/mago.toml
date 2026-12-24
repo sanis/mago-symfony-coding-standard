@@ -1,0 +1,106 @@
+# The Symfony coding standard, as close as Mago and this extension get to it.
+#
+# Extend it from your project's `mago.toml`:
+#
+#     extends = "vendor/sanis/mago-symfony-coding-standard/config/mago.toml"
+#
+# `docs/rules.md` in the package says which rule of the standard each part
+# covers, and how far.
+
+[extension-hosts.symfony]
+# Resolved against the directory of your own `mago.toml`.
+command = ["php", "vendor/sanis/mago-symfony-coding-standard/bin/worker.php"]
+
+[formatter]
+# Symfony has no line length limit. A wide limit, with line breaks preserved,
+# stops the formatter from breaking or joining lines on its own.
+print-width = 1000
+end-of-line = "lf"
+space-around-concatenation-binary-operator = false
+space-before-arrow-function-parameter-list-parenthesis = true
+parentheses-in-exit-and-die = false
+empty-line-before-return = true
+array-table-style-alignment = false
+preserve-breaking-member-access-chain = true
+preserve-breaking-argument-list = true
+preserve-breaking-array-like = true
+preserve-breaking-parameter-list = true
+preserve-breaking-attribute-list = true
+preserve-breaking-conditional-expression = true
+preserve-breaking-condition-expression = true
+preserve-breaking-binary-expression = true
+preserve-breaking-pipe-expression = true
+inline-empty-function-braces = false
+inline-empty-method-braces = false
+inline-empty-constructor-braces = false
+inline-empty-classlike-braces = false
+
+[linter]
+# Some of the rules below belong to these integrations and stay off without them.
+integrations = ["symfony", "phpunit"]
+
+[linter.rules]
+# Symfony wants Yoda conditions. To write `$value === null` instead, set
+# `yoda-conditions = { enabled = false }` in your own file.
+yoda-conditions = { enabled = true }
+
+# Built-in rules that do the work of a Symfony rule. Some are off in Mago by
+# default, and some only run for newer PHP versions; see `docs/rules.md`.
+array-style = { enabled = true }
+block-statement = { enabled = true }
+braced-string-interpolation = { enabled = true }
+deprecated-cast = { enabled = true }
+deprecated-shell-execute-string = { enabled = true }
+deprecated-switch-semicolon = { enabled = true }
+explicit-nullable-param = { enabled = true }
+no-alias-function = { enabled = true }
+no-alternative-syntax = { enabled = true }
+no-empty-comment = { enabled = true }
+no-is-null = { enabled = true }
+no-legacy-constructor = { enabled = true }
+no-noop = { enabled = true }
+no-null-property-init = { enabled = true }
+no-protected-in-final = { enabled = true }
+no-redundant-binary-string-prefix = { enabled = true }
+no-redundant-else = { enabled = true }
+no-redundant-final = { enabled = true }
+no-redundant-string-concat = { enabled = true }
+no-redundant-use = { enabled = true }
+no-short-bool-cast = { enabled = true }
+no-short-opening-tag = { enabled = true }
+no-unused-closure-capture = { enabled = true }
+prefer-pre-increment = { enabled = true }
+prefer-self = { enabled = true }
+prefer-self-return-type = { enabled = true }
+str-contains = { enabled = true }
+str-starts-with = { enabled = true }
+switch-continue-to-break = { enabled = true }
+use-compound-assignment = { enabled = true }
+use-specific-assertions = { enabled = true }
+
+# On by default in Mago, but against Symfony's own code and rules.
+strict-types = { enabled = false }
+no-shorthand-ternary = { enabled = false }
+no-else-clause = { enabled = false }
+literal-named-argument = { enabled = false }
+# Symfony silences deprecations and `unlink()` with `@`.
+no-error-control-operator = { enabled = false }
+# Added by the integrations above; Symfony has no such rules.
+final-controller = { enabled = false }
+prefer-interface = { enabled = false }
+assertion-style = { enabled = false }
+strict-assertions = { enabled = false }
+no-empty = { enabled = false }
+no-isset = { enabled = false }
+no-boolean-flag-parameter = { enabled = false }
+
+# Size and complexity limits, which are not part of the Symfony standard.
+cyclomatic-complexity = { enabled = false }
+excessive-method-length = { enabled = false }
+excessive-nesting = { enabled = false }
+excessive-parameter-list = { enabled = false }
+halstead = { enabled = false }
+kan-defect = { enabled = false }
+too-many-enum-cases = { enabled = false }
+too-many-methods = { enabled = false }
+too-many-properties = { enabled = false }

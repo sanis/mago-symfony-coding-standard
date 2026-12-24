@@ -1,0 +1,6 @@
+{
+    "Mago reports code that PHP-CS-Fixer leaves alone.": [
+        "testFix:58b23bafa1",
+        "testFix:d0ddb0a630"
+    ]
+}

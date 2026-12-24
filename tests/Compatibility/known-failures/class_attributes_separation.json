@@ -1,0 +1,11 @@
+{
+    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
+        "testFix:1950299001",
+        "testFix:41569aa80e",
+        "testFix:5476623ea3",
+        "testFix:6c3ea12cb9",
+        "testFix:b9f44a0bfc",
+        "testFix:d5411aeb92",
+        "testFix:dab351c040"
+    ]
+}

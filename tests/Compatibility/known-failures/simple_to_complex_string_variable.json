@@ -1,0 +1,6 @@
+{
+    "The fix changes code that PHP-CS-Fixer leaves alone.": [
+        "testFix:7ce66daf74",
+        "testFix:968f24f5bf"
+    ]
+}

@@ -1,0 +1,11 @@
+{
+    "Mago formats the input and the expected code differently.": [
+        "testFix:76b2440fff",
+        "testFix:7e239842ed",
+        "testFix:8828922c1b",
+        "testFix:9a409c5da6"
+    ],
+    "The formatted code cannot be parsed back.": [
+        "testFix:24f5220b42"
+    ]
+}

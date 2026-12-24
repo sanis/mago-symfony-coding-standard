@@ -1,0 +1,83 @@
+<?php
+
+/*
+ * Runs the compatibility harness by hand.
+ *
+ *     composer compat                             all fixers
+ *     composer compat -- phpdoc_order yoda_style  some fixers
+ *     composer compat -- --update [fixers]        rewrite the known failures
+ *     composer compat -- --show fixer:case-id     one case, with what Mago makes of it
+ *
+ * After `--update`, run `composer docs` to refresh the coverage numbers.
+ */
+
+declare(strict_types=1);
+
+use Sanis\MagoSymfony\Tests\Compatibility\CaseSet;
+use Sanis\MagoSymfony\Tests\Compatibility\Harness;
+use Sanis\MagoSymfony\Tests\Compatibility\KnownFailures;
+use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
+use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+error_reporting(E_ALL & ~E_DEPRECATED);
+
+$arguments = array_slice($argv, 1);
+$update = in_array('--update', $arguments, true);
+$show = in_array('--show', $arguments, true);
+$selected = array_values(array_filter($arguments, static fn (string $argument): bool => !str_starts_with($argument, '--')));
+
+$cases = new CaseSet();
+$map = new RuleMap();
+$mago = new MagoWorkspace();
+$harness = new Harness($cases, $map, $mago);
+$known = new KnownFailures();
+
+if ($show) {
+    [$fixer, $id] = explode(':', $selected[0] ?? '', 2) + [1 => ''];
+    $case = $cases->cases($fixer)[$id] ?? throw new InvalidArgumentException('No such case. Use fixer:case-id.');
+    $entry = $map->entries[$fixer];
+    $result = match (true) {
+        !$entry->status->isDone() => '(not done yet)',
+        [] === $entry->rules => $mago->format(['case' => $case->input], $case->php)['case'],
+        default => $mago->fix(['case' => $case->input], $entry->php ?? $case->php, $entry->rules)['case'],
+    };
+    printf(
+        "# input\n%s\n# expected%s\n%s\n# Mago\n%s\n",
+        $case->input,
+        $case->computed ? ' (computed by PHP-CS-Fixer)' : '',
+        $case->expected,
+        $result,
+    );
+
+    exit(0);
+}
+
+$differences = 0;
+foreach ($selected === [] ? array_keys($map->entries) : $selected as $fixer) {
+    if (!$map->entries[$fixer]->status->isDone()) {
+        continue;
+    }
+
+    $failures = $harness->failures($fixer);
+    if ($update) {
+        $known->write($fixer, $failures);
+    }
+
+    $listed = $known->read($fixer);
+    $new = array_diff_key($failures, $listed);
+    $fixed = array_diff_key($listed, $failures);
+    $differences += count($new) + count($fixed);
+
+    printf("%-55s %4d/%-4d\n", $fixer, count($cases->cases($fixer)) - count($failures), count($cases->cases($fixer)));
+    foreach ($new as $id => $reason) {
+        printf("  newly failing %s:%s  %s\n", $fixer, $id, $reason);
+    }
+
+    foreach ($fixed as $id => $reason) {
+        printf("  now passing, take it off the list: %s:%s\n", $fixer, $id);
+    }
+}
+
+exit($differences === 0 ? 0 : 1);

@@ -1,0 +1,16 @@
+{
+    "Mago does not change the input: the rule does not report it, or has no fix.": [
+        "testFix:26211fc590",
+        "testFix:2ed9d44f90",
+        "testFix:422c25e3d7",
+        "testFix:701d59e25d",
+        "testFix:9f41056453",
+        "testFix:b32f8fd8be",
+        "testFix:c5a9b0acd9",
+        "testFix:d476f98703"
+    ],
+    "The fixed input differs from the expected code.": [
+        "testFix:161783d054",
+        "testFix:f6137c0fba"
+    ]
+}

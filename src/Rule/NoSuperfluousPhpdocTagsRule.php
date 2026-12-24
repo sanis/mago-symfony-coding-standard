@@ -1,0 +1,402 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Rule;
+
+use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
+use Sanis\MagoSymfony\PhpDoc\Annotation;
+use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\TypeExpression;
+use Sanis\MagoSymfony\Syntax\Declarations;
+use Sanis\MagoSymfony\Syntax\Tokens;
+
+/**
+ * PHP-CS-Fixer `no_superfluous_phpdoc_tags` with Symfony's options
+ * (`allow_hidden_params` and `remove_inheritdoc` on).
+ *
+ * Removes `@param`, `@return` and `@var` tags that say no more than the native
+ * type, `@inheritDoc`, and `@abstract` or `@final` on a declaration that
+ * already has the modifier.
+ *
+ * Ported from `NoSuperfluousPhpdocTagsFixer` (MIT, see THIRD_PARTY_NOTICES.md).
+ */
+final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
+{
+    private const NO_TYPE = ['types' => [], 'allowsNull' => true];
+
+    private const RESERVED_TYPES = [
+        'array', 'bool', 'callable', 'false', 'float', 'int', 'iterable', 'list', 'mixed', 'never', 'null',
+        'object', 'parent', 'resource', 'self', 'static', 'string', 'true', 'void',
+    ];
+
+    private const MODIFIERS = ['private', 'protected', 'public', 'abstract', 'final', 'static', 'readonly'];
+
+    private const NAME_TOKENS = [
+        T_STRING, T_NS_SEPARATOR, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE,
+    ];
+
+    protected function fixerName(): string
+    {
+        return 'no_superfluous_phpdoc_tags';
+    }
+
+    protected function name(): string
+    {
+        return 'No superfluous PHPDoc tags';
+    }
+
+    protected function message(): string
+    {
+        return 'Remove PHPDoc tags that add nothing to the native declaration.';
+    }
+
+    protected function prepare(Tokens $tokens): Declarations
+    {
+        return new Declarations($tokens);
+    }
+
+    protected function fix(string $docBlock, int $index, Tokens $tokens, mixed $state): string
+    {
+        assert($state instanceof Declarations);
+        $element = $this->documentedElement($tokens, $index);
+        if ($element === null) {
+            return $docBlock;
+        }
+
+        [$type, $start, $modifiers, $typeStart] = $element;
+        $doc = new DocBlock($this->removeInheritDoc($docBlock));
+
+        if ($type === 'function') {
+            $this->fixFunction($doc, $tokens, $start, $index, $state);
+            $this->removeModifierTags($doc, $modifiers);
+        } elseif ($type === 'property') {
+            $native = $typeStart === null ? self::NO_TYPE : $this->typeHint($tokens, $typeStart);
+            foreach ($doc->getAnnotationsOfType(['var']) as $annotation) {
+                if ($this->isSuperfluous($annotation, $native, $index, $state)) {
+                    $annotation->remove();
+                }
+            }
+        } else {
+            $this->removeModifierTags($doc, $modifiers);
+        }
+
+        $content = $doc->getContent();
+
+        return $content === '' ? '/**  */' : $content;
+    }
+
+    /**
+     * What the docblock is attached to.
+     *
+     * @return array{'classy'|'function'|'property', int, list<string>, int|null}|null
+     *         the kind, its keyword or variable, its modifiers and the start of its type
+     */
+    private function documentedElement(Tokens $tokens, int $docBlock): ?array
+    {
+        $index = $tokens->next($docBlock);
+        while ($index !== null && $tokens->is($index, T_ATTRIBUTE)) {
+            $end = $tokens->blockEnd($index);
+            $index = $end === null ? null : $tokens->next($end);
+        }
+
+        $modifiers = [];
+        $typeStart = null;
+        for (; $index !== null; $index = $tokens->next($index)) {
+            $token = $tokens->all[$index];
+            $text = strtolower($token->text);
+
+            if ($token->is([T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM])) {
+                return ['classy', $index, $modifiers, $typeStart];
+            }
+
+            if ($token->is([T_FUNCTION, T_FN])) {
+                return ['function', $index, $modifiers, $typeStart];
+            }
+
+            if ($token->is(T_VARIABLE)) {
+                return ['property', $index, $modifiers, $typeStart];
+            }
+
+            if (in_array($text, self::MODIFIERS, true)) {
+                $modifiers[] = $text;
+            } elseif (preg_match('/^(public|protected|private)\(set\)$/', $text) === 1) {
+                $modifiers[] = $text;
+            } elseif ($token->is([...self::NAME_TOKENS, T_ARRAY]) || $text === '?' || $text === '|'
+                || ($text === '&' && !$this->isReference($tokens, $index))
+            ) {
+                $typeStart ??= $index;
+            } else {
+                break;
+            }
+        }
+
+        return null;
+    }
+
+    private function fixFunction(DocBlock $doc, Tokens $tokens, int $function, int $docBlock, Declarations $declarations): void
+    {
+        $open = $tokens->nextOf($function, '(');
+        $close = $open === null ? null : $tokens->blockEnd($open);
+        if ($open === null || $close === null) {
+            return;
+        }
+
+        $parameters = $this->parameters($tokens, $open, $close);
+        foreach ($doc->getAnnotationsOfType(['param']) as $annotation) {
+            $name = $annotation->getVariableName();
+            $native = $name === null ? self::NO_TYPE : ($parameters[$name] ?? null);
+
+            // A `@param` naming no parameter is superfluous in itself.
+            if ($native === null || $this->isSuperfluous($annotation, $native, $docBlock, $declarations)) {
+                $annotation->remove();
+            }
+        }
+
+        $return = $this->returnType($tokens, $close);
+        foreach ($doc->getAnnotationsOfType(['return']) as $annotation) {
+            if ($this->isSuperfluous($annotation, $return, $docBlock, $declarations)) {
+                $annotation->remove();
+            }
+        }
+    }
+
+    /** @return array<string, array{types: list<string>, allowsNull: bool}> */
+    private function parameters(Tokens $tokens, int $open, int $close): array
+    {
+        $parameters = [];
+        $before = $open;
+        $code = '';
+
+        for ($index = $open + 1; $index < $close; ++$index) {
+            $token = $tokens->all[$index];
+            $code .= $token->text;
+
+            if ($token->text === '(' || $token->text === ',') {
+                $before = $index;
+            } elseif ($token->is(T_ATTRIBUTE)) {
+                $end = $tokens->blockEnd($index);
+                if ($end !== null) {
+                    $code .= implode('', array_map(
+                        static fn (\PhpToken $inner): string => $inner->text,
+                        array_slice($tokens->all, $index + 1, $end - $index),
+                    ));
+                    $before = $index = $end;
+                }
+            } elseif ($token->is(T_VARIABLE)) {
+                $typeStart = $tokens->next($before);
+                $native = $typeStart === null || $typeStart === $index
+                    ? self::NO_TYPE
+                    : $this->typeHint($tokens, $typeStart);
+
+                if (!$native['allowsNull']) {
+                    $equals = $tokens->next($index);
+                    $default = $equals === null || $tokens->all[$equals]->text !== '=' ? null : $tokens->next($equals);
+                    if ($default !== null && strtolower($tokens->all[$default]->text) === 'null') {
+                        $native['allowsNull'] = true;
+                    }
+                }
+
+                $parameters[$token->text] = $native;
+            }
+        }
+
+        // Parameters kept only in a comment, such as `/* , $options = [] */`, count as declared.
+        preg_match_all('|/\*[^$]*(\$\w+)[^*]*\*/|', $code, $matches);
+        foreach ($matches[1] as $hidden) {
+            $parameters[$hidden] = self::NO_TYPE;
+        }
+
+        return $parameters;
+    }
+
+    /** @return array{types: list<string>, allowsNull: bool} */
+    private function returnType(Tokens $tokens, int $close): array
+    {
+        $colon = $tokens->next($close);
+        if ($colon === null || $tokens->all[$colon]->text !== ':') {
+            return self::NO_TYPE;
+        }
+
+        $start = $tokens->next($colon);
+
+        return $start === null ? self::NO_TYPE : $this->typeHint($tokens, $start);
+    }
+
+    /** @return array{types: list<string>, allowsNull: bool} */
+    private function typeHint(Tokens $tokens, int $index): array
+    {
+        $allowsNull = false;
+        $types = [];
+
+        while ($index !== null) {
+            $text = strtolower($tokens->all[$index]->text);
+            if (in_array($text, ['readonly', 'public', 'protected', 'private', 'final'], true)
+                || preg_match('/^(public|protected|private)\(set\)$/', $text) === 1
+            ) {
+                $index = $tokens->next($index);
+
+                continue;
+            }
+
+            if ($text === '?') {
+                $allowsNull = true;
+                $index = $tokens->next($index);
+            }
+
+            $type = '';
+            while ($index !== null && $tokens->is($index, ...self::NAME_TOKENS, ...[T_STATIC, T_ARRAY, T_CALLABLE])) {
+                $type .= $tokens->all[$index]->text;
+                $index = $tokens->next($index);
+            }
+
+            if ($type === '' || $index === null) {
+                break;
+            }
+
+            $types[] = $type;
+            $glue = $tokens->all[$index]->text;
+            if ($glue !== '|' && ($glue !== '&' || $this->isReference($tokens, $index))) {
+                break;
+            }
+
+            $index = $tokens->next($index);
+        }
+
+        return ['types' => $types, 'allowsNull' => $allowsNull];
+    }
+
+    /** Whether a `&` passes by reference rather than intersecting two types. */
+    private function isReference(Tokens $tokens, int $index): bool
+    {
+        return $tokens->is($tokens->next($index), T_VARIABLE, T_ELLIPSIS);
+    }
+
+    /** @param array{types: list<string>, allowsNull: bool} $native */
+    private function isSuperfluous(Annotation $annotation, array $native, int $docBlock, Declarations $declarations): bool
+    {
+        $types = '(?:\h+' . TypeExpression::REGEX_TYPES . ')?(?!\S)';
+        $pattern = match ($annotation->getTagName()) {
+            'param' => '{\*\h*@param' . $types . '(?:\h+(?:\&\h*)?(?:\.{3}\h*)?\$\S+)?(?:\s+(?<description>(?!\*+\/)\S+))?}s',
+            'var' => '{\*\h*@var' . $types . '(?:\h+\$\S+)?(?:\s+(?<description>(?!\*\/)\S+))?}s',
+            default => '{\*\h*@return' . $types . '(?:\s+(?<description>(?!\*\/)\S+))?}s',
+        };
+
+        // Malformed tags and tags with a description are kept.
+        if (preg_match($pattern, $annotation->getContent(), $matches) !== 1 || isset($matches['description'])) {
+            return false;
+        }
+
+        if (!isset($matches['types']) || $matches['types'] === '') {
+            return true;
+        }
+
+        $documented = $this->comparable($annotation->getTypes(), $docBlock, $declarations);
+        if ($documented === ['null'] && $native['types'] !== ['null']) {
+            return false;
+        }
+
+        if ($documented === ['mixed'] && $native['types'] === []) {
+            return true;
+        }
+
+        $actual = $native['types'];
+        if ($native['allowsNull']) {
+            $actual[] = 'null';
+        }
+
+        $actual = $this->comparable($actual, $docBlock, $declarations);
+        if ($documented === $actual) {
+            return true;
+        }
+
+        // A native type that allows null is matched by a tag that leaves `null` out.
+        $documented[] = 'null';
+        sort($documented);
+
+        return $actual === $documented;
+    }
+
+    /**
+     * Resolves types to lowercased, sorted names that can be compared.
+     *
+     * @param list<string> $types
+     *
+     * @return list<string>
+     */
+    private function comparable(array $types, int $docBlock, Declarations $declarations): array
+    {
+        if (isset($types[0][0]) && $types[0][0] === '?') {
+            $types = [substr($types[0], 1), 'null'];
+        }
+
+        $names = array_map(function (string $type) use ($docBlock, $declarations): string {
+            if (str_contains($type, '&')) {
+                return implode('&', $this->comparable(explode('&', $type), $docBlock, $declarations));
+            }
+
+            if ($type === 'self') {
+                $type = $declarations->classAt($docBlock) ?? $type;
+            }
+
+            $type = strtolower($type);
+            $imports = $declarations->imports();
+            if (isset($imports[$type])) {
+                return $imports[$type];
+            }
+
+            if (str_starts_with($type, '\\')) {
+                return substr($type, 1);
+            }
+
+            $namespace = $declarations->namespaceAt($docBlock);
+            if ($namespace !== null && !in_array($type, self::RESERVED_TYPES, true)) {
+                return strtolower($namespace) . '\\' . $type;
+            }
+
+            return $type;
+        }, $types);
+
+        sort($names);
+
+        return $names;
+    }
+
+    private function removeInheritDoc(string $docBlock): string
+    {
+        return (string) preg_replace('~
+            # $1: before the @inheritDoc tag
+            (
+                (?:
+                    ^/\*\*
+                    (?:\R[ \t]*(?:\*[ \t]*)?)*?
+                    |
+                    @\N+
+                )
+                (?:\R[ \t]*(?:\*[ \t]*?)?)*
+            )
+            [ \t]*
+            (?:@inheritDocs?|\{@inheritDocs?\})
+            # $2: after the @inheritDoc tag
+            (
+                (?:\R[ \t]*(?:\*[ \t]*)?)*
+                (?:
+                    @\N+
+                    |
+                    (?:\R[ \t]*(?:\*[ \t]*)?)*
+                    [ \t]*\*/$
+                )
+            )
+        ~ix', '$1$2', $docBlock);
+    }
+
+    /** @param list<string> $modifiers */
+    private function removeModifierTags(DocBlock $doc, array $modifiers): void
+    {
+        foreach (array_intersect(['abstract', 'final'], $modifiers) as $modifier) {
+            foreach ($doc->getAnnotationsOfType([$modifier]) as $annotation) {
+                $annotation->remove();
+            }
+        }
+    }
+}
