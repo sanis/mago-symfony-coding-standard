@@ -38,10 +38,4 @@ final class RecordingFixer
     {
         $this->whitespaces = ['indent' => $config->getIndent(), 'lineEnding' => $config->getLineEnding()];
     }
-
-    /** @param array<array-key, mixed> $arguments */
-    public function __call(string $method, array $arguments): mixed
-    {
-        return $this->fixer->{$method}(...$arguments);
-    }
 }

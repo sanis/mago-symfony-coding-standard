@@ -93,8 +93,9 @@ final class MagoWorkspace
     }
 
     /**
-     * The whole recipe of the README with the shipped configuration and no
-     * `--only`: format, fix until nothing changes, format again.
+     * With the shipped configuration and no `--only`: format, apply fixes,
+     * potentially unsafe ones included, until nothing changes, and format
+     * again. The README's recipe fixes before it formats.
      *
      * @param array<array-key, string> $sources
      *

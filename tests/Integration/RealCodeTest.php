@@ -12,9 +12,9 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
- * The recipe of the README over Symfony components, which already follow the
- * standard: what PHP-CS-Fixer finds wrong afterwards and did not before is
- * damage done by this package.
+ * Format, fixes including the potentially unsafe ones, and format again over
+ * Symfony components, which already follow the standard: what PHP-CS-Fixer finds
+ * wrong afterwards and did not before is damage done by this package.
  */
 #[RequiresPhp('>= 8.5')]
 final class RealCodeTest extends TestCase

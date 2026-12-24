@@ -54,12 +54,12 @@ final class Entry
      * Marks an entry that Mago only covers in part, and that an extension rule
      * has to finish. It stays in the harness.
      */
-    public function needsRule(string $why = ''): self
+    public function needsRule(): self
     {
         return new self(
             $this->status,
             $this->rules,
-            trim($this->note.' '.$why),
+            $this->note,
             $this->fixes,
             $this->php,
             needsRule: true,

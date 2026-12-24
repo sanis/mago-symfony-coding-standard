@@ -58,7 +58,7 @@ final class DocBlockRulesTest extends TestCase
         self::assertSame([], array_keys(array_diff_assoc($fixed, $expected)));
     }
 
-    /** Code the upstream cases do not cover: DNF types, keywords as names, braces in strings and non-ASCII bytes. */
+    /** Code the upstream cases do not cover: DNF types, keywords as names, braces in strings, function and constant imports, and non-ASCII bytes. */
     public function testTheyReadScopeTypesAndTextAsPhpCsFixerDoes(): void
     {
         $sources = [];
@@ -99,6 +99,19 @@ final class DocBlockRulesTest extends TestCase
                 }
 
                 PHP;
+        }
+
+        foreach ([
+            'function-group' => 'use function X\\{note, text};',
+            'function-in-mixed-group' => 'use X\\{Text, function note};',
+            'const-in-mixed-group' => 'use X\\{Text, const Note};',
+            'const-group' => 'use const X\\{Note, Text};',
+            'function-list' => 'use function X\\note, X\\text;',
+            'const-list' => 'use const X\\Note, X\\Text;',
+            'single-function' => 'use function X\\note;',
+        ] as $name => $import) {
+            $sources["$name-after-class-import"] = "<?php\n\nuse App\\Model\\Note;\n$import\n\n/** @param \\App\\Model\\Note \$n */\nfunction f(Note \$n) {}\n";
+            $sources["$name-in-namespace"] = "<?php\n\nnamespace App;\n\n$import\n\n/** @param \\X\\Note \$n */\nfunction f(Note \$n) {}\n";
         }
 
         $sources['no-break-space-line'] = "<?php\n\n/**\n * @param int \$a\n * \u{A0}\n * @return int\n */\nfunction f(\$a) {}\n";

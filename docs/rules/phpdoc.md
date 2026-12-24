@@ -13,7 +13,7 @@ does.
 | `general_phpdoc_tag_rename` | `{"replacements":{"inheritDocs":"inheritDoc"}}` | needs an extension rule |  | 2 |  |  |
 | `no_blank_lines_after_phpdoc` |  | needs an extension rule |  | 6 |  |  |
 | `no_empty_phpdoc` |  | needs an extension rule |  | 10 |  |  |
-| `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, it resolves group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; and counts a parameter in a comment right after the `)` as declared. |
+| `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; and counts a parameter in a comment right after the `)` as declared. |
 | `phpdoc_align` |  | needs an extension rule |  | 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | needs an extension rule |  | 9 |  |  |
 | `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |

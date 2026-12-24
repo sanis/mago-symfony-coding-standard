@@ -33,9 +33,6 @@ abstract class AbstractFixerTestCase extends TestCase
      */
     public $recorded = [];
 
-    /** @var object|null */
-    protected $linter;
-
     public function startRecording(): void
     {
         $this->fixer = $this->createFixer();

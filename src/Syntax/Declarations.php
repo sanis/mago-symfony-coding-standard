@@ -102,12 +102,19 @@ final class Declarations
         $name = '';
         $alias = null;
         $afterAs = false;
+        $listed = false;
+        $statementImportsClasses = !$tokens->is($tokens->next($index), T_FUNCTION, T_CONST);
+        $importsClass = $statementImportsClasses;
 
-        // Unlike PHP-CS-Fixer, which ignores group and comma-separated imports, these resolve too.
+        // Unlike PHP-CS-Fixer, which ignores group and comma-separated imports, the classes in them resolve too.
         for ($i = $tokens->next($index); null !== $i; $i = $tokens->next($i)) {
             $token = $tokens->all[$i];
             if (';' === $token->text || ',' === $token->text || '}' === $token->text) {
-                $this->import($prefix.$name, $alias);
+                $listed = $listed || ',' === $token->text;
+                if ($importsClass || !$listed) {
+                    $this->import($prefix.$name, $alias);
+                }
+
                 if (';' === $token->text) {
                     return;
                 }
@@ -115,7 +122,9 @@ final class Declarations
                 $name = '';
                 $alias = null;
                 $afterAs = false;
+                $importsClass = $statementImportsClasses;
             } elseif ('{' === $token->text) {
+                $listed = true;
                 $prefix = $name;
                 $name = '';
             } elseif ($token->is(T_AS)) {
@@ -123,7 +132,9 @@ final class Declarations
             } elseif ($afterAs) {
                 $alias = $token->text;
                 $afterAs = false;
-            } elseif (!$token->is([T_FUNCTION, T_CONST])) {
+            } elseif ($token->is([T_FUNCTION, T_CONST])) {
+                $importsClass = false;
+            } else {
                 $name .= $token->text;
             }
         }
