@@ -98,7 +98,8 @@ use-specific-assertions = { enabled = false }
 
 # Every other rule Mago runs by default is switched off, so that `mago lint`
 # reports the Symfony standard and nothing else. Turn any of them back on in
-# your own file.
+# your own file; the PHPUnit assertion rules also need
+# `integrations = ["phpunit"]` there.
 assert-description = { enabled = false }
 assertion-style = { enabled = false }
 combine-consecutive-issets = { enabled = false }
