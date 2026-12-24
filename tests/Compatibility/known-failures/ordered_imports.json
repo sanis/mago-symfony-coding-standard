@@ -1,4 +1,7 @@
 {
+    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
+        "testFix:4801864950"
+    ],
     "Mago formats the input and the expected code differently.": [
         "testFix:12be27cf5d",
         "testFix:3b32d969cc",
@@ -8,11 +11,10 @@
         "testFix:ea5998b46a",
         "testFix:ec0feb5d4c"
     ],
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
-        "testFix:4801864950",
-        "testFix:ebde5d7846"
-    ],
-    "The formatted code cannot be parsed back.": [
+    "Mago turns code that parses into code that does not.": [
         "testFix:9e8731e826"
+    ],
+    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
+        "testFix:ebde5d7846"
     ]
 }

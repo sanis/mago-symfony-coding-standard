@@ -9,12 +9,12 @@
         "testFix:c62fc8b6d8",
         "testFix:d9cd8f56c9"
     ],
+    "Mago turns code that parses into code that does not.": [
+        "testFix:8d4e6cedcb"
+    ],
     "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
         "testFix:2381667132",
         "testFix:294b9cc966",
         "testFix:80b6029c59"
-    ],
-    "The formatted code cannot be parsed back.": [
-        "testFix:8d4e6cedcb"
     ]
 }

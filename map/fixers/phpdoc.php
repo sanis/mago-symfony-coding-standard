@@ -22,7 +22,7 @@ return [
     'phpdoc_return_self_reference' => Entry::planned(),
     'phpdoc_scalar' => Entry::planned(),
     'phpdoc_separation' => Entry::extension('phpdoc_separation'),
-    'phpdoc_single_line_var_spacing' => Entry::formatter(),
+    'phpdoc_single_line_var_spacing' => Entry::formatter()->needsRule(),
     'phpdoc_summary' => Entry::planned(),
     'phpdoc_tag_type' => Entry::planned(),
     'phpdoc_to_comment' => Entry::planned(),

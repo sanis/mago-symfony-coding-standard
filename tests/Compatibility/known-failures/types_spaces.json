@@ -1,5 +1,5 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
+    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
         "testFix80:0f8aaeff1b"
     ]
 }

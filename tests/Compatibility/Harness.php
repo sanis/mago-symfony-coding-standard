@@ -17,6 +17,14 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
  */
 final class Harness
 {
+    /* The reasons that mean code which was already right gets touched. */
+    public const ALTERED_BY_FORMATTER = 'Mago formats the expected code into something PHP-CS-Fixer would change.';
+    public const ALTERED_BY_FIX = 'The fix changes code that PHP-CS-Fixer leaves alone.';
+    public const ALTERED_BY_REPORT = 'Mago reports code that PHP-CS-Fixer leaves alone.';
+
+    /* Worse than any mismatch. Only the formatter has such cases, never a fix. */
+    public const BROKEN = 'Mago turns code that parses into code that does not.';
+
     public function __construct(
         private readonly CaseSet $cases,
         private readonly RuleMap $map,
@@ -59,7 +67,9 @@ final class Harness
 
             $formatted = $this->mago->format($inputs + $expected, (string) $php);
             foreach (array_values($cases) as $i => $case) {
-                $reason = $this->formatterReason($fixer, $formatted["in-$i"], $formatted["ex-$i"]);
+                $reason = $this->breaks($case->input, $formatted["in-$i"]) || $this->breaks($case->expected, $formatted["ex-$i"])
+                    ? self::BROKEN
+                    : $this->formatterReason($fixer, $formatted["in-$i"], $formatted["ex-$i"]);
                 if ($reason !== null) {
                     $failures[$case->id] = $reason;
                 }
@@ -71,13 +81,14 @@ final class Harness
 
     private function formatterReason(string $fixer, string $input, string $expected): ?string
     {
+        // Damage to code that was already right comes first: it is the worse failure.
         try {
-            if ($this->cases->oracle->fix($fixer, $input) !== $input) {
-                return 'PHP-CS-Fixer would still change the input after Mago has formatted it.';
+            if ($this->cases->oracle->fix($fixer, $expected) !== $expected) {
+                return self::ALTERED_BY_FORMATTER;
             }
 
-            if ($this->cases->oracle->fix($fixer, $expected) !== $expected) {
-                return 'Mago formats the expected code into something PHP-CS-Fixer would change.';
+            if ($this->cases->oracle->fix($fixer, $input) !== $input) {
+                return 'PHP-CS-Fixer would still change the input after Mago has formatted it.';
             }
         } catch (\Throwable) {
             return 'The formatted code cannot be parsed back.';
@@ -100,8 +111,10 @@ final class Harness
 
             $fixed = $this->mago->fix($inputs + $expected, (string) $php, $entry->rules);
             foreach (array_values($cases) as $i => $case) {
-                if ($fixed["ex-$i"] !== $case->expected) {
-                    $failures[$case->id] = 'The fix changes code that PHP-CS-Fixer leaves alone.';
+                if ($this->breaks($case->input, $fixed["in-$i"]) || $this->breaks($case->expected, $fixed["ex-$i"])) {
+                    $failures[$case->id] = self::BROKEN;
+                } elseif ($fixed["ex-$i"] !== $case->expected) {
+                    $failures[$case->id] = self::ALTERED_BY_FIX;
                 } elseif ($fixed["in-$i"] !== $case->expected) {
                     $failures[$case->id] = $fixed["in-$i"] === $case->input
                         ? 'Mago does not change the input: the rule does not report it, or has no fix.'
@@ -132,7 +145,7 @@ final class Harness
             $reports = $this->mago->report($sources, (string) $php, $entry->rules);
             foreach (array_values($cases) as $i => $case) {
                 if ($reports["ex-$i"] > 0) {
-                    $failures[$case->id] = 'Mago reports code that PHP-CS-Fixer leaves alone.';
+                    $failures[$case->id] = self::ALTERED_BY_REPORT;
                 } elseif ($case->changes() && $reports["in-$i"] === 0) {
                     $failures[$case->id] = 'Mago does not report the input.';
                 }
@@ -140,6 +153,22 @@ final class Harness
         }
 
         return $failures;
+    }
+
+    private function breaks(string $before, string $after): bool
+    {
+        return $before !== $after && $this->parses($before) && !$this->parses($after);
+    }
+
+    private function parses(string $code): bool
+    {
+        try {
+            \PhpToken::tokenize($code, \TOKEN_PARSE);
+
+            return true;
+        } catch (\ParseError) {
+            return false;
+        }
     }
 
     /**

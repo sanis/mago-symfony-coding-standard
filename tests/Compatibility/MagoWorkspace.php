@@ -39,20 +39,21 @@ final class MagoWorkspace
     /**
      * Applies the fixes of the given lint rules until nothing changes.
      *
-     * Potentially unsafe and unsafe fixes are applied too, as PHP-CS-Fixer
-     * applies Symfony's risky rules.
+     * By default potentially unsafe and unsafe fixes are applied too, as
+     * PHP-CS-Fixer applies Symfony's risky rules.
      *
      * @param array<array-key, string> $sources
      * @param list<string>             $rules
+     * @param list<string>             $safety extra `mago lint` flags, empty for safe fixes only
      *
      * @return array<array-key, string>
      */
-    public function fix(array $sources, string $php, array $rules): array
+    public function fix(array $sources, string $php, array $rules, array $safety = ['--unsafe']): array
     {
-        return $this->inDirectory($sources, $php, function (string $directory) use ($rules): void {
+        return $this->inDirectory($sources, $php, function (string $directory) use ($rules, $safety): void {
             $previous = null;
             for ($pass = 0; $pass < self::MAXIMUM_PASSES; ++$pass) {
-                $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', '--unsafe']);
+                $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', ...$safety]);
 
                 $current = $this->fingerprint($directory);
                 if ($current === $previous) {

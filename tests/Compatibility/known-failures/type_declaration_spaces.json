@@ -1,5 +1,5 @@
 {
-    "The formatted code cannot be parsed back.": [
+    "Mago turns code that parses into code that does not.": [
         "testFix:6181d2dc86"
     ]
 }

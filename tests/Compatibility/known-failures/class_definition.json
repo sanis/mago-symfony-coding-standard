@@ -1,4 +1,9 @@
 {
+    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
+        "testFix:72bbf5c542",
+        "testFix:9b8b4d2af6",
+        "testFix:c45fb3e733"
+    ],
     "Mago formats the input and the expected code differently.": [
         "testFix:06486ebf96",
         "testFix:2c9a3174fa",
@@ -15,9 +20,6 @@
         "testFix:35cc48744e",
         "testFix:41153739cb",
         "testFix:432f247966",
-        "testFix:72bbf5c542",
-        "testFix:9b8b4d2af6",
-        "testFix:ba343e06ed",
-        "testFix:c45fb3e733"
+        "testFix:ba343e06ed"
     ]
 }

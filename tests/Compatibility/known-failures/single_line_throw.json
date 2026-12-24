@@ -1,6 +1,13 @@
 {
-    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
+    "Mago formats the expected code into something PHP-CS-Fixer would change.": [
         "testFix80:0237859c44",
+        "testFix:64600bc9a7",
+        "testFix:9edf4bb6ad",
+        "testFix:9f3eba259d",
+        "testFix:c9c0c03ffd",
+        "testFix:f66a031ce0"
+    ],
+    "PHP-CS-Fixer would still change the input after Mago has formatted it.": [
         "testFix80:6b0f6654dd",
         "testFix80:8992c0091b",
         "testFix:05036370fd",
@@ -10,20 +17,15 @@
         "testFix:41e02499e5",
         "testFix:4431b3bc87",
         "testFix:5d2f08f82c",
-        "testFix:64600bc9a7",
         "testFix:8d6beefe7e",
-        "testFix:9edf4bb6ad",
-        "testFix:9f3eba259d",
         "testFix:b256e1f367",
         "testFix:c17ff66ccb",
-        "testFix:c9c0c03ffd",
         "testFix:ce8dca5518",
         "testFix:d69441ac13",
         "testFix:dc10ade4c4",
         "testFix:dc7e0e50e7",
         "testFix:e4a002f3a2",
         "testFix:e5c45222f4",
-        "testFix:f66a031ce0",
         "testFix:fe38c245df"
     ]
 }

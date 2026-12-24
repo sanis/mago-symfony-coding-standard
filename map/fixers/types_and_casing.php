@@ -18,7 +18,7 @@ return [
     'no_short_bool_cast' => Entry::reports('no-short-bool-cast'),
     'no_unset_cast' => Entry::planned(),
     'nullable_type_declaration' => Entry::formatter(),
-    'nullable_type_declaration_for_default_null_value' => Entry::builtin('explicit-nullable-param', '', '8.4'),
+    'nullable_type_declaration_for_default_null_value' => Entry::builtin('explicit-nullable-param', '', '8.4')->needsRule(),
     'ordered_types' => Entry::formatter(),
-    'short_scalar_cast' => Entry::builtin('deprecated-cast', '', '8.5'),
+    'short_scalar_cast' => Entry::builtin('deprecated-cast', '', '8.5')->needsRule(),
 ];

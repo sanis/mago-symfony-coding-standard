@@ -5,7 +5,7 @@
         "testFix:8828922c1b",
         "testFix:9a409c5da6"
     ],
-    "The formatted code cannot be parsed back.": [
+    "Mago turns code that parses into code that does not.": [
         "testFix:24f5220b42"
     ]
 }
