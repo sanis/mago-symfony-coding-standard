@@ -1,0 +1,12 @@
+* text=auto eol=lf
+
+# Left out of the installed package.
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/composer.lock export-ignore
+/mago.toml export-ignore
+/map export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml export-ignore
+/tests export-ignore
