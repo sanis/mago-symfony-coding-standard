@@ -1,6 +1,7 @@
-# Classes that use AbstractController live in `Controller`.
+# Classes that use AbstractController live in `Controller`, or in `Twig`, where
+# Live Components extend it too.
 
 [[guard.perimeter.restrictions]]
 dependency = "Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController"
-allow-from = ["**\\Controller\\**", "**\\Tests\\**"]
+allow-from = ["**\\Controller\\**", "**\\Twig\\**", "**\\Tests\\**"]
 reason = "Controllers live in the Controller directory."

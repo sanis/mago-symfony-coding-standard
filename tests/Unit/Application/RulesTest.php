@@ -256,6 +256,8 @@ final class RulesTest extends TestCase
                 'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; #[AsCommand("app:a")] final class ACommand {}',
                 'namespace App\Command; use Symfony\Component\Console\Command\Command; final class ACommand extends Command {}',
                 'namespace App\Command; final class Input {}',
+                'namespace App\Application\Command; final class CreateUserCommand { public function __construct(public string $name) {} }',
+                'namespace App\Application\Command; final class CreateUserCommand implements Message {}',
                 'namespace App\Message; final class SendCommand {}',
             ],
             [
@@ -269,9 +271,34 @@ final class RulesTest extends TestCase
                 'namespace App\EventSubscriber; use Symfony\Component\EventDispatcher\EventSubscriberInterface; final class ASubscriber implements EventSubscriberInterface {}',
                 'namespace App\EventSubscriber; use Symfony\Component\EventDispatcher\Attribute\AsEventListener; final class ASubscriber { #[AsEventListener] public function on() {} }',
                 'namespace App\Entity; final class Subscriber {}',
+                'namespace App\EventSubscriber; use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener; #[AsDoctrineListener("postPersist")] final class ASubscriber {}',
+                'namespace App\EventSubscriber; use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener; #[AsEntityListener] final class ASubscriber {}',
             ],
             [
                 'namespace App\EventSubscriber; final class ASubscriber {}',
+            ],
+        ];
+
+        yield 'class-name-suffix' => [
+            'class-name-suffix',
+            [
+                $type.'final class PostType extends AbstractType {}',
+                $type.'abstract class BaseForm extends AbstractType {}',
+                'namespace App\DataFixtures; use Doctrine\Bundle\FixturesBundle\Fixture; final class UserFixture extends Fixture {}',
+                'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; final class Users { #[AsCommand("app:a")] public function add() {} }',
+                'namespace App\Form\EventListener; use Symfony\Component\EventDispatcher\EventSubscriberInterface; final class AddNameField implements EventSubscriberInterface {}',
+                'namespace App\Controller; use Symfony\Bundle\FrameworkBundle\Controller\AbstractController; final class Homepage extends AbstractController {}',
+                'namespace App\Form; use Symfony\Component\Form\AbstractExtension; final class Forms extends AbstractExtension {}',
+                'namespace App\Tests; use Twig\Extension\AbstractExtension; final class Fake extends AbstractExtension {}',
+            ],
+            [
+                $type.'final class PostForm extends AbstractType {}',
+                'namespace App\Repository; use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository; final class Posts extends ServiceEntityRepository {}',
+                'namespace App\Security; use Symfony\Component\Security\Core\Authorization\Voter\Voter; final class PostAccess extends Voter {}',
+                'namespace App\DataFixtures; use Doctrine\Bundle\FixturesBundle\Fixture; final class Posts extends Fixture {}',
+                'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; #[AsCommand("app:a")] final class AddUser {}',
+                'namespace App\EventSubscriber; use Symfony\Component\EventDispatcher\EventSubscriberInterface; final class Locale implements EventSubscriberInterface {}',
+                'namespace App\Twig; use Twig\Extension\AbstractExtension; final class Filters extends AbstractExtension {}',
             ],
         ];
 

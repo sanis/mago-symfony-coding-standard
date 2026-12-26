@@ -21,7 +21,7 @@ final class EventSubscriberClassRule extends AbstractDirectoryRule
 
     protected function message(): string
     {
-        return 'A subscriber in `EventSubscriber` implements `EventSubscriberInterface`, or listens with `#[AsEventListener]`.';
+        return 'A subscriber in `EventSubscriber` implements `EventSubscriberInterface`, or listens with an attribute such as `#[AsEventListener]`.';
     }
 
     protected function directory(): string
@@ -36,6 +36,11 @@ final class EventSubscriberClassRule extends AbstractDirectoryRule
 
     protected function isAccepted(ClassDeclaration $class): bool
     {
-        return !$class->standsAlone() || $class->hasAttribute('Symfony\Component\EventDispatcher\Attribute\AsEventListener');
+        return !$class->standsAlone()
+            || $class->hasAttribute(
+                'Symfony\Component\EventDispatcher\Attribute\AsEventListener',
+                'Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener',
+                'Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener',
+            );
     }
 }

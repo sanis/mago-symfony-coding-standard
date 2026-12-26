@@ -6,7 +6,11 @@ namespace Sanis\MagoSymfony\Application\Rule;
 
 use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
 
-/** `App\\Command\\*Command` classes are console commands, invokable ones too. */
+/**
+ * `App\\Command\\*Command` classes that can be run are console commands, invokable
+ * ones too. A class with neither `__invoke` nor `execute` is taken to be a
+ * message of the command bus kind, and left alone.
+ */
 final class CommandClassRule extends AbstractDirectoryRule
 {
     protected function code(): string
@@ -36,6 +40,11 @@ final class CommandClassRule extends AbstractDirectoryRule
 
     protected function isAccepted(ClassDeclaration $class): bool
     {
-        return [] !== $class->parents || $class->hasAttribute('Symfony\Component\Console\Attribute\AsCommand');
+        return (
+            [] !== $class->parents
+                || $class->hasAttribute('Symfony\Component\Console\Attribute\AsCommand')
+                || !$class->hasMethod('__invoke')
+                && !$class->hasMethod('execute')
+        );
     }
 }

@@ -41,7 +41,7 @@ final class ApplicationPresetTest extends TestCase
     /** @return iterable<string, array{0: string, 1: string, 2?: list<string>}> */
     public static function directories(): iterable
     {
-        yield 'controller' => ['Controller', 'final class A extends \\'.self::CONTROLLER.' {}'];
+        yield 'controller' => ['Controller', 'final class A extends \\'.self::CONTROLLER.' {}', ['Twig\Components']];
         yield 'command' => ['Command', '#[\Symfony\Component\Console\Attribute\AsCommand("a")] final class A {}'];
         yield 'data fixtures' => ['DataFixtures', 'final class A extends \Doctrine\Bundle\FixturesBundle\Fixture {}'];
         yield 'entity' => ['Entity', '#[\Doctrine\ORM\Mapping\Entity] class A {}'];
@@ -90,7 +90,7 @@ final class ApplicationPresetTest extends TestCase
             <<<'TOML'
                 [[guard.perimeter.restrictions]]
                 dependency = "Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController"
-                allow-from = ["Acme\\Http\\**"]
+                allow-from = ["Acme\\Http\\**", "Acme\\Twig\\**"]
                 TOML,
         );
 

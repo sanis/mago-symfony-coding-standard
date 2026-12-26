@@ -176,6 +176,8 @@ vendor/bin/mago guard
 vendor/bin/mago twig:lint templates --minimum-fail-level note
 ```
 
+Mago's default Twig rules run alongside the two the preset enables.
+
 `mago guard` warns that structural checks were skipped. That is expected: the
 preset holds only dependency restrictions.
 
@@ -187,10 +189,13 @@ preset holds only dependency restrictions.
   mapped fields; the application has no bundle; template names and variables are
   snake_case; translations use keys; functional tests write their URLs out. In
   `Command`, `DataFixtures`, `EventSubscriber`, `Form`, `Repository`, `Security`
-  and `Twig`, a class named like the directory's kind is one.
+  and `Twig`, a class named like the directory's kind is one (in `Command`, one
+  with `__invoke` or `execute`). Form types, repositories, voters, fixtures,
+  commands, subscribers and Twig extensions have a name that says which they are.
 - `mago guard`: controllers, commands, entities, repositories, form types,
   event subscribers, voters, fixtures, migrations and Twig extensions live in
-  their own directory.
+  their own directory. A class that uses `AbstractController` may also live in
+  `Twig`, as Live Components do.
 - `mago twig:lint`: the variables templates set are snake_case.
 
 **Not checked:** anything in YAML or translation files, template file names, and
@@ -198,8 +203,8 @@ whether a file or directory exists.
 [docs/symfony-best-practices.md](docs/symfony-best-practices.md) has every
 section of the page and every directory, with what is checked and why not.
 
-The lint checks of a directory only report a class that has no parent, and
-where an interface or attribute would do, none of those either. A project's own
+The lint checks of what a directory holds only report a class that has no
+parent, and where an interface or attribute would do, none of those either. A project's own
 base classes therefore never set them off.
 
 ### Change or drop a rule
@@ -222,7 +227,7 @@ you leave out. With controllers in `Http` instead of `Controller`, leave out
 ```toml
 [[guard.perimeter.restrictions]]
 dependency = "Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController"
-allow-from = ["**\\Http\\**", "**\\Tests\\**"]
+allow-from = ["**\\Http\\**", "**\\Twig\\**", "**\\Tests\\**"]
 ```
 
 A restriction reports every use of the class from elsewhere, its `use` line and

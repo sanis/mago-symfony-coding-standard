@@ -19,7 +19,7 @@ return [
     'Configuration' => [
         Practice::notPossible('Use environment variables for infrastructure configuration', 'They are set in `.env` files and read in YAML.')
             ->needing('read `.env*` and `config/` for hosts, DSNs and other values that differ by machine.'),
-        Practice::notPossible('Use secrets for sensitive information', 'Which values are sensitive, and where they are stored, is not in the PHP code. Mago\'s `no-literal-password` rule reports some literals in PHP; it also reports fixtures, so the preset does not turn it on.')
+        Practice::leftOut('Use secrets for sensitive information', 'The practice is about where secrets are stored, which is not in the PHP code. Mago\'s `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is.')
             ->needing('scan `.env*` and `config/` for committed credentials, as a secret scanner does.'),
         Practice::notPossible('Use parameters for application configuration', 'Parameters are defined in YAML.')
             ->needing('read `config/services*.yaml` and compare its parameters with the `%env()%` values.'),
@@ -85,16 +85,16 @@ return [
         Practice::notPossible('`config/packages/`, `config/routes/`, `config/services.yaml`', 'YAML files.')->needing($fileExists),
         Practice::notPossible('`public/build/`, `public/index.php`', 'Built files and the front controller of the recipe.')->needing($fileExists),
         Practice::notPossible('`src/Kernel.php`', 'Mago cannot require that a file exists.')->needing($fileExists),
-        Practice::inPart('`src/Command/`', 'A class with `#[AsCommand]` lives in `Command`, and a `*Command` there is a console command.', 'structure/command.toml', 'symfony-app/command-class'),
-        Practice::inPart('`src/Controller/`', 'A class that uses `AbstractController` lives in `Controller`.', 'structure/controller.toml', 'symfony-app/controller-base-class'),
-        Practice::inPart('`src/DataFixtures/`', 'A `Fixture` lives in `DataFixtures`, and a `*Fixtures` there is one.', 'structure/data-fixtures.toml', 'symfony-app/fixtures-class'),
+        Practice::inPart('`src/Command/`', 'A class with `#[AsCommand]` lives in `Command` and is named `*Command`, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message.', 'structure/command.toml', 'symfony-app/command-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Controller/`', 'A class that uses `AbstractController` lives in `Controller`, or in `Twig`, where Symfony UX puts Live Components. Its name is not checked: invokable controllers often have no suffix.', 'structure/controller.toml', 'symfony-app/controller-base-class'),
+        Practice::inPart('`src/DataFixtures/`', 'A `Fixture` lives in `DataFixtures` and is named `*Fixtures` or `*Fixture`, and a class so named there is one.', 'structure/data-fixtures.toml', 'symfony-app/fixtures-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Entity/`', 'A class mapped by a Doctrine attribute lives in `Entity`. What else `Entity` holds is free: enums, value objects and interfaces are common.', 'structure/entity.toml'),
-        Practice::inPart('`src/EventSubscriber/`', 'An event subscriber lives in `EventSubscriber`, or in `Form` for a form\'s events. Listeners with `#[AsEventListener]` may live anywhere.', 'structure/event-subscriber.toml', 'symfony-app/event-subscriber-class'),
-        Practice::inPart('`src/Form/`', 'A form type lives in `Form`, and a `*Type` there is one.', 'structure/form.toml', 'symfony-app/form-type-class'),
+        Practice::inPart('`src/EventSubscriber/`', 'An event subscriber lives in `EventSubscriber`, or in `Form` for a form\'s events. Listeners with `#[AsEventListener]` may live anywhere. A subscriber in `EventSubscriber` is named `*Subscriber`.', 'structure/event-subscriber.toml', 'symfony-app/event-subscriber-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Form/`', 'A form type lives in `Form` and is named `*Type`, and a `*Type` there is one.', 'structure/form.toml', 'symfony-app/form-type-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Migrations/`', 'A migration lives in `Migrations` or `DoctrineMigrations`. It needs the directory among your source paths.', 'structure/migrations.toml'),
-        Practice::inPart('`src/Repository/`', 'A `ServiceEntityRepository` lives in `Repository`, and a `*Repository` there extends a class or implements an interface.', 'structure/repository.toml', 'symfony-app/repository-class'),
-        Practice::inPart('`src/Security/`', 'A `Voter` lives in `Security`, and a `*Voter` there is one.', 'structure/security.toml', 'symfony-app/voter-class'),
-        Practice::inPart('`src/Twig/`', 'An `AbstractExtension` lives in `Twig`, and a `*Extension` there adds to Twig. Services with `#[AsTwigFunction]` elsewhere are accepted.', 'structure/twig.toml', 'symfony-app/twig-extension-class'),
+        Practice::inPart('`src/Repository/`', 'A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`, and a `*Repository` there extends a class or implements an interface.', 'structure/repository.toml', 'symfony-app/repository-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Security/`', 'A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one.', 'structure/security.toml', 'symfony-app/voter-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Twig/`', 'An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig. Services with `#[AsTwigFunction]` elsewhere are accepted.', 'structure/twig.toml', 'symfony-app/twig-extension-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`templates/`', '`mago twig:lint templates` checks the variables templates set. That templates live here is not checked.', 'twig-variable-name', 'twig-macro-argument-name'),
         Practice::inPart('`tests/`', 'Only the URLs of functional tests are checked, not where a test lives.', 'symfony-app/test-generated-url'),
         Practice::notPossible('`translations/`', 'Translation files.')->needing($fileExists),
