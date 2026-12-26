@@ -78,9 +78,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 85 (36 by the formatter, 3 by built-in Mago rules, 46 by this extension) |
+| done | 99 (36 by the formatter, 3 by built-in Mago rules, 60 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 70 (49 with nothing yet, 21 covered in part) |
+| needs an extension rule | 56 (36 with nothing yet, 20 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
@@ -117,7 +117,8 @@ Seen when the preset runs over Symfony's own components:
 Elsewhere:
 
 - `mago format` drops a final `?>` that ends a `use`, `namespace` or `const`
-  declaration without `;`, and adds no `;`, which leaves invalid code.
+  declaration without `;`, and adds no `;`, which leaves invalid code. Running
+  `mago lint --fix` first adds it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions a namespace declares in other
   files, and `symfony/modern_serialization_methods` renames `__sleep` without
@@ -128,6 +129,10 @@ Elsewhere:
 - As PHP-CS-Fixer, `strlen($a) === 0` becomes `$a === ''` and `strlen($a) > 0`
   becomes `$a !== ''`, which give another result where `$a` is `null`, `false`
   or an object whose string is empty.
+- As PHP-CS-Fixer, `$s[0] = $s[0] . $a` becomes `$s[0] .= $a`, a fatal error
+  where `$s` is a string; `\M_PI` is written even where the namespace declares its
+  own `M_PI`; and `foo() ? foo() : $a` becomes `foo() ?: $a`, which calls `foo()`
+  once. These need `--potentially-unsafe`.
 - Unlike PHP-CS-Fixer, the rules write no unqualified function name that a
   declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they
