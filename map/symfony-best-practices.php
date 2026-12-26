@@ -19,7 +19,7 @@ return [
         Practice::inPart('Use the default directory structure', 'See [Directory structure](#directory-structure). The lint rules about what a directory holds go by the first default directory the namespace names: `App\Twig\Components\Form` is `Twig`, so a `*Type` in `App\Security\Form` is not checked. The controller rules do not: a `*Controller` counts as one wherever the namespace names `Controller`.', 'structure/*.toml'),
     ],
     'Configuration' => [
-        Practice::notPossible('Use environment variables for infrastructure configuration', 'They are set in `.env` files and read in YAML.')
+        Practice::notPossible('Use environment variables for infrastructure configuration', 'Which values differ from one machine to another is a judgement.')
             ->needing('read `.env*` and `config/` for hosts, DSNs and other values that differ by machine.'),
         Practice::leftOut('Use secrets for sensitive information', 'The practice is about where secrets are stored, which is not in the PHP code. Mago\'s `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is.')
             ->needing('scan `.env*` and `config/` for committed credentials, as a secret scanner does.'),
@@ -32,7 +32,7 @@ return [
         Practice::inPart('Don\'t create any bundle to organize your application logic', 'Reports a class that extends `Bundle` or `AbstractBundle`, or implements `BundleInterface`, but not one that extends a bundle of another package.', 'symfony-app/application-bundle'),
         Practice::inPart('Use autowiring to automate the configuration of application services', 'Reports a `config/services.yaml` with a resource of classes in `src/` that leaves `autowire` or `autoconfigure` unset while `_defaults` does not turn it on. A resource that switches one off itself is accepted. Services registered in PHP are not read.', 'project/service-autowiring'),
         Practice::inPart('Services should be private whenever possible', 'A note, as the page says "whenever possible": `public: true` in `config/services.yaml` and `config/services_prod.yaml`, under `_instanceof` too. `symfony-app/controller-container-get` covers what private services are for.', 'project/public-service'),
-        Practice::notPossible('Configure your own services with minimal configuration', 'It is about the content and the format of `config/services.yaml`.'),
+        Practice::notPossible('Configure your own services with minimal configuration', 'Which configuration is more than needed is a judgement.'),
         Practice::inPart('Use attributes to define the Doctrine entity mapping', 'Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml` or `*.orm.yml` files in `config/` or `src/` that map a class of the application. Mapping a vendor\'s class is accepted, as it cannot have attributes.', 'symfony-app/doctrine-annotation', 'project/doctrine-attribute')
             ->needing('read PHP mapping files and mappings configured in PHP or XML.'),
     ],

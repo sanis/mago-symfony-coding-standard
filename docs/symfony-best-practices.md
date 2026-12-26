@@ -23,7 +23,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Use environment variables for infrastructure configuration | not possible |  | They are set in `.env` files and read in YAML. |
+| Use environment variables for infrastructure configuration | not possible |  | Which values differ from one machine to another is a judgement. |
 | Use secrets for sensitive information | left out |  | The practice is about where secrets are stored, which is not in the PHP code. Mago's `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is. |
 | Use parameters for application configuration | not possible |  | Which values are application configuration is a judgement. |
 | Use short and prefixed parameter names | checked in part | `project/parameter-prefix` | A note, as the page says "consider": for a parameter name without any prefix. Any dotted name is accepted, as it may set a parameter of the framework or a bundle. How short a name is stays a judgement. |
@@ -36,7 +36,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | Don't create any bundle to organize your application logic | checked in part | `symfony-app/application-bundle` | Reports a class that extends `Bundle` or `AbstractBundle`, or implements `BundleInterface`, but not one that extends a bundle of another package. |
 | Use autowiring to automate the configuration of application services | checked in part | `project/service-autowiring` | Reports a `config/services.yaml` with a resource of classes in `src/` that leaves `autowire` or `autoconfigure` unset while `_defaults` does not turn it on. A resource that switches one off itself is accepted. Services registered in PHP are not read. |
 | Services should be private whenever possible | checked in part | `project/public-service` | A note, as the page says "whenever possible": `public: true` in `config/services.yaml` and `config/services_prod.yaml`, under `_instanceof` too. `symfony-app/controller-container-get` covers what private services are for. |
-| Configure your own services with minimal configuration | not possible |  | It is about the content and the format of `config/services.yaml`. |
+| Configure your own services with minimal configuration | not possible |  | Which configuration is more than needed is a judgement. |
 | Use attributes to define the Doctrine entity mapping | checked in part | `symfony-app/doctrine-annotation`, `project/doctrine-attribute` | Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml` or `*.orm.yml` files in `config/` or `src/` that map a class of the application. Mapping a vendor's class is accepted, as it cannot have attributes. |
 
 ## Controllers
