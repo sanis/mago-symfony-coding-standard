@@ -138,4 +138,68 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testTellsATraitUseAsPhpCsFixerDoes(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                $a = 1;
+
+                foo(new class(function () {}) {
+                    /* Bar. */
+                    use Bar;
+                });
+
+                foo(new class($a->{'b'}) {
+                    /** Bar. */
+                    use Bar;
+                });
+
+                class Foo
+                {
+                    public function bar()
+                    {
+                        foo(new class(function () {}) {
+                            /** Bar. */
+                            use Bar;
+                        });
+
+                        return function () /* Baz. */ use ($a) {};
+                    }
+                }
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                $a = 1;
+
+                foo(new class(function () {}) {
+                    /** Bar. */
+                    use Bar;
+                });
+
+                foo(new class($a->{'b'}) {
+                    /** Bar. */
+                    use Bar;
+                });
+
+                class Foo
+                {
+                    public function bar()
+                    {
+                        foo(new class(function () {}) {
+                            /** Bar. */
+                            use Bar;
+                        });
+
+                        return function () /** Baz. */ use ($a) {};
+                    }
+                }
+
+                PHP,
+        );
+    }
 }

@@ -66,15 +66,12 @@ final class Comments
         '.=',
     ];
 
-    private readonly ClassBodies $classBodies;
-
     /** @var array<int, int>|null the `]` of every list of variables to assign, by its `[` */
     private ?array $destructurings = null;
 
     public function __construct(
         private readonly Tokens $tokens,
     ) {
-        $this->classBodies = new ClassBodies($tokens);
     }
 
     /** Whether the comment is the first thing of the file, possibly after `declare`. */
@@ -124,7 +121,7 @@ final class Comments
             $token->is([T_LIST, T_PRINT, T_ECHO]) => $this->namesVariable($next, $this->firstCloseParenthesis($next), $comment),
             ord('[') === $token->id => $this->namesVariable($next, $this->firstListEnd($next), $comment),
             // A trait use.
-            $token->is(T_USE) => $this->classBodies->isMember($next),
+            $token->is(T_USE) => $this->isTraitUse($next),
             default => false,
         };
     }
@@ -155,6 +152,44 @@ final class Comments
             }
 
             if ($this->tokens->all[$i]->getTokenName() === 'T_ENUM') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** As PHP-CS-Fixer's `UseTransformer`, which takes the first `{` after `class` and the like for its body. */
+    private function isTraitUse(int $use): bool
+    {
+        // The `use` of a closure.
+        if ($this->tokens->is($this->tokens->next($use), ord('('))) {
+            return false;
+        }
+
+        for ($i = 0; $i < $use; ++$i) {
+            if (
+                !$this->tokens->is($i, T_CLASS, T_TRAIT, T_ENUM)
+                || $this->tokens->is($this->tokens->previous($i), T_DOUBLE_COLON)
+            ) {
+                continue;
+            }
+
+            $open = $this->tokens->nextOf($i, '{');
+            // Not the `{` of `->{'name'}` or `${'name'}`.
+            while (
+                null !== $open
+                && $this->tokens->is(
+                    $this->tokens->previous($open),
+                    T_OBJECT_OPERATOR,
+                    T_NULLSAFE_OBJECT_OPERATOR,
+                    ord('$'),
+                )
+            ) {
+                $open = $this->tokens->nextOf($open, '{');
+            }
+
+            if (null !== $open && $open < $use && $use < $this->tokens->blockEnd($open)) {
                 return true;
             }
         }

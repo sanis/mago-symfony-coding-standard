@@ -36,11 +36,11 @@ return [
     'phpdoc_order' => Entry::extension('phpdoc_order'),
     'phpdoc_return_self_reference' => Entry::extension(
         'phpdoc_return_self_reference',
-        'Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure.',
+        'Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops.',
     ),
     'phpdoc_scalar' => Entry::extension(
         'phpdoc_scalar',
-        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`.',
+        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops.',
     ),
     'phpdoc_separation' => Entry::extension('phpdoc_separation'),
     'phpdoc_single_line_var_spacing' => Entry::extension('phpdoc_single_line_var_spacing'),
@@ -51,11 +51,11 @@ return [
     'phpdoc_trim_consecutive_blank_line_separation' => Entry::extension('phpdoc_trim_consecutive_blank_line_separation'),
     'phpdoc_types' => Entry::extension(
         'phpdoc_types',
-        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`.',
+        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops.',
     ),
     'phpdoc_types_order' => Entry::extension(
         'phpdoc_types_order',
-        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`.',
+        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops.',
     ),
     'phpdoc_var_annotation_correct_order' => Entry::extension('phpdoc_var_annotation_correct_order'),
     'phpdoc_var_without_name' => Entry::extension('phpdoc_var_without_name'),

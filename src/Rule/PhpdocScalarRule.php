@@ -42,13 +42,6 @@ final class PhpdocScalarRule extends AbstractTypeNameRule
 
     protected function normalize(string $type): string
     {
-        $name = $type;
-        $suffix = '';
-        while (str_ends_with($name, '[]')) {
-            $name = substr($name, 0, -2);
-            $suffix .= '[]';
-        }
-
-        return (self::TYPES[$name] ?? $name).$suffix;
+        return self::TYPES[$type] ?? $type;
     }
 }

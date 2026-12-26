@@ -21,12 +21,12 @@ final class ClassDeclaration
     private const ROUTE = ['Symfony\Component\Routing\Attribute\Route', 'Symfony\Component\Routing\Annotation\Route'];
 
     /**
-     * @param list<string>          $parents          at most one
-     * @param list<string>          $interfaces
-     * @param list<string>          $traits
-     * @param list<string>          $attributes       of the class itself
-     * @param list<string>          $methods          names
-     * @param list<string>          $methodAttributes of all methods together
+     * @param list<string> $parents          at most one
+     * @param list<string> $interfaces
+     * @param list<string> $traits
+     * @param list<string> $attributes       of the class itself
+     * @param list<string> $methods          names
+     * @param list<string> $methodAttributes of all methods together
      */
     private function __construct(
         public readonly Node $node,
