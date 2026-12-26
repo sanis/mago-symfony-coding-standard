@@ -11,7 +11,7 @@ does.
 | --- | --- | --- | --- | --- | --- | --- |
 | `blank_line_between_import_groups` |  | partial | formatter | 12 of 13 |  |  |
 | `clean_namespace` |  | not possible |  | 0 |  | Spaces inside a namespaced name do not parse on PHP 8. |
-| `fully_qualified_strict_types` |  | done | this extension | 83 of 83 |  | Unlike PHP-CS-Fixer, keeps the backslash of a name that would mean another class without it, or that `global_namespace_import` writes with one, so that the two do not undo each other, writes no name that would start with `namespace\`, and leaves a name after `::`, which is a member. |
+| `fully_qualified_strict_types` |  | done | this extension | 83 of 83 |  | Unlike PHP-CS-Fixer, leaves a name as it is where the short one would mean another class or, in a docblock, a template or type alias, and keeps the backslash that `global_namespace_import` writes, so that the two do not undo each other. Writes no name that would start with `namespace\`, and leaves a name after `::`, which is a member. |
 | `global_namespace_import` | `{"import_classes":false,"import_constants":false,"import_functions":false}` | done | this extension | 15 of 15 |  | Unlike PHP-CS-Fixer, adds the backslash to the type of a by-reference parameter that is variadic or of an arrow function, as in `function f(Foo &...$a)` and `fn(Foo &$a)`. Writes no backslash before a name after `->`, `?->` or `::`, which is a member, nor, in a docblock, into a variable, a quoted string or an array or object key. |
 | `no_leading_import_slash` |  | done | this extension | 9 of 9 |  |  |
 | `no_leading_namespace_whitespace` |  | partial | formatter | 13 of 14 |  |  |

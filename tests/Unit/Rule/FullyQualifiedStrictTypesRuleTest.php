@@ -41,6 +41,32 @@ final class FullyQualifiedStrictTypesRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<?php\nuse Y\\Date as DateTime;\nuse Y\\Date;\n\nnew \\DateTime();\nnew DateTime();\n");
     }
 
+    /** PHP-CS-Fixer writes `Resource`, which is `N\Resource` here. */
+    public function testKeepsTheAliasOfAClassCalledResource(): void
+    {
+        $this->assertAccepts("<?php\nnamespace N;\nuse Resource as R;\n\nclass Page extends R {}\n\nnew R();\n");
+    }
+
+    /** PHP-CS-Fixer writes `Foo`, which is `N\Clock` and not `Y\Date`. */
+    public function testKeepsTheFirstAliasOfAClassImportedTwice(): void
+    {
+        $this->assertAccepts("<?php\nnamespace N;\nuse Y\\Date as Clock;\nuse Y\\Date;\nuse N\\Clock as Foo;\n\nnew Clock();\n");
+    }
+
+    /** PHP-CS-Fixer writes `T`, which is the template. */
+    public function testKeepsTheBackslashOfAClassThatATemplateHides(): void
+    {
+        $this->assertAccepts("<?php\n/**\n * @template T\n *\n * @return \\T\n */\nfunction f() {}\n");
+    }
+
+    public function testShortensAClassInCodeThatATemplateIsNamedAfter(): void
+    {
+        $this->assertFixes(
+            "<?php\n/** @template T */\nclass C\n{\n    public function f() { return new T(); }\n}\n",
+            "<?php\n/** @template T */\nclass C\n{\n    public function f() { return new \\T(); }\n}\n",
+        );
+    }
+
     public function testShortensABuiltInTypeWrittenWithABackslash(): void
     {
         $this->assertFixes(

@@ -169,6 +169,14 @@ final class ImportRulesTest extends TestCase
             $global('Countable', "interface I extends B, Countable\n{\n}"),
             $global('Countable', "interface I extends B, \\Countable\n{\n}"),
         ];
+        yield 'nor before the `::` of a constant in a docblock' => [
+            $global('PDO', "/** @param list<PDO::FETCH_*>|\\PDO \$mode */\nfunction f(\$mode) {}"),
+            $global('PDO', "/** @param list<\\PDO::FETCH_*>|\\PDO \$mode */\nfunction f(\$mode) {}"),
+        ];
+        yield 'nor before the `:` of a condition in a docblock' => [
+            $global('PDO', "/** @return (\$a is int ? int|PDO: int) */\nfunction f(\$a) {}"),
+            $global('PDO', "/** @return (\$a is int ? int|\\PDO: int) */\nfunction f(\$a) {}"),
+        ];
         yield 'an aliased global import is used to shorten' => [
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew DT();\n",
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew \\DateTime();\n",

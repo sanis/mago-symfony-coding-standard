@@ -205,15 +205,15 @@ final class Shortener
     private function types(string $types, bool $mayBeBackslashed): string
     {
         try {
-            return (new TypeNode($types))->mapTypes(function (TypeNode $type) use ($mayBeBackslashed): TypeNode {
+            return (new TypeNode($types))->mapTypes(function (TypeNode $type, string $following) use ($mayBeBackslashed): TypeNode {
                 $value = $type->toString();
                 if ($type->isCompositeType() || 1 !== preg_match('/^'.self::REGEX_CLASS.'$/', $value) || 'min' === $value || 'max' === $value) {
                     return $type;
                 }
 
-                $short = $this->shorten($value, $mayBeBackslashed);
+                $short = $this->shorten($value, $mayBeBackslashed && 1 !== preg_match('/^\??:/', $following));
 
-                return null === $short ? $type : new TypeNode($short);
+                return null === $short || $this->isDeclaredType($short) ? $type : new TypeNode($short);
             })->toString();
         } catch (\UnexpectedValueException) {
             // Text that only looks like a type, such as a description.
@@ -236,28 +236,26 @@ final class Shortener
             return null;
         }
 
-        if (str_starts_with($name, '\\')) {
-            // `global_namespace_import` writes such a name with a leading backslash,
-            // and shortening it again would undo that for ever.
-            if ($mayBeBackslashed && ($this->backslashed[$resolved] ?? null) === $short) {
-                return null;
-            }
-
-            if (strtolower($this->meaning($short)) !== strtolower($resolved)) {
-                return null;
-            }
+        // `global_namespace_import` writes such a name with a leading backslash,
+        // and shortening it again would undo that for ever.
+        if ($mayBeBackslashed && str_starts_with($name, '\\') && ($this->backslashed[$resolved] ?? null) === $short) {
+            return null;
         }
 
-        return $short;
+        return strtolower($this->meaning($short)) === strtolower($this->meaning($name)) ? $short : null;
     }
 
     /**
-     * The fully qualified name PHP reads a name without a leading backslash as.
+     * The fully qualified name PHP reads a name as, without the leading backslash.
      * Built-in types stand for themselves. `resource` is none to PHP, which
      * lets a class have that name.
      */
     private function meaning(string $name): string
     {
+        if (str_starts_with($name, '\\')) {
+            return substr($name, 1);
+        }
+
         if (Usages::isReservedType($name) && 'resource' !== strtolower($name)) {
             return $name;
         }
@@ -277,10 +275,11 @@ final class Shortener
             return false;
         }
 
-        if (Usages::isReservedType($name)) {
-            return true;
-        }
+        return Usages::isReservedType($name) || $this->isDeclaredType($name);
+    }
 
+    private function isDeclaredType(string $name): bool
+    {
         foreach ($this->reserved as $names) {
             if (isset($names[$name])) {
                 return true;
