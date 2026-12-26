@@ -17,7 +17,7 @@ return [
     'ordered_class_elements' => Entry::extension('ordered_class_elements', 'Symfony only asks for trait imports first. Unlike PHP-CS-Fixer, a class where the move would put code behind a `//` comment is left.'),
     'ordered_traits' => Entry::extension('ordered_traits')->potentiallyUnsafe(),
     'protected_to_private' => Entry::extension('protected_to_private', 'Unlike PHP-CS-Fixer, a `final` method or property is left, as `final private` is a warning or an error, and so is a constant of an enum that uses a trait.'),
-    'psr_autoloading' => Entry::extension('psr_autoloading', 'Only the declaration is renamed, not the references to it. Unlike PHP-CS-Fixer, a class is left when an import or PHP already holds the new name. Mago\'s `file-name` reports the same, so it is off.')->potentiallyUnsafe(),
+    'psr_autoloading' => Entry::extension('psr_autoloading', 'Only the declaration is renamed, not the references to it. Unlike PHP-CS-Fixer, a class is left when an import, PHP itself or what it extends, implements or uses already has the new name. Mago\'s `file-name` stays on, so both can report a mismatch.')->potentiallyUnsafe(),
     'self_accessor' => Entry::extension('self_accessor', 'Unlike PHP-CS-Fixer, a function declared inside a method is left, and so is a constant in a signature that has the name of the class.')->potentiallyUnsafe(),
     'single_class_element_per_statement' => Entry::extension('single_class_element_per_statement', 'Unlike PHP-CS-Fixer, a statement with attributes is left, and `final` and the type of a constant are repeated.'),
     'single_trait_insert_per_statement' => Entry::formatter(),

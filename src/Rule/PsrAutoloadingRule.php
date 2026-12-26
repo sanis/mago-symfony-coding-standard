@@ -80,12 +80,44 @@ final class PsrAutoloadingRule extends AbstractCodeRule
 
         $declarations = new Declarations($tokens);
         $current = $tokens->all[$declaration]->text;
-        $expected = $this->expectedName($file, dirname($path), $declarations->namespaceAt($declaration), $current);
+        $namespace = $declarations->namespaceAt($declaration);
+        $expected = $this->expectedName($file, dirname($path), $namespace, $current);
 
-        // Unlike upstream: an import already holds the name.
-        if ($expected !== $current && !isset($declarations->imports()[strtolower($expected)])) {
+        // Unlike upstream: the name is already taken.
+        $taken =
+            $declarations->importsClass($expected)
+            || null === $namespace && $this->isBuiltIn($expected)
+            || $this->dependsOn($tokens, $declaration, $namespace, $expected);
+        if ($expected !== $current && !$taken) {
             yield [$declaration, [[$declaration, $declaration, $expected]]];
         }
+    }
+
+    private function isBuiltIn(string $name): bool
+    {
+        return (class_exists($name, false) || interface_exists($name, false)) && (new \ReflectionClass($name))->isInternal();
+    }
+
+    /** Whether the declaration extends, implements or uses something of this name. */
+    private function dependsOn(Tokens $tokens, int $declaration, ?string $namespace, string $name): bool
+    {
+        $open = $tokens->nextOf($declaration, '{');
+        $end = null === $open ? null : $tokens->blockEnd($open);
+        $spellings = array_map('strtolower', [$name, '\\'.(null === $namespace ? '' : $namespace.'\\').$name, 'namespace\\'.$name]);
+
+        $listing = true;
+        for ($i = $declaration + 1; $i < (int) $end; ++$i) {
+            $token = $tokens->all[$i];
+            if ($token->is(T_USE) && !$tokens->is($tokens->next($i), '(')) {
+                $listing = true;
+            } elseif ('{' === $token->text || ';' === $token->text) {
+                $listing = false;
+            } elseif ($listing && in_array(strtolower($token->text), $spellings, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Whether a class can be called so. */

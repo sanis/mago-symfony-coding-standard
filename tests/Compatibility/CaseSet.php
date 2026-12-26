@@ -80,7 +80,7 @@ final class CaseSet
                 continue;
             }
 
-            $key = sha1(serialize([$input, $expected]));
+            $key = sha1(serialize([$input, $expected, $upstream->relativeFile()]));
             if (isset($seen[$key])) {
                 continue;
             }

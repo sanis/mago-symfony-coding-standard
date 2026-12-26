@@ -71,6 +71,7 @@ switch-continue-to-break = { enabled = true }
 class-name = { enabled = true, psr = true }
 constant-name = { enabled = true }
 enum-name = { enabled = true }
+file-name = { enabled = true }
 function-name = { enabled = true, camel = true, either = false }
 identity-comparison = { enabled = true }
 interface-name = { enabled = true, psr = true }
@@ -81,7 +82,6 @@ trait-name = { enabled = true, psr = true }
 variable-name = { enabled = true, camel = true, either = false }
 
 # The extension's rules do their work.
-file-name = { enabled = false }
 no-legacy-constructor = { enabled = false }
 no-null-property-init = { enabled = false }
 no-redundant-final = { enabled = false }
