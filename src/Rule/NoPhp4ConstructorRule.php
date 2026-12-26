@@ -77,7 +77,13 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
 
         $rename = [$old->nameIndex, $old->nameIndex, '__construct'];
         $new = $this->function($tokens, $class, '__construct');
+        $parameters = (int) $tokens->next($old->nameIndex);
+        $typed = $tokens->is($tokens->next((int) $tokens->blockEnd($parameters)), ':');
         if (null === $new) {
+            if ($typed) {
+                return;
+            }
+
             $edits = [$rename];
             foreach ($this->calls($tokens, $this->body($tokens, $old), $old->end, $nested, '$this', '__construct') as [$object, $operator]) {
                 // Upstream's tests keep a `?->` call as it is.
@@ -102,7 +108,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         $arguments = $this->arguments($tokens, $old);
         if ($this->onlyCalls($tokens, $old, '__construct', $arguments)) {
             yield [$old->nameIndex, [$this->removal($tokens, $old)]];
-        } elseif ($this->onlyCalls($tokens, $new, $name, $arguments)) {
+        } elseif (!$typed && $this->onlyCalls($tokens, $new, $name, $arguments)) {
             yield [$old->nameIndex, [$this->removal($tokens, $new), $rename]];
         }
     }
