@@ -78,6 +78,7 @@ final class ImportRulesTest extends TestCase
         yield 'no `;` after a group' => ["<?php\nuse X\\{A, B}\nuse C;\n"];
         yield 'a `use` in a group' => ["<?php\nuse A\\{B, use C};\n"];
         yield 'a namespace that ends with the file' => ["<?php\nuse A\\B;\nnamespace B\n"];
+        yield 'a doubled modifier' => ["<?php\nuse B;\nuse A;\n\nclass C { public public function a() {} }\n"];
     }
 
     /** An import without its `;` must not take the code after it along. */

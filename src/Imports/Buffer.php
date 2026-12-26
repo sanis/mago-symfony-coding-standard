@@ -63,7 +63,7 @@ final class Buffer
             \PhpToken::tokenize($code, \TOKEN_PARSE);
 
             return true;
-        } catch (\ParseError) {
+        } catch (\CompileError) {
             return false;
         }
     }
