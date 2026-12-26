@@ -15,12 +15,12 @@ does.
 | `modifier_keywords` |  | done | this extension | 37 of 37 |  |  |
 | `new_with_parentheses` | `{"anonymous_class":false}` | partial | formatter | 35 of 38 |  |  |
 | `no_blank_lines_after_class_opening` |  | done | formatter | 9 of 9 |  |  |
-| `no_null_property_initialization` |  | done | this extension | 38 of 38 |  |  |
+| `no_null_property_initialization` |  | done | this extension | 38 of 38 |  | Unlike PHP-CS-Fixer, a value that only starts with `null`, such as `null ?? 1`, is left. |
 | `no_php4_constructor` |  | done | this extension, needs `--potentially-unsafe` | 24 of 24 |  | A `$this?->__construct()` in the renamed method stays, as in PHP-CS-Fixer, and then calls itself. Unlike PHP-CS-Fixer: a method is only removed when its body is nothing but the one call; `$this->__construct()` in a class without a parent is left; a method of the class itself named like the parent stays called; and only the class's own parent name counts. |
 | `no_unneeded_final_method` |  | done | this extension, needs `--potentially-unsafe` | 23 of 23 |  |  |
 | `ordered_class_elements` | `{"order":["use_trait"]}` | done | this extension | 7 of 7 |  | Symfony only asks for trait imports first. Unlike PHP-CS-Fixer, a class where the move would put code behind a `//` comment is left. |
 | `ordered_traits` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  |  |
-| `protected_to_private` |  | done | this extension | 21 of 21 |  | Unlike PHP-CS-Fixer, a `final` method or property is left, as `final private` is a warning or an error. |
+| `protected_to_private` |  | done | this extension | 21 of 21 |  | Unlike PHP-CS-Fixer, a `final` method or property is left, as `final private` is a warning or an error, and so is a constant of an enum that uses a trait. |
 | `psr_autoloading` |  | needs an extension rule |  | 22 |  | Mago's `file-name` reports a mismatch but over-reports on these cases. |
 | `self_accessor` |  | done | this extension, needs `--potentially-unsafe` | 24 of 24 |  | Unlike PHP-CS-Fixer, a function declared inside a method is left, and so is a constant in a signature that has the name of the class. |
 | `single_class_element_per_statement` |  | done | this extension | 43 of 43 |  | Unlike PHP-CS-Fixer, a statement with attributes is left, and `final` and the type of a constant are repeated. |
