@@ -48,6 +48,11 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'sprintf of a static member' => ['no_useless_sprintf', 'return sprintf(static::A.\'b\');', 'return static::A.\'b\';'];
         yield 'function_to_constant where only a class is imported under the name' => ['function_to_constant', 'namespace N; use Foo\\{PHP_VERSION, const BAR}; $x = phpversion();', 'namespace N; use Foo\\{PHP_VERSION, const BAR}; $x = PHP_VERSION;'];
         yield 'function_to_constant of a global constant imported in a list' => ['function_to_constant', 'namespace N; use const BAR, PHP_VERSION; $x = phpversion();', 'namespace N; use const BAR, PHP_VERSION; $x = PHP_VERSION;'];
+        yield 'sprintf in every arm of a match' => ['no_useless_sprintf', '$x = match ($y) { 1 => sprintf(\'a\'.$b), default => sprintf(\'c\'.$b) };', '$x = match ($y) { 1 => \'a\'.$b, default => \'c\'.$b };'];
+        yield 'sprintf as a named argument and an array key' => ['no_useless_sprintf', 'f(a: sprintf(\'a\'.$b)); $x = [sprintf(\'c\'.$d) => 1];', 'f(a: \'a\'.$b); $x = [\'c\'.$d => 1];'];
+        yield 'sprintf after case, yield, print and require' => ['no_useless_sprintf', 'switch ($x) { case sprintf(\'a\'.$b): break; } function f() { yield sprintf(\'c\'.$d); } print sprintf(\'e\'.$g); require sprintf(__DIR__.\'/h\');', 'switch ($x) { case \'a\'.$b: break; } function f() { yield \'c\'.$d; } print \'e\'.$g; require __DIR__.\'/h\';'];
+        yield 'sprintf in a ternary branch after a constant' => ['no_useless_sprintf', '$x = $c ? D : sprintf($a ?: $b);', '$x = $c ? D : ($a ?: $b);'];
+        yield 'sprintf of a weak operator after => and before it' => ['no_useless_sprintf', 'function f() { yield \'k\' => sprintf($a and $b); return [sprintf(yield $c) => 1]; }', 'function f() { yield \'k\' => ($a and $b); return [(yield $c) => 1]; }'];
         yield 'sprintf of an interpolated string' => ['no_useless_sprintf', '$x = \'a\'.sprintf("b $c");', '$x = \'a\'."b $c";'];
         yield 'sprintf of a magic constant' => ['no_useless_sprintf', '$x = \'a\'.sprintf(__CLASS__).sprintf(__DIR__);', '$x = \'a\'.__CLASS__.__DIR__;'];
         yield 'sprintf in a short echo tag' => ['no_useless_sprintf', '?><?= sprintf($a.$b) ?>', '?><?= $a.$b ?>'];

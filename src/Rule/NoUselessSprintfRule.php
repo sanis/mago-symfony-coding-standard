@@ -228,16 +228,37 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
     /** Whether the call is a whole expression, so that its argument may take its place. */
     private function standsAlone(Tokens $tokens, ?int $before, ?int $after, int $first, int $last): bool
     {
+        $weak = Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
         $opens =
             null === $before
-            || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_RETURN, T_ECHO, T_DOUBLE_ARROW, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
-            // `and`, `or`, `xor` and `yield` bind weaker than an assignment.
-            || $tokens->is($before, ord('='), ...self::COMPOUND_ASSIGNMENTS) && !Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
+            || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_RETURN, T_ECHO, T_CASE, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
+            || $tokens->is($before, ord(':')) && $this->followsArgumentName($tokens, (int) $before)
+            // `and`, `or`, `xor` and `yield` may take a part of what follows these.
+            || !$weak && $tokens->is($before, ord('='), T_DOUBLE_ARROW, T_YIELD, T_PRINT, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, ...self::COMPOUND_ASSIGNMENTS);
         // A statement that starts so is a declaration.
         if ($tokens->is($first, T_FUNCTION, T_ATTRIBUTE) || $tokens->is($first, T_STATIC) && !$tokens->is($tokens->next($first), T_DOUBLE_COLON)) {
             return false;
         }
 
-        return $opens && (null === $after || $tokens->is($after, T_CLOSE_TAG, ord(')'), ord(']'), ord(','), ord(';')));
+        return (
+            $opens
+                && (
+                    null === $after
+                    || $tokens->is($after, T_CLOSE_TAG, ord(')'), ord(']'), ord(','), ord(';'), ord('}'))
+                    || !$weak && $tokens->is($after, T_DOUBLE_ARROW)
+                    || $tokens->is($after, ord(':')) && $tokens->is($before, T_CASE)
+                )
+        );
+    }
+
+    private function followsArgumentName(Tokens $tokens, int $colon): bool
+    {
+        $name = $tokens->previous($colon);
+
+        return (
+            null !== $name
+                && $tokens->is($tokens->previous($name), ord('('), ord(','))
+                && 1 === preg_match('/^[a-z_\x80-\xff][a-z0-9_\x80-\xff]*$/i', $tokens->all[$name]->text)
+        );
     }
 }
