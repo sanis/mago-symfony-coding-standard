@@ -190,8 +190,9 @@ preset holds only dependency restrictions.
   snake_case; translations use keys; functional tests write their URLs out. In
   `Command`, `DataFixtures`, `EventSubscriber`, `Form`, `Repository`, `Security`
   and `Twig`, a class named like the directory's kind is one (in `Command`, one
-  with `__invoke` or `execute`). Form types, repositories, voters, fixtures,
-  commands, subscribers and Twig extensions have a name that says which they are.
+  with `__invoke` or `execute`; in `Repository`, it only must not be empty).
+  Form types, repositories, voters, fixtures, commands, subscribers and Twig
+  extensions have a name that says which they are.
   Those names are the convention of MakerBundle and Symfony Demo, not a
   statement of the best practices page; `symfony-app/class-name-suffix` can be
   switched off as shown below.
@@ -225,7 +226,7 @@ Switch off a lint rule, or leave paths out of it, in your `mago.toml`:
 [linter.rules]
 "symfony-app/translation-key" = { enabled = false }
 "symfony-app/class-name-suffix" = { enabled = false }
-"symfony-app/repository-class" = { exclude = ["src/GitHub/"] }
+"symfony-app/controller-base-class" = { exclude = ["src/Api/"] }
 ```
 
 A `mago guard` rule cannot be changed or removed once it is inherited, because
@@ -246,7 +247,10 @@ type hints included, not only `extends`.
 
 The preset works with any root namespace, `App` or `Acme\Blog`: a pattern such as
 `**\Controller\**` matches the directory under all of them, and the lint rules
-look for the directory's name in the namespace. To hold controllers to one root,
+look for the directory's name in the namespace. Those about what a directory
+holds go by the first default directory named there: `App\Twig\Components\Form`
+is `Twig`, so a `*Type` in `App\Security\Form` is not checked. To hold
+controllers to one root,
 write `allow-from = ["Acme\\Controller\\**"]` in a rule of your own.
 
 For analysis of the container, the console and configuration, use

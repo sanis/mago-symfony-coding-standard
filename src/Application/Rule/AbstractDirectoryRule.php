@@ -15,7 +15,20 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
  */
 abstract class AbstractDirectoryRule extends AbstractClassRule
 {
-    /** A segment of the namespace, whatever the root namespace is. */
+    private const DIRECTORIES = [
+        'Command',
+        'Controller',
+        'DataFixtures',
+        'Entity',
+        'EventSubscriber',
+        'Form',
+        'Migrations',
+        'Repository',
+        'Security',
+        'Twig',
+    ];
+
+    /** A default directory: the first one the namespace names, under any root. */
     abstract protected function directory(): string;
 
     /** @return non-empty-list<string> the ends of the names this rule is about */
@@ -29,7 +42,8 @@ abstract class AbstractDirectoryRule extends AbstractClassRule
 
     final protected function check(LintContext $context, ClassDeclaration $class): void
     {
-        if ($class->abstract || $class->isIn('Tests') || !$class->isIn($this->directory())) {
+        $directory = current(array_intersect(explode('\\', $class->namespace), self::DIRECTORIES));
+        if ($class->abstract || $class->isIn('Tests') || $directory !== $this->directory()) {
             return;
         }
 

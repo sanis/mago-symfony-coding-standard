@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Application\Rule;
 
-/** `App\\Repository\\*Repository` classes are Doctrine repositories. */
+use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
+
+/** A `*Repository` in `Repository` is not empty: it inherits, uses a trait or has a method. */
 final class RepositoryClassRule extends AbstractDirectoryRule
 {
     public const SUFFIXES = ['Repository'];
@@ -21,7 +23,7 @@ final class RepositoryClassRule extends AbstractDirectoryRule
 
     protected function message(): string
     {
-        return 'A repository in `Repository` extends `ServiceEntityRepository`.';
+        return 'A repository in `Repository` extends `ServiceEntityRepository` or has methods of its own.';
     }
 
     protected function directory(): string
@@ -32,5 +34,10 @@ final class RepositoryClassRule extends AbstractDirectoryRule
     protected function suffixes(): array
     {
         return self::SUFFIXES;
+    }
+
+    protected function isAccepted(ClassDeclaration $class): bool
+    {
+        return !$class->standsAlone() || [] !== $class->traits || [] !== $class->methods;
     }
 }

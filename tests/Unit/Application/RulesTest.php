@@ -267,9 +267,13 @@ final class RulesTest extends TestCase
                 'namespace App\Enum; final class ContentType {}',
                 'namespace App\Form; enum PostType {}',
                 'namespace App\Form\Type; use Symfony\Component\Form\Attribute\AsFormType; #[AsFormType] final class ContactType { public ?string $name = null; }',
+                'namespace App\Twig\Components\Form; use Symfony\UX\TwigComponent\Attribute\AsTwigComponent; #[AsTwigComponent] final class FieldType {}',
+                'namespace App\Entity\Form; use Doctrine\ORM\Mapping as ORM; #[ORM\Entity] class QuestionType {}',
             ],
             [
                 'namespace App\Form; final class PostType {}',
+                'namespace App\Form\Security; final class PostType {}',
+                'namespace App\Blog\Form\Type; final class PostType {}',
             ],
         ];
 
@@ -280,9 +284,13 @@ final class RulesTest extends TestCase
                 'namespace App\Repository; final class PostRepository implements PostRepositoryInterface {}',
                 'namespace App\Repository; interface PostRepository {}',
                 'namespace App\Repository; final class Paginator {}',
+                'namespace App\Repository; use Doctrine\ORM\EntityManagerInterface; final class PostRepository { public function __construct(private EntityManagerInterface $em) {} }',
+                'namespace App\Repository; final class ExampleRepository { public function findAll(): array { return []; } }',
+                'namespace App\Repository; final class PostRepository { use FindsPosts; }',
             ],
             [
                 'namespace App\Repository; final class PostRepository {}',
+                'namespace App\Repository; final class PostRepository { public const LIMIT = 10; }',
             ],
         ];
 
@@ -350,6 +358,7 @@ final class RulesTest extends TestCase
             [
                 'namespace App\Security; use Symfony\Component\Security\Core\Authorization\Voter\Voter; final class PostVoter extends Voter {}',
                 'namespace App\Security; final class LoginSuccessHandler {}',
+                'namespace App\Twig\Components\Security; use Symfony\UX\LiveComponent\Attribute\AsLiveComponent; #[AsLiveComponent] final class PostVoter {}',
             ],
             [
                 'namespace App\Security; final class PostVoter {}',
