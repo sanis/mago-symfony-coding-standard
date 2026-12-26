@@ -235,7 +235,7 @@ no `mago.toml`.
 | `layout` | a missing `bin/console`, `config/`, `public/index.php` or `src/Kernel.php` |
 | `template-name` | names under `templates/` that are not snake_case |
 | `translation-format` | translation files that are not XLIFF; note: names without a locale, which Symfony does not load |
-| `service-autowiring` | `config/services.yaml` without `autowire` or `autoconfigure` |
+| `service-autowiring` | resources in `config/services.yaml` that leave `autowire` or `autoconfigure` unset while `_defaults` does not turn it on |
 | `public-service` | note: `public: true` services |
 | `parameter-prefix` | note: parameter names without any prefix; any dotted name is accepted |
 | `single-firewall` | note: more than one firewall besides `dev` |

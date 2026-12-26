@@ -32,37 +32,22 @@ final class ServiceAutowiringCheck implements CheckInterface
         $services = Project::map($project->sections($file)[0][1]['services'] ?? null);
         $defaults = Project::map($services['_defaults'] ?? null);
         foreach (['autowire', 'autoconfigure'] as $option) {
-            $leftToDefaults = false;
-            foreach ($services as $id => $definition) {
-                $definition = Project::map($definition);
-                $resource = $definition['resource'] ?? null;
-                if (
-                    !is_string($resource)
-                    || !self::isInSource($project, $resource)
-                    || true === ($definition[$option] ?? $defaults[$option] ?? null)
-                ) {
-                    continue;
-                }
-
-                if (!isset($definition[$option])) {
-                    $leftToDefaults = true;
-
-                    continue;
-                }
-
-                yield Finding::problem(
-                    $file,
-                    sprintf('Set "%s: true" for "%s".', $option, $id),
-                    $project->line($file, ['services', (string) $id, $option]),
-                );
+            if (true === ($defaults[$option] ?? null)) {
+                continue;
             }
 
-            if ($leftToDefaults) {
-                yield Finding::problem(
-                    $file,
-                    sprintf('Set "%s: true" under "services._defaults".', $option),
-                    $project->line($file, ['services', '_defaults']),
-                );
+            foreach ($services as $definition) {
+                $definition = Project::map($definition);
+                $resource = $definition['resource'] ?? null;
+                if (is_string($resource) && self::isInSource($project, $resource) && !isset($definition[$option])) {
+                    yield Finding::problem(
+                        $file,
+                        sprintf('Set "%s: true" under "services._defaults".', $option),
+                        $project->line($file, ['services', '_defaults']),
+                    );
+
+                    break;
+                }
             }
         }
     }

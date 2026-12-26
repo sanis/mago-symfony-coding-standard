@@ -136,10 +136,6 @@ final class ChecksTest extends TestCase
             ['config/services.yaml' => "imports:\n    - { resource: services.php }\nservices:\n    App\\Mailer:\n        arguments: ['@mailer']\n"],
             [],
         ];
-        yield 'autowiring switched off on two resources' => [
-            ['config/services.yaml' => "services:\n    _defaults:\n        autowire: true\n        autoconfigure: true\n    App\\Controller\\:\n        resource: '../src/Controller/'\n        autowire: false\n    App\\Domain\\:\n        resource: '../src/Domain/'\n        autowire: false\n"],
-            ['config/services.yaml:7 problem service-autowiring', 'config/services.yaml:10 problem service-autowiring'],
-        ];
         yield 'classes of a library' => [
             ['config/services.yaml' => <<<'YAML'
                 services:
@@ -157,8 +153,12 @@ final class ChecksTest extends TestCase
             ['config/services.yaml:2 problem service-autowiring'],
         ];
         yield 'autowiring switched off on the resource' => [
-            ['config/services.yaml' => "services:\n    _defaults:\n        autowire: true\n        autoconfigure: true\n    App\\:\n        resource: '../src/'\n        autowire: false\n"],
-            ['config/services.yaml:7 problem service-autowiring'],
+            ['config/services.yaml' => "services:\n    _defaults:\n        autowire: true\n        autoconfigure: true\n    App\\:\n        resource: '../src/'\n        autowire: false\n        autoconfigure: false\n"],
+            [],
+        ];
+        yield 'autowiring switched off on the resource, without defaults' => [
+            ['config/services.yaml' => "services:\n    App\\:\n        resource: '../src/'\n        autowire: false\n        autoconfigure: false\n"],
+            [],
         ];
         yield 'no autowiring' => [
             ['config/services.yaml' => "services:\n    _defaults:\n        autoconfigure: true\n    App\\:\n        resource: '../src/'\n"],
@@ -262,6 +262,10 @@ final class ChecksTest extends TestCase
             ],
             [],
         ];
+        yield 'a route file Symfony does not load' => [
+            ['config/routes_prod.yaml' => "blog:\n    path: /blog\n    controller: App\\Controller\\BlogController::index\n"],
+            [],
+        ];
         yield 'routes to controllers of the application' => [
             [
                 'config/routes.yaml' => "blog:\n    path: /blog\n    controller: App\\Controller\\BlogController::index\n",
@@ -316,6 +320,7 @@ final class ChecksTest extends TestCase
 
         yield 'tags and constants of the service container' => [
             [
+                'config/packages/flow.yaml' => "framework:\n    places: { !php/const App\\Kernel::DRAFT: ~, !php/enum App\\Kernel::DONE: ~ }\n",
                 'config/services.yaml' => "services:\n    App\\Chain:\n        arguments:\n            - !tagged_iterator app.handler\n            - !service { class: App\\Kernel }\n            - !php/const App\\Kernel::NAME\n",
                 'config/packages/workflow.yaml' => "framework:\n    workflows:\n        post:\n            places:\n                !php/const App\\Kernel::DRAFT: ~\n                !php/const App\\Kernel::DONE: ~\n",
             ],

@@ -117,7 +117,7 @@ final class Project
     {
         $config = $this->dir('config');
 
-        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(routes(_prod)?\.yaml|routes/(prod/)?[^/]+\.yaml)$~');
+        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(routes\.yaml|routes/(prod/)?[^/]+\.yaml)$~');
     }
 
     /**
@@ -259,7 +259,7 @@ final class Project
         // A constant as a key is valid for Symfony, but the parser only takes it
         // when it may evaluate it, which would load the application's classes.
         $yaml = (string) preg_replace(
-            '~^( *(?:- +)?)(!php/(?:const|enum)(?::| +)[^\s"\'{},]+?)( *:(?=\s|$))~m',
+            '~((?:^ *(?:- +)?|[{,] *))(!php/(?:const|enum)(?::| +)[^\s"\'{},]+?)( *:(?=\s|$))~m',
             "$1'$2'$3",
             $this->read($path),
         );
