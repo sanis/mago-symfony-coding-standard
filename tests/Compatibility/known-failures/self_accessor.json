@@ -1,0 +1,31 @@
+{
+    "altered": {
+        "`prefer-self` replaces `A::class` inside closures, which PHP-CS-Fixer keeps.": [
+            "testFix:5f129ad9bf",
+            "testFix:98e4015e01"
+        ]
+    },
+    "missed": {
+        "`prefer-self` does not replace a fully qualified name, or a name inside a union or intersection type.": [
+            "testFix80:7b230e71a8",
+            "testFix80:8f8414d2e8",
+            "testFix80:9095d5d2f1",
+            "testFix82:4dc372ec6a",
+            "testFix82:c98428ebc9",
+            "testFix:2837cffffc",
+            "testFix:66242cac19",
+            "testFix:802f9e4012",
+            "testFix:9cd40609e9",
+            "testFix:b62d204d56",
+            "testFix:c6e55a875c"
+        ],
+        "`prefer-self` does not replace parameter or return types.": [
+            "testFix80:25d39aba49",
+            "testFix:2130fbd9b2",
+            "testFix:269b4321b2",
+            "testFix:6e8827bd7d",
+            "testFix:7c5ca45d0e",
+            "testFix:ac4cbe54f4"
+        ]
+    }
+}

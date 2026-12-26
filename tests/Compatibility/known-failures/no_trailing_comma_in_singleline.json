@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "A comment next to the trailing comma makes the formatter break the line.": [
+            "testFix:4679cdc32d"
+        ]
+    }
+}

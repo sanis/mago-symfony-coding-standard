@@ -1,0 +1,18 @@
+{
+    "missed": {
+        "Mago leaves other spacing where it removed the statement.": [
+            "testFix:161783d054",
+            "testFix:f6137c0fba"
+        ],
+        "`no-noop` keeps statements that are only a literal or a variable, and the value in `continue 1` or `break 1`.": [
+            "testFix:26211fc590",
+            "testFix:2ed9d44f90",
+            "testFix:422c25e3d7",
+            "testFix:701d59e25d",
+            "testFix:9f41056453",
+            "testFix:b32f8fd8be",
+            "testFix:c5a9b0acd9",
+            "testFix:d476f98703"
+        ]
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "missed": {
+        "`deprecated-cast` rewrites the whole cast and drops the spaces inside it, which PHP-CS-Fixer keeps for `cast_spaces`.": [
+            "testFix:02985679cf",
+            "testFix:080e9dc637",
+            "testFix:0c86f8a3a0",
+            "testFix:2803e8a2ce",
+            "testFix:322791d952",
+            "testFix:7e20d1b450",
+            "testFix:94e7b78bf8",
+            "testFix:a118cd1573",
+            "testFix:a774e25e6e",
+            "testFix:dd75e5e714",
+            "testFix:f2050e2485",
+            "testFix:f3d0b633ec"
+        ]
+    }
+}

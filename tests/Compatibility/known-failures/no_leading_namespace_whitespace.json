@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "A comment in front of `namespace` on the same line is kept there.": [
+            "testFix:012a7ff01c"
+        ]
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "With comments after an import, the formatter regroups the comments instead of adding the blank line.": [
+            "testFix:b98981f4e1"
+        ]
+    }
+}

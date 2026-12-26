@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "The formatter adds no blank line between a comment and `namespace`.": [
+            "testFix:0f00af04b6"
+        ]
+    }
+}

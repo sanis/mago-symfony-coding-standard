@@ -1,0 +1,12 @@
+{
+    "altered": {
+        "`no-empty-comment` removes the empty `//` lines inside a run of comment lines, which PHP-CS-Fixer keeps.": [
+            "testFix:f3521a5e58"
+        ]
+    },
+    "missed": {
+        "`no-empty-comment` does not report a block comment that holds only asterisks.": [
+            "testFix:aeaef6162d"
+        ]
+    }
+}

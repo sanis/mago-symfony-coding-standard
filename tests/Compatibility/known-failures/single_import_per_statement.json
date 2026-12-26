@@ -1,0 +1,15 @@
+{
+    "broken": {
+        "The formatter drops a final `?>` that ends a `use`, `namespace` or `const` declaration without `;` and adds no `;`, which leaves invalid code.": [
+            "testFix:24f5220b42"
+        ]
+    },
+    "missed": {
+        "Comments in a grouped `use` end up in another place.": [
+            "testFix:76b2440fff",
+            "testFix:7e239842ed",
+            "testFix:8828922c1b",
+            "testFix:9a409c5da6"
+        ]
+    }
+}

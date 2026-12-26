@@ -1,0 +1,8 @@
+{
+    "missed": {
+        "The formatter keeps the case of `AND` inside parentheses and of `::class`.": [
+            "testFix:9f0bc49993",
+            "testFix:acc5584da2"
+        ]
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "A comment between `)` and `:` is placed differently.": [
+            "testFix:78fd38c316"
+        ]
+    }
+}

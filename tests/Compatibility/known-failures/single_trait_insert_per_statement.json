@@ -1,0 +1,8 @@
+{
+    "missed": {
+        "Comments in a comma-separated trait `use` end up in other places.": [
+            "testFix:c4e72e4a65",
+            "testFix:f12d11470d"
+        ]
+    }
+}

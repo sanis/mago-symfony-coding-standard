@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Compatibility;
+
+use PhpCsFixer\Fixer\ConfigurableFixerInterface;
+use PhpCsFixer\Fixer\FixerInterface;
+use PhpCsFixer\FixerFactory;
+use PhpCsFixer\RuleSet\RuleSet;
+use PhpCsFixer\WhitespacesFixerConfig;
+
+/** What `@Symfony` and `@Symfony:risky` resolve to in the installed PHP-CS-Fixer. */
+final class SymfonyRuleSet
+{
+    /** Options whose list order changes the result. Every other list is a set. */
+    private const ORDERED_OPTIONS = ['order', 'imports_order'];
+
+    /** @var array<string, FixerInterface> */
+    private array $fixers = [];
+
+    /** @var array<string, array<array-key, mixed>|bool> */
+    private readonly array $rules;
+
+    public function __construct()
+    {
+        $set = new RuleSet(['@Symfony' => true, '@Symfony:risky' => true]);
+        $this->rules = $set->getRules();
+
+        $factory = (new FixerFactory())->registerBuiltInFixers();
+        $factory->useRuleSet($set);
+        foreach ($factory->getFixers() as $fixer) {
+            $this->fixers[$fixer->getName()] = $fixer;
+        }
+
+        ksort($this->fixers);
+    }
+
+    /** @return list<string> */
+    public function names(): array
+    {
+        return array_keys($this->fixers);
+    }
+
+    public function fixer(string $name): FixerInterface
+    {
+        return $this->fixers[$name];
+    }
+
+    /**
+     * The options Symfony sets explicitly, without the fixer's defaults.
+     *
+     * @return array<array-key, mixed>
+     */
+    public function declaredOptions(string $name): array
+    {
+        $options = $this->rules[$name];
+
+        return is_array($options) ? $options : [];
+    }
+
+    /**
+     * Whether an upstream test that configured the fixer this way ran it as Symfony does.
+     *
+     * @param array<array-key, mixed>|null $configuration
+     */
+    public function isSymfonyConfiguration(string $name, ?array $configuration): bool
+    {
+        if (!$this->fixers[$name] instanceof ConfigurableFixerInterface) {
+            return true;
+        }
+
+        return $this->effective($name, $configuration ?? []) === $this->effective($name, $this->declaredOptions($name));
+    }
+
+    /** @param array{indent: string, lineEnding: string}|null $whitespaces */
+    public function isSymfonyWhitespace(?array $whitespaces): bool
+    {
+        $default = new WhitespacesFixerConfig();
+
+        return null === $whitespaces || ['indent' => $default->getIndent(), 'lineEnding' => $default->getLineEnding()] === $whitespaces;
+    }
+
+    /** @param array<array-key, mixed> $configuration */
+    private function effective(string $name, array $configuration): mixed
+    {
+        $fixer = clone $this->fixers[$name];
+        if (!$fixer instanceof ConfigurableFixerInterface) {
+            throw new \LogicException(sprintf('%s takes no configuration.', $name));
+        }
+
+        $fixer->configure($configuration);
+
+        $property = new \ReflectionProperty($fixer, 'configuration');
+
+        return $this->canonical($property->getValue($fixer), null);
+    }
+
+    private function canonical(mixed $value, int|string|null $key): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        $result = [];
+        foreach ($value as $childKey => $child) {
+            $result[$childKey] = $this->canonical($child, $childKey);
+        }
+
+        if (!array_is_list($result)) {
+            ksort($result);
+        } elseif (!in_array($key, self::ORDERED_OPTIONS, true)) {
+            usort($result, static fn (mixed $a, mixed $b): int => serialize($a) <=> serialize($b));
+        }
+
+        return $result;
+    }
+}

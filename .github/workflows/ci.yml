@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The versions the Mago SDK supports.
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit --testsuite unit
+
+  compatibility:
+    name: Compatibility harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # One version, because the cases taken from PHP-CS-Fixer depend on it.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      # No --prefer-dist: the harness needs PHP-CS-Fixer's tests, which only a source install has.
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpunit --testsuite compatibility
+
+  code:
+    name: Mago and PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/mago format --check
+      - run: vendor/bin/mago lint --minimum-fail-level note
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

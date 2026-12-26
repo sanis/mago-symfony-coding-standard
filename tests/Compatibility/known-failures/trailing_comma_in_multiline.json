@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "A comment before the closing parenthesis makes the formatter break the array.": [
+            "testFix:6f45230ba9"
+        ]
+    }
+}

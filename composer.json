@@ -1,0 +1,61 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "sanis/mago-symfony-coding-standard",
+    "description": "Symfony coding standard for Mago: an extension, a recommended configuration and a rule by rule map.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "mago",
+        "mago-extension",
+        "symfony",
+        "coding-standard",
+        "linter"
+    ],
+    "require": {
+        "php": "^8.1",
+        "carthage-software/mago": "^1.69.1"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "3.94.2",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Sanis\\MagoSymfony\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpCsFixer\\Tests\\": "vendor/friendsofphp/php-cs-fixer/tests/",
+            "Sanis\\MagoSymfony\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": false,
+        "optimize-autoloader": false,
+        "platform": {
+            "php": "8.1.99"
+        },
+        "preferred-install": {
+            "friendsofphp/php-cs-fixer": "source",
+            "*": "dist"
+        },
+        "process-timeout": 0,
+        "sort-packages": true
+    },
+    "scripts": {
+        "compat": "@php tests/compat.php",
+        "docs": "@php tests/docs.php",
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "lint": "mago lint --minimum-fail-level note",
+        "format": "mago format",
+        "check": [
+            "mago format --check",
+            "mago lint --minimum-fail-level note",
+            "@analyse",
+            "@test"
+        ]
+    }
+}

@@ -1,0 +1,11 @@
+# This repository's own code is held to the standard it ships.
+extends = "config/mago.toml"
+
+php-version = "8.1"
+
+[source]
+paths = ["bin", "map", "src", "tests"]
+includes = ["vendor"]
+
+[extension-hosts.symfony]
+command = ["php", "bin/worker.php"]

@@ -1,0 +1,7 @@
+{
+    "altered": {
+        "The formatter adds a space between the `;;` of a `for` when a comment follows.": [
+            "testFix:ffdc835447"
+        ]
+    }
+}

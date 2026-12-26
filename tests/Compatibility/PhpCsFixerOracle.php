@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Compatibility;
+
+use PhpCsFixer\Fixer\ConfigurableFixerInterface;
+use PhpCsFixer\Fixer\FixerInterface;
+use PhpCsFixer\Tokenizer\Tokens;
+
+/**
+ * Runs the pinned PHP-CS-Fixer itself, one fixer at a time, with Symfony's options.
+ */
+final class PhpCsFixerOracle
+{
+    public function __construct(
+        private readonly SymfonyRuleSet $set,
+    ) {
+    }
+
+    public function fix(string $fixerName, string $code, ?string $fileName = null): string
+    {
+        $fixer = clone $this->set->fixer($fixerName);
+        if ($fixer instanceof ConfigurableFixerInterface) {
+            $fixer->configure($this->set->declaredOptions($fixerName));
+        }
+
+        return $this->apply($fixer, $code, new \SplFileInfo($fileName ?? 'case.php'));
+    }
+
+    private function apply(FixerInterface $fixer, string $code, \SplFileInfo $file): string
+    {
+        Tokens::clearCache();
+        $tokens = Tokens::fromCode($code);
+        if ($fixer->supports($file) && $fixer->isCandidate($tokens)) {
+            $fixer->fix($file, $tokens);
+        }
+
+        return $tokens->generateCode();
+    }
+}

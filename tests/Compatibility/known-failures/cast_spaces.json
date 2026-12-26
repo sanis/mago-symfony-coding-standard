@@ -1,0 +1,13 @@
+{
+    "missed": {
+        "The formatter keeps spaces inside the parentheses of a cast, as in `( int )`.": [
+            "testFix:25bce6fe91",
+            "testFix:35d34d29b1",
+            "testFix:5b9a1cf156",
+            "testFix:7201f6af83",
+            "testFix:853955ac82",
+            "testFix:a09d50f647",
+            "testFix:bb97ef0899"
+        ]
+    }
+}

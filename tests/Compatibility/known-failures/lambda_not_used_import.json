@@ -1,0 +1,8 @@
+{
+    "altered": {
+        "`no-unused-closure-capture` does not count a use through `compact()` or deeply nested closures.": [
+            "testFix:58b23bafa1",
+            "testFix:d0ddb0a630"
+        ]
+    }
+}

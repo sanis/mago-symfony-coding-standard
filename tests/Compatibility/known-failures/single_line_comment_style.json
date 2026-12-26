@@ -1,0 +1,8 @@
+{
+    "missed": {
+        "The formatter keeps the spacing inside a comment, so input and expected code stay different.": [
+            "testFix:25e175d178",
+            "testFix:ba7fce58f9"
+        ]
+    }
+}

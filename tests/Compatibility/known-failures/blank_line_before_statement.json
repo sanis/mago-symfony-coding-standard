@@ -1,0 +1,7 @@
+{
+    "altered": {
+        "The formatter removes the blank line before a `return` that follows a `case` closed with `;`.": [
+            "testFix:1471c2f794"
+        ]
+    }
+}
