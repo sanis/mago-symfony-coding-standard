@@ -42,7 +42,7 @@ return [
         PageItem::notChecked('Messages start with a capital letter and end with a dot.', Entry::planned()),
         PageItem::notChecked('`get_debug_type()`, not `::class`, for class names in messages.', Entry::planned()),
         PageItem::checkedBy('No `else`, `elseif` or `break` after a branch that returns or throws.', 'no_useless_else')
-            ->noting('Disagreement: Symfony\'s set keeps some of them.'),
+            ->noting('Disagreement: Symfony\'s set keeps some of them.', inPart: true),
         PageItem::checkedBy('No spaces around the brackets of an offset.', 'no_spaces_around_offset'),
         PageItem::checkedBy('A `use` statement for every class outside the global namespace.', 'fully_qualified_strict_types', 'global_namespace_import')
             ->noting('Names are shortened where an import exists; a missing import is not added or reported.', inPart: true),

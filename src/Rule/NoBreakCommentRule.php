@@ -46,15 +46,41 @@ final class NoBreakCommentRule extends AbstractCodeRule
             return;
         }
 
+        $enumCases = $this->enumCases($code);
         for ($index = $code->count() - 1; $index >= 0; --$index) {
             // Not the `default` of a `match`.
-            if ($code->is($index, T_CASE) || $code->is($index, T_DEFAULT) && !$code->is($code->next($index), T_DOUBLE_ARROW)) {
+            if (
+                $code->is($index, T_CASE) && !isset($enumCases[$index])
+                || $code->is($index, T_DEFAULT) && !$code->is($code->next($index), T_DOUBLE_ARROW)
+            ) {
                 $colon = $code->nextOf($index, ':', ';');
                 if (null !== $colon) {
                     $this->fixCase($code, $colon);
                 }
             }
         }
+    }
+
+    /** @return array<int, true> */
+    private function enumCases(Code $code): array
+    {
+        $cases = [];
+        for ($index = 0; $index < $code->count(); ++$index) {
+            if (!$code->is($index, T_ENUM)) {
+                continue;
+            }
+
+            $open = (int) $code->nextOf($index, '{');
+            for ($i = $open + 1, $close = $code->blockEnd($open); $i < $close; ++$i) {
+                if ($code->isBlockStart($i)) {
+                    $i = $code->blockEnd($i);
+                } elseif ($code->is($i, T_CASE)) {
+                    $cases[$i] = true;
+                }
+            }
+        }
+
+        return $cases;
     }
 
     private function fixCase(Code $code, int $case): void
@@ -240,6 +266,10 @@ final class NoBreakCommentRule extends AbstractCodeRule
         }
 
         $position = (int) (T_FUNCTION === $keyword ? $code->nextOf($position, '{') : $code->next($position));
+        if (';' === $code->token($position)->text) {
+            return $position;
+        }
+
         if ('{' !== $code->token($position)->text) {
             return $code->nextOf($position, ';') ?? throw new Unfixable('A statement does not end.');
         }

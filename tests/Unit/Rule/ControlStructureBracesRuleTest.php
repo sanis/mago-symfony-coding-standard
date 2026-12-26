@@ -48,4 +48,54 @@ final class ControlStructureBracesRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testLeavesTheLoopAfterADoOutOfTheBody(): void
+    {
+        $this->assertKeepsBehaviour('abce', <<<'PHP'
+            <?php
+
+            function f($a)
+            {
+                $i = 0;
+                if ($a) do echo 'd'; while (false);
+                while ($i++ < 1) echo 'a';
+                foreach ([] as $x) do echo 'd'; while (false);
+                while ($i++ < 3) echo 'b';
+                for (; $a;) do echo 'd'; while (false);
+                while ($i++ < 5) echo 'c';
+                if (!$a) {} else do echo 'd'; while (false);
+                while ($i++ < 7) echo 'e';
+            }
+
+            f(0);
+
+            PHP);
+    }
+
+    public function testEnclosesAWholeAlternativeIf(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            function f($a, $b, $c)
+            {
+                if ($a) if ($b): echo 'x'; elseif ($c): echo 'z'; endif; else echo 'y';
+                echo ',';
+            }
+
+            f(true, false, true);
+            f(false, false, false);
+
+            PHP;
+
+        $this->assertKeepsBehaviour('z,y,', $program);
+        $this->assertFixes(
+            str_replace(
+                "if (\$a) if (\$b): echo 'x'; elseif (\$c): echo 'z'; endif; else echo 'y';",
+                "if (\$a) { if (\$b): echo 'x'; elseif (\$c): echo 'z'; endif; } else { echo 'y'; }",
+                $program,
+            ),
+            $program,
+        );
+    }
 }

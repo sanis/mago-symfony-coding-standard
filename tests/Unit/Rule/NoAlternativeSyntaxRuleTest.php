@@ -56,4 +56,43 @@ final class NoAlternativeSyntaxRuleTest extends AbstractRuleTestCase
 
         self::assertCount(2, $code->groups());
     }
+
+    public function testKeepsAnElseWithItsIf(): void
+    {
+        $this->assertKeepsBehaviour(',yyy,zx,', <<<'PHP'
+            <?php
+
+            function f($a, $b, $c)
+            {
+                if ($a) if ($b): echo 'x'; endif; else echo 'y';
+                if ($a) if ($b): echo 'x'; elseif ($c): echo 'z'; endif; else echo 'y';
+                if ($a) foreach ([$b, $c] as $d) if ($d): echo 'x'; endif; else echo 'y';
+                if ($a) if ($b): if ($c): endif; elseif ($c): echo ''; endif; else echo '';
+                echo ',';
+            }
+
+            f(true, false, false);
+            f(false, false, false);
+            f(true, false, true);
+
+            PHP);
+    }
+
+    public function testWritesBracesBeforeAnAlternativeElse(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                if ($a) { if ($b) { x(); } } else { y(); }
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                if ($a): if ($b): x(); endif; else: y(); endif;
+
+                PHP,
+        );
+    }
 }

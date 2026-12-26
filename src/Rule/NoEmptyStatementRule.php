@@ -117,7 +117,7 @@ final class NoEmptyStatementRule extends AbstractCodeRule
             return (
                 $code->is($keyword, T_NAMESPACE, T_INTERFACE, T_TRAIT, T_ENUM)
                     || $code->is($keyword, T_CLASS)
-                    && !$code->is($code->previous((int) $keyword), T_NEW)
+                    && !$code->isClassNameOrAnonymousClass((int) $keyword)
             );
         }
 

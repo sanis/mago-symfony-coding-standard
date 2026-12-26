@@ -10,17 +10,17 @@ does.
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `braces_position` | `{"allow_single_line_anonymous_functions":true,"allow_single_line_empty_anonymous_classes":true}` | partial | formatter | 33 of 39 |  |  |
-| `control_structure_braces` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, leaves a statement with a label in place of a body, such as `if ($a) l: f();`, where `f()` always runs. |
+| `control_structure_braces` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, leaves a statement with a label in place of a body, such as `if ($a) l: f();`, where `f()` always runs, and does not take a loop after `do ... while (...);` into the body around it. |
 | `control_structure_continuation_position` |  | done | formatter | 10 of 10 |  |  |
 | `elseif` |  | done | this extension | 6 of 6 |  |  |
 | `empty_loop_body` | `{"style":"braces"}` | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, keeps the `;` of a `do` without braces, which it would turn into a parse error. |
-| `empty_loop_condition` |  | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error. |
+| `empty_loop_condition` |  | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error, and a condition that holds a line comment. |
 | `include` |  | partial | formatter | 121 of 126 |  |  |
-| `no_alternative_syntax` |  | done | this extension | 15 of 15 |  |  |
+| `no_alternative_syntax` |  | done | this extension | 15 of 15 |  | Unlike PHP-CS-Fixer, keeps an `if` whose braces would take the `else` of an `if` around it. |
 | `no_empty_statement` |  | done | this extension | 49 of 49 |  | Unlike PHP-CS-Fixer, keeps a `set;` hook after one such as `&get;`. |
 | `no_unneeded_braces` | `{"namespaces":true}` | done | this extension | 8 of 8 |  | Unlike PHP-CS-Fixer, keeps `use A\{function b};`, which it would turn into a parse error. |
 | `no_unneeded_control_parentheses` | `{"statements":["break","clone","continue","echo_print","negative_instanceof","others","return","switch_case","yield","yield_from"]}` | partial | formatter | 159 of 162 | 3 |  |
-| `no_useless_else` |  | done | this extension | 115 of 115 |  | Unlike PHP-CS-Fixer, keeps the `else` after `$a or exit;`, and where the whole `if` is the body of a loop or condition without braces, and one that another `else` follows. |
+| `no_useless_else` |  | done | this extension | 115 of 115 |  | Unlike PHP-CS-Fixer, keeps the `else` after `$a or exit;`, and where the whole `if` is the body of a loop or condition without braces, one that another `else` follows, and one after a loop or `switch` that has no braces around it. |
 | `no_useless_return` |  | done | this extension | 6 of 6 |  |  |
 | `single_line_throw` |  | done | this extension | 28 of 28 |  | Unlike PHP-CS-Fixer, leaves a `throw` whose line comment holds `*/`. |
 | `switch_case_semicolon_to_colon` |  | done | `deprecated-switch-semicolon`, PHP 8.5+ | 12 of 12 |  |  |

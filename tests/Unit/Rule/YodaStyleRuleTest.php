@@ -41,4 +41,31 @@ final class YodaStyleRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testKeepsAnAmpersandInAString(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            const FOO = 'a&b';
+            $a = 'a';
+            $b = 'b';
+            $x = ['id' => 'a'];
+            var_export("$a&$b" === 'a&b');
+            var_export("$a&$b" == FOO);
+            var_export("{$a}&{$b}" == 'a&b');
+            var_export("$x[id]&$b" !== '');
+
+            PHP;
+
+        $this->assertKeepsBehaviour('truetruetruetrue', $program);
+        $this->assertFixes(
+            str_replace(
+                ['"$a&$b" === \'a&b\'', '"$a&$b" == FOO', '"{$a}&{$b}" == \'a&b\'', '"$x[id]&$b" !== \'\''],
+                ['\'a&b\' === "$a&$b"', 'FOO == "$a&$b"', '\'a&b\' == "{$a}&{$b}"', '\'\' !== "$x[id]&$b"'],
+                $program,
+            ),
+            $program,
+        );
+    }
 }

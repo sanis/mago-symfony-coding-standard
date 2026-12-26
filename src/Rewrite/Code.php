@@ -18,6 +18,8 @@ final class Code
 {
     private const IGNORED = [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT];
 
+    private const AMPERSANDS = [T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG];
+
     /** Characters whose {@see Token::$role} makes them something else. */
     private const OTHER_ROLES = ['dynamic', 'group', 'array', 'type', 'instantiation', 'hook'];
 
@@ -76,8 +78,9 @@ final class Code
             } elseif (
                 $token->text === $kind
                 && (
-                    '&' === $kind
-                    || $token->id === ord($kind[0])
+                    $token->id === ord($kind[0])
+                    || '&' === $kind
+                    && in_array($token->id, self::AMPERSANDS, true)
                 )
                 && !in_array($token->role, self::OTHER_ROLES, true)
             ) {
@@ -108,6 +111,24 @@ final class Code
     public function previous(int $index): ?int
     {
         return $this->sibling($index, -1, self::IGNORED);
+    }
+
+    public function isClassNameOrAnonymousClass(int $index): bool
+    {
+        $previous = $this->previous($index);
+        if ($this->is($previous, T_DOUBLE_COLON)) {
+            return true;
+        }
+
+        if ($this->is($previous, T_READONLY)) {
+            $previous = $this->previous((int) $previous);
+        }
+
+        while (null !== $previous && ']' === $this->tokens[$previous]->text) {
+            $previous = $this->previous($this->blockStart($previous));
+        }
+
+        return $this->is($previous, T_NEW);
     }
 
     public function nextNonWhitespace(int $index): ?int

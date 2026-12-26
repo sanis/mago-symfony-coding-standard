@@ -6,11 +6,11 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
+use Sanis\MagoSymfony\Rewrite\Statement;
 use Sanis\MagoSymfony\Rewrite\Token;
-use Sanis\MagoSymfony\Rewrite\Unfixable;
 
 /**
- * PHP-CS-Fixer `control_structure_braces`, with the block ends of its `AlternativeSyntaxAnalyzer`.
+ * PHP-CS-Fixer `control_structure_braces`.
  *
  * Ported from `ControlStructureBracesFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -46,16 +46,6 @@ final class ControlStructureBracesRule extends AbstractCodeRule
         T_SWITCH,
     ];
 
-    private const ALTERNATIVE_ENDS = [
-        T_IF => [T_ENDIF, T_ELSE, T_ELSEIF],
-        T_ELSE => [T_ENDIF],
-        T_ELSEIF => [T_ENDIF, T_ELSE, T_ELSEIF],
-        T_FOR => [T_ENDFOR],
-        T_FOREACH => [T_ENDFOREACH],
-        T_WHILE => [T_ENDWHILE],
-        T_SWITCH => [T_ENDSWITCH],
-    ];
-
     protected function apply(Code $code): void
     {
         for ($index = $code->count() - 1; $index >= 0; --$index) {
@@ -73,21 +63,13 @@ final class ControlStructureBracesRule extends AbstractCodeRule
                 continue;
             }
 
-            $end = null;
-            if ($code->is($body, T_IF, T_FOR, T_FOREACH, T_SWITCH, T_WHILE)) {
-                $conditionEnd = $code->blockEnd((int) $code->next($body));
-                if ($code->is($code->next($conditionEnd), ':')) {
-                    $end = $this->alternativeEnd($code, $body);
-                    $semicolon = $code->next($end);
-                    if ($code->is($semicolon, ';')) {
-                        $end = (int) $semicolon;
-                    }
-                }
-            }
-
-            $end ??= $this->statementEnd($code, $parenthesisEnd);
+            $end = Statement::at($code, $body)?->end;
             if (null === $end) {
                 continue;
+            }
+
+            if ($code->is($end, T_CLOSE_TAG)) {
+                $end = (int) $code->previousNonWhitespace($end);
             }
 
             $closing = [Token::of(' ', T_WHITESPACE), Token::of('}')];
@@ -106,91 +88,5 @@ final class ControlStructureBracesRule extends AbstractCodeRule
         $open = $code->next($index);
 
         return null !== $open && $code->is($open, '(') ? $code->blockEnd($open) : $index;
-    }
-
-    /**
-     * @return int|null null where the statement holds a label without braces:
-     *                  a label is a whole statement, so what follows it always
-     *                  runs and belongs to no body. PHP-CS-Fixer misses this.
-     */
-    private function statementEnd(Code $code, int $parenthesisEnd): ?int
-    {
-        $next = $code->next($parenthesisEnd);
-        if (null === $next) {
-            return $parenthesisEnd;
-        }
-
-        if ($code->is($next, '{')) {
-            return $code->blockEnd($next);
-        }
-
-        if ($code->is($next, T_STRING) && ':' === $code->token((int) $code->next($next))->text) {
-            return null;
-        }
-
-        if ($code->is($next, ...self::CONTROL)) {
-            $end = $this->statementEnd($code, $this->parenthesisEnd($code, $next));
-            [$continuations, $last] = match ($code->token($next)->id) {
-                T_IF => [[T_ELSE, T_ELSEIF], [T_ELSE]],
-                T_DO => [[T_WHILE], []],
-                T_TRY => [[T_CATCH, T_FINALLY], [T_FINALLY]],
-                default => [[], []],
-            };
-
-            while (null !== $end && [] !== $continuations) {
-                $continuation = $code->next($end);
-                if (null === $continuation || !$code->is($continuation, ...$continuations)) {
-                    break;
-                }
-
-                $end = $this->statementEnd($code, $this->parenthesisEnd($code, $continuation));
-                if ([] !== $last && $code->is($continuation, ...$last)) {
-                    break;
-                }
-            }
-
-            return $end;
-        }
-
-        for ($index = $parenthesisEnd + 1; $index < $code->count(); ++$index) {
-            // Over the blocks of the statement, such as a closure's.
-            if ($code->is($index, '{')) {
-                $index = $code->blockEnd($index);
-            } elseif ($code->is($index, ';')) {
-                return $index;
-            } elseif ($code->is($index, T_CLOSE_TAG)) {
-                return (int) $code->previousNonWhitespace($index);
-            }
-        }
-
-        throw new Unfixable('A statement does not end.');
-    }
-
-    private function alternativeEnd(Code $code, int $index): int
-    {
-        $ends = self::ALTERNATIVE_ENDS[$code->token($index)->id] ?? throw new Unfixable('No alternative syntax.');
-        $start = $code->token($index)->id;
-
-        while (null !== ($index = $code->nextOf($index, $start, ...$ends))) {
-            if ($code->is($index, ...$ends)) {
-                return $index;
-            }
-
-            if ($this->startsAlternativeBlock($code, $index)) {
-                $index = $this->alternativeEnd($code, $index);
-            }
-        }
-
-        throw new Unfixable('A block does not end.');
-    }
-
-    private function startsAlternativeBlock(Code $code, int $index): bool
-    {
-        $next = (int) $code->next($index);
-        if ($code->is($next, '(')) {
-            $next = (int) $code->next($code->blockEnd($next));
-        }
-
-        return $code->is($next, ':');
     }
 }

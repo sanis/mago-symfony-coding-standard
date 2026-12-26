@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use PHPUnit\Framework\Attributes\RequiresPhp;
+
 final class NoEmptyStatementRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -56,5 +58,34 @@ final class NoEmptyStatementRuleTest extends AbstractRuleTestCase
 
                 PHP,
         );
+    }
+
+    #[RequiresPhp('>= 8.3')]
+    public function testKeepsTheEndOfAStatementWithAnAnonymousClass(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            readonly class R {}
+
+            class B
+            {
+                public function __invoke()
+                {
+                    echo 'called';
+                }
+            }
+
+            #[Attribute]
+            class A {}
+
+            $h = new readonly class extends R {};
+            echo 'a';;
+            $x = new #[A] class extends B {}; (function () { echo 'b'; })();
+
+            PHP;
+
+        $this->assertKeepsBehaviour('ab', $program);
+        $this->assertFixes(str_replace("echo 'a';;", "echo 'a';", $program), $program);
     }
 }

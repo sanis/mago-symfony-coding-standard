@@ -27,7 +27,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | No backticks in messages; names are quoted with double quotes. | needs an extension rule |  |  |
 | Messages start with a capital letter and end with a dot. | needs an extension rule |  |  |
 | `get_debug_type()`, not `::class`, for class names in messages. | needs an extension rule |  |  |
-| No `else`, `elseif` or `break` after a branch that returns or throws. | done | `no_useless_else` (done) | Disagreement: Symfony's set keeps some of them. |
+| No `else`, `elseif` or `break` after a branch that returns or throws. | partial | `no_useless_else` (done) | Disagreement: Symfony's set keeps some of them. |
 | No spaces around the brackets of an offset. | partial | `no_spaces_around_offset` (partial) |  |
 | A `use` statement for every class outside the global namespace. | partial | `fully_qualified_strict_types` (done), `global_namespace_import` (done) | Names are shortened where an import exists; a missing import is not added or reported. |
 | `null` last in a union type, also in PHPDoc. | partial | `ordered_types` (partial), `phpdoc_types_order` (done) |  |

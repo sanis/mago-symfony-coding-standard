@@ -46,4 +46,27 @@ final class EmptyLoopConditionRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testKeepsALineCommentFromTakingInCode(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            do { break; } while (true // x
+            ); echo 'a';
+            for (;; // x
+            ) break;
+            echo 'b';
+            for (;; # x
+            ) {
+                break;
+            }
+            echo 'c';
+            for(;;){break;}
+
+            PHP;
+
+        $this->assertKeepsBehaviour('abc', $program);
+        $this->assertFixes(str_replace('for(;;){break;}', 'while (true){break;}', $program), $program);
+    }
 }

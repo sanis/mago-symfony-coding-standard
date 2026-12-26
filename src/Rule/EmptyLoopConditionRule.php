@@ -40,7 +40,11 @@ final class EmptyLoopConditionRule extends AbstractCodeRule
             $open = (int) $code->nextOf($index, '(');
             $end = $code->blockEnd($open);
             // `for (;;):` ends in `endfor`, which `while` cannot.
-            if ($this->isForWithoutCondition($code, $index, $open, $end) && !$code->is($code->next($end), ':')) {
+            if (
+                $this->isForWithoutCondition($code, $index, $open, $end)
+                && !$code->is($code->next($end), ':')
+                && !$this->holdsLineComment($code, $index, $end)
+            ) {
                 $code->change($index);
                 $this->clearAllButComments($code, $index, $end);
                 $this->insertWhileTrue($code, $index);
@@ -49,7 +53,7 @@ final class EmptyLoopConditionRule extends AbstractCodeRule
             }
 
             $do = $this->doOfEndlessWhile($code, $index, $open, $end);
-            if (null !== $do) {
+            if (null !== $do && !$this->holdsLineComment($code, $index, $end)) {
                 $code->change($do);
                 // Up to and including the `;`.
                 $this->clearAllButComments($code, $index, (int) $code->next($end));
@@ -89,6 +93,17 @@ final class EmptyLoopConditionRule extends AbstractCodeRule
         $do = $code->previous($code->blockStart($close));
 
         return $code->is($do, T_DO) ? $do : null;
+    }
+
+    private function holdsLineComment(Code $code, int $start, int $end): bool
+    {
+        for ($i = $start; $i <= $end; ++$i) {
+            if ($code->isComment($i) && !str_starts_with($code->token($i)->text, '/*')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function clearAllButComments(Code $code, int $start, int $end): void
