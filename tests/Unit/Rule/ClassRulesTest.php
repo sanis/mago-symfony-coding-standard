@@ -153,6 +153,27 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php class A { use \X, \Y; use X\Z; }', $fixed['Case']);
     }
 
+    /** @return iterable<string, array{string, string, string}> rule, code and PHP-CS-Fixer's result */
+    public static function computedNames(): iterable
+    {
+        yield 'after ::' => ['modifier_keywords', "<?php class C { const X = B::{'x'}; function f() {} }", "<?php class C { public const X = B::{'x'}; public function f() {} }"];
+        yield 'after ->' => ['modifier_keywords', "<?php class C { const X = E::A->{'value'}; function f() {} }", "<?php class C { public const X = E::A->{'value'}; public function f() {} }"];
+        yield 'after ?->' => ['modifier_keywords', "<?php class C { const X = E::A?->{'value'}; function f() {} }", "<?php class C { public const X = E::A?->{'value'}; public function f() {} }"];
+        yield 'in a list' => ['single_class_element_per_statement', "<?php class A { public static \$a = B::{'x'}, \$b; }", "<?php class A { public static \$a = B::{'x'}; public static \$b; }"];
+        yield 'before hooks' => ['modifier_keywords', "<?php class A { public \$a = B::{'x'} { get => 1; } function f() {} }", "<?php class A { public \$a = B::{'x'} { get => 1; } public function f() {} }"];
+    }
+
+    #[DataProvider('computedNames')]
+    public function testABraceOfAComputedNameDoesNotEndTheStatement(string $rule, string $code, string $expected): void
+    {
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.4', ['symfony/'.$rule])['Case']);
+    }
+
+    public function testAListWithAComputedNameThatIsRightIsNotReported(): void
+    {
+        self::assertSame(0, (new MagoWorkspace())->report(['Case' => "<?php class A { public static \$a = B::{'x'}, \$b; }"], '8.4', ['symfony/modifier_keywords'])['Case']);
+    }
+
     #[DataProvider('leftAlone')]
     public function testLeavesAlone(string $rule, string $code): void
     {
