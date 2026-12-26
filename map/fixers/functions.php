@@ -15,7 +15,7 @@ return [
     'get_class_to_class_keyword' => Entry::planned(),
     'implode_call' => Entry::planned(),
     'increment_style' => Entry::builtin('prefer-pre-increment'),
-    'is_null' => Entry::extension('is_null', 'Unlike PHP-CS-Fixer, adds parentheses where another operator would split the comparison, and keeps those of an argument that binds no tighter than `===`.')->potentiallyUnsafe(),
+    'is_null' => Entry::extension('is_null', 'Unlike PHP-CS-Fixer, adds parentheses where another operator would split the comparison, and keeps those of an argument that binds no tighter than `===` or that `string_length_to_empty` turns into such a comparison.')->potentiallyUnsafe(),
     'lambda_not_used_import' => Entry::reports('no-unused-closure-capture'),
     'logical_operators' => Entry::planned(),
     'long_to_shorthand_operator' => Entry::planned('Mago\'s `use-compound-assignment` can cause a fatal error on string offsets, and runs `$a[$i++]` once instead of twice, so it stays off.'),

@@ -38,6 +38,7 @@ final class IsNullRule extends AbstractFunctionCallRule
     protected function fixes(GlobalFunctionCalls $calls): iterable
     {
         $tokens = $calls->tokens;
+        $comparisonStarts = array_column(StringLengthToEmptyRule::rewritten($calls), 'before');
         $outer = null;
         foreach (self::rewritten($calls) as $call) {
             // A call inside one being rewritten waits, to see what surrounds it then.
@@ -47,7 +48,7 @@ final class IsNullRule extends AbstractFunctionCallRule
 
             $outer = $call;
 
-            yield $call->name => $this->compare($tokens, $call);
+            yield $call->name => $this->compare($tokens, $call, in_array($call->open, $comparisonStarts, true));
         }
     }
 
@@ -65,7 +66,8 @@ final class IsNullRule extends AbstractFunctionCallRule
         ));
     }
 
-    private function compare(Tokens $tokens, FunctionCall $call): Rewrite
+    /** @param bool $startsComparison whether the argument starts a comparison that becomes `===` or `!==` */
+    private function compare(Tokens $tokens, FunctionCall $call, bool $startsComparison): Rewrite
     {
         $rewrite = new Rewrite($tokens);
         $left = $this->before($tokens, $call->name);
@@ -89,7 +91,11 @@ final class IsNullRule extends AbstractFunctionCallRule
         }
 
         [$start, $end] = $call->arguments[0];
-        if (!Precedence::needsParentheses($tokens, $start, $end, Precedence::EQUALITY) && !$this->fixerKeepsParentheses($tokens, $call)) {
+        if (
+            !$startsComparison
+            && !Precedence::needsParentheses($tokens, $start, $end, Precedence::EQUALITY)
+            && !$this->fixerKeepsParentheses($tokens, $call)
+        ) {
             $rewrite->deleteWhitespaceBefore($call->close);
             if (null !== $call->trailingComma) {
                 $rewrite->deleteWhitespaceBefore($call->trailingComma);

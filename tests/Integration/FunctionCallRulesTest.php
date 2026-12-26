@@ -59,6 +59,35 @@ final class FunctionCallRulesTest extends TestCase
         self::assertSame(self::evaluate($source), self::evaluate($fixed), $fixed);
     }
 
+    /** `===` cannot be chained, so PHP parses the result only with the argument kept whole. */
+    public function testAnIsNullArgumentStaysWholeWhenItsStrlenComparisonBecomesAnIdentity(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            $s = 'ab';
+
+            return [
+                is_null(0 < strlen($s)),
+                is_null(0 >= strlen($s)),
+                is_null(1 > \strlen($s)),
+                is_null(1 <= strlen($s)),
+                is_null(strlen($s) > 0),
+                is_null(strlen($s) <= 0),
+                is_null(strlen($s) < 1),
+                !is_null(strlen($s) >= 1,),
+            ];
+
+            PHP;
+        $rules = ['symfony/is_null', 'symfony/string_length_to_empty'];
+
+        $fixed = (new MagoWorkspace())->fix(['Case' => $source], '8.5', $rules, safety: ['--potentially-unsafe'])['Case'];
+
+        self::assertStringNotContainsString('strlen(', $fixed);
+        self::assertStringNotContainsString('is_null(', $fixed);
+        self::assertSame(self::evaluate($source), self::evaluate($fixed), $fixed);
+    }
+
     private static function evaluate(string $source): mixed
     {
         return eval(substr($source, strlen('<?php')));

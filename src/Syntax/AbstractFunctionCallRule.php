@@ -77,7 +77,7 @@ abstract class AbstractFunctionCallRule implements Rule
      * {@see Tokens::previous()} this stops at an open tag; the start of the file
      * is null.
      */
-    final protected function before(Tokens $tokens, int $index): ?int
+    final protected static function before(Tokens $tokens, int $index): ?int
     {
         for ($i = $index - 1; $i >= 0; --$i) {
             if (!$tokens->is($i, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT)) {

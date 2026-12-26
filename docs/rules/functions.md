@@ -19,7 +19,7 @@ does.
 | `get_class_to_class_keyword` |  | needs an extension rule |  | 11 |  |  |
 | `implode_call` |  | needs an extension rule |  | 15 |  |  |
 | `increment_style` |  | done | `prefer-pre-increment` | 18 of 18 |  |  |
-| `is_null` |  | done | this extension, needs `--potentially-unsafe` | 47 of 47 |  | Unlike PHP-CS-Fixer, adds parentheses where another operator would split the comparison, and keeps those of an argument that binds no tighter than `===`. |
+| `is_null` |  | done | this extension, needs `--potentially-unsafe` | 47 of 47 |  | Unlike PHP-CS-Fixer, adds parentheses where another operator would split the comparison, and keeps those of an argument that binds no tighter than `===` or that `string_length_to_empty` turns into such a comparison. |
 | `lambda_not_used_import` |  | needs an extension rule | `no-unused-closure-capture` (no exact fix) | 8 of 9 | 2 |  |
 | `logical_operators` |  | needs an extension rule |  | 8 |  |  |
 | `long_to_shorthand_operator` |  | needs an extension rule |  | 61 |  | Mago's `use-compound-assignment` can cause a fatal error on string offsets, and runs `$a[$i++]` once instead of twice, so it stays off. |

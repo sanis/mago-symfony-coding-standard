@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -37,19 +38,47 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         $comparisons = array_fill_keys(array_column(IsNullRule::rewritten($calls), 'name'), true);
+        foreach (self::rewritten($calls) as ['call' => $call, 'operator' => $operator, 'operand' => $operand, 'replacement' => $replacement]) {
+            $rewrite = new Rewrite($tokens);
+            $rewrite->replace($operator, $replacement);
+            $rewrite->replace($operand, "''");
+            $rewrite->delete($call->name);
+            if (!$this->keepsParentheses($tokens, $call->open, $call->close, $comparisons)) {
+                $rewrite->delete($call->open, $call->close);
+            }
+
+            if (null !== $call->trailingComma) {
+                $rewrite->delete($call->trailingComma);
+            }
+
+            yield $call->name => $rewrite;
+        }
+    }
+
+    /**
+     * The calls this rule rewrites, with the comparison around each and the token
+     * before that. A rule that removes the brackets around one has to know, as
+     * both can happen in one pass.
+     *
+     * @return list<array{call: FunctionCall, before: int|null, operator: int, operand: int, replacement: string}>
+     */
+    public static function rewritten(GlobalFunctionCalls $calls): array
+    {
+        $tokens = $calls->tokens;
+        $rewritten = [];
         foreach ($calls->named('strlen') as $call) {
             if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments()) {
                 continue;
             }
 
-            $left = $this->before($tokens, $call->name);
+            $left = self::before($tokens, $call->name);
             $right = $tokens->next($call->close);
-            if ($this->isComparison($tokens, $left)) {
+            if (self::isComparison($tokens, $left)) {
                 $operator = (int) $left;
-                $operand = $this->before($tokens, $operator);
-                $outer = null === $operand ? [] : [$this->before($tokens, $operand), $right];
+                $operand = self::before($tokens, $operator);
+                $outer = null === $operand ? [] : [self::before($tokens, $operand), $right];
                 $yoda = true;
-            } elseif ($this->isComparison($tokens, $right)) {
+            } elseif (self::isComparison($tokens, $right)) {
                 $operator = (int) $right;
                 $operand = $tokens->next($operator);
                 $outer = null === $operand ? [] : [$left, $tokens->next($operand)];
@@ -68,32 +97,20 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
                 continue;
             }
 
-            $replacement = $this->replacement($tokens->all[$operator]->text, $tokens->all[$operand]->text, $yoda);
-            if (null === $replacement) {
-                continue;
+            $replacement = self::replacement($tokens->all[$operator]->text, $tokens->all[$operand]->text, $yoda);
+            if (null !== $replacement) {
+                $rewritten[] = ['call' => $call, 'before' => $outer[0], 'operator' => $operator, 'operand' => $operand, 'replacement' => $replacement];
             }
-
-            $rewrite = new Rewrite($tokens);
-            $rewrite->replace($operator, $replacement);
-            $rewrite->replace($operand, "''");
-            $rewrite->delete($call->name);
-            if (!$this->keepsParentheses($tokens, $call->open, $call->close, $comparisons)) {
-                $rewrite->delete($call->open, $call->close);
-            }
-
-            if (null !== $call->trailingComma) {
-                $rewrite->delete($call->trailingComma);
-            }
-
-            yield $call->name => $rewrite;
         }
+
+        return $rewritten;
     }
 
     /**
      * The comparison with `''` that means the same, if any. A length can be
      * neither below 0 nor compared with 1 for anything but being empty or not.
      */
-    private function replacement(string $operator, string $operand, bool $yoda): ?string
+    private static function replacement(string $operator, string $operand, bool $yoda): ?string
     {
         // Reads every comparison as `strlen($a) <operator> <operand>`.
         if ($yoda) {
@@ -107,7 +124,7 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
         };
     }
 
-    private function isComparison(Tokens $tokens, ?int $index): bool
+    private static function isComparison(Tokens $tokens, ?int $index): bool
     {
         return (
             null !== $index
