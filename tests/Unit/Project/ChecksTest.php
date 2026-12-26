@@ -73,6 +73,21 @@ final class ChecksTest extends TestCase
             [],
         ];
 
+        foreach (['source directory' => ['./src/', 'src/'], 'namespace directory' => ['src/', './src/']] as $name => [$source, $namespace]) {
+            yield 'a leading ./ on the '.$name => [
+                [
+                    'composer.json' => '{"require": {"symfony/framework-bundle": "^7.0"}, "extra": {"src-dir": "'.$source.'"}, "autoload": {"psr-4": {"Acme\\\\": "'.$namespace.'"}}}',
+                    'config/services.yaml' => "services:\n    Acme\\:\n        resource: '../src/'\n",
+                    'config/routes.yaml' => "blog:\n    path: /blog\n    controller: Acme\\Controller\\BlogController::index\n",
+                ],
+                [
+                    'config/routes.yaml:1 problem route-attribute',
+                    'config/services.yaml:1 problem service-autowiring',
+                    'config/services.yaml:1 problem service-autowiring',
+                ],
+            ];
+        }
+
         yield 'template names' => [
             [
                 'templates/blog/_post.html.twig' => '',

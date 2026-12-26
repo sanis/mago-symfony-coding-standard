@@ -49,7 +49,7 @@ final class Project
     {
         $moved = self::map($this->composer()['extra'] ?? null)[$name.'-dir'] ?? null;
 
-        return is_string($moved) && '' !== $moved ? rtrim($moved, '/') : $name;
+        return is_string($moved) && '' !== $moved ? self::directory($moved) : $name;
     }
 
     public function isFile(string $path): bool
@@ -231,13 +231,23 @@ final class Project
         $namespaces = [];
         foreach (self::map(self::map($this->composer()['autoload'] ?? null)['psr-4'] ?? null) as $namespace => $directories) {
             foreach ((array) $directories as $directory) {
-                if (is_string($directory) && '' !== $namespace && str_starts_with(rtrim($directory, '/').'/', $source)) {
-                    $namespaces[(string) $namespace][] = rtrim($directory, '/').'/';
+                if (!is_string($directory) || '' === $namespace) {
+                    continue;
+                }
+
+                $directory = self::directory($directory).'/';
+                if (str_starts_with($directory, $source)) {
+                    $namespaces[(string) $namespace][] = $directory;
                 }
             }
         }
 
         return [] === $namespaces ? ['App\\' => [$source]] : $namespaces;
+    }
+
+    private static function directory(string $directory): string
+    {
+        return (string) preg_replace('~^(?:\./)+~', '', rtrim($directory, '/'));
     }
 
     /** @return list<string> */
