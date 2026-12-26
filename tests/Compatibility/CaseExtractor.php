@@ -136,7 +136,7 @@ final class CaseExtractor
 
         $minimum = self::LOWEST_PHP;
         foreach ($matches[1] as $constraint) {
-            if (preg_match('/^\s*([<>=]*)\s*([\d.]+)/', $constraint, $parts) !== 1) {
+            if (1 !== preg_match('/^\s*([<>=]*)\s*([\d.]+)/', $constraint, $parts)) {
                 throw new \RuntimeException(sprintf('Unreadable PHP requirement "%s".', $constraint));
             }
 

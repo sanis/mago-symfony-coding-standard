@@ -9,7 +9,7 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `no_break_comment` |  | needs an extension rule |  | 91 |  |  |
+| `no_break_comment` |  | done | this extension | 91 of 91 |  |  |
 | `no_empty_comment` |  | partial | `no-empty-comment` | 19 of 20 | 1 |  |
 | `no_trailing_whitespace_in_comment` |  | done | formatter | 6 of 6 |  |  |
 | `single_line_comment_spacing` |  | done | this extension | 5 of 5 |  |  |

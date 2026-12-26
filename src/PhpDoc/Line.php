@@ -18,7 +18,7 @@ final class Line
 
     public function containsUsefulContent(): bool
     {
-        return Preg::match('/\*\s*\S+/', $this->content) && trim(str_replace(['/', '*'], ' ', $this->content)) !== '';
+        return Preg::match('/\*\s*\S+/', $this->content) && '' !== trim(str_replace(['/', '*'], ' ', $this->content));
     }
 
     /** A line with a tag is the first line of an annotation. */

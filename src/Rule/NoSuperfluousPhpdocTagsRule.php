@@ -142,7 +142,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
 
             if (in_array($text, self::MODIFIERS, true)) {
                 $modifiers[] = $text;
-            } elseif (preg_match('/^(public|protected|private)\(set\)$/', $text) === 1) {
+            } elseif (1 === preg_match('/^(public|protected|private)\(set\)$/', $text)) {
                 $modifiers[] = $text;
             } elseif (
                 $token->is([...self::NAME_TOKENS, T_ARRAY])
@@ -227,7 +227,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
                 if (!$native['allowsNull']) {
                     $equals = $tokens->next($index);
                     $default = null === $equals || '=' !== $tokens->all[$equals]->text ? null : $tokens->next($equals);
-                    if (null !== $default && strtolower($tokens->all[$default]->text) === 'null') {
+                    if (null !== $default && 'null' === strtolower($tokens->all[$default]->text)) {
                         $native['allowsNull'] = true;
                     }
                 }
@@ -281,7 +281,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
             // Unlike PHP-CS-Fixer, the type is read past `final`, and past `readonly` with a set visibility.
             if (
                 in_array($text, ['readonly', 'public', 'protected', 'private', 'final'], true)
-                || preg_match('/^(public|protected|private)\(set\)$/', $text) === 1
+                || 1 === preg_match('/^(public|protected|private)\(set\)$/', $text)
             ) {
                 $index = $tokens->next($index);
 

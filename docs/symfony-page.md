@@ -11,12 +11,12 @@ Written by `composer docs` from `map/symfony-page.php`.
 | A single space around binary operators, except concatenation. | done | `binary_operator_spaces` (done), `concat_space` (done) |  |
 | Unary operators adjacent to their variable. | done | `unary_operator_spaces` (done) |  |
 | Identical comparison, unless type juggling is needed. | reported | `identity-comparison` (no exact fix) | It cannot tell when the juggling is wanted. |
-| Yoda conditions when comparing a variable with an expression. | needs an extension rule | `yoda_style` (needs an extension rule) |  |
+| Yoda conditions when comparing a variable with an expression. | done | `yoda_style` (done) |  |
 | A comma after the last item of a multi-line array. | partial | `trailing_comma_in_multiline` (partial) |  |
 | A blank line before `return`, unless it is alone in its block. | partial | `blank_line_before_statement` (partial) |  |
 | `return null;` for a nullable value, `return;` in a `void` function. | needs an extension rule |  |  |
 | No `void` return type on methods in tests. | needs an extension rule |  |  |
-| Braces around every control structure body. | needs an extension rule | `control_structure_braces` (needs an extension rule) |  |
+| Braces around every control structure body. | done | `control_structure_braces` (done) |  |
 | One class per file, private helper classes aside. | reported | `single-class-per-file` (no exact fix) | Mago reports helper classes too. |
 | Parent class and interfaces on the line of the class name. | partial | `class_definition` (partial) |  |
 | Properties before methods. | needs an extension rule |  | PHP-CS-Fixer's `ordered_class_elements` only orders trait imports in Symfony's set. |
@@ -27,7 +27,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | No backticks in messages; names are quoted with double quotes. | needs an extension rule |  |  |
 | Messages start with a capital letter and end with a dot. | needs an extension rule |  |  |
 | `get_debug_type()`, not `::class`, for class names in messages. | needs an extension rule |  |  |
-| No `else`, `elseif` or `break` after a branch that returns or throws. | needs an extension rule | `no_useless_else` (needs an extension rule) | Disagreement: Symfony's set keeps some of them. |
+| No `else`, `elseif` or `break` after a branch that returns or throws. | done | `no_useless_else` (done) | Disagreement: Symfony's set keeps some of them. |
 | No spaces around the brackets of an offset. | partial | `no_spaces_around_offset` (partial) |  |
 | A `use` statement for every class outside the global namespace. | partial | `fully_qualified_strict_types` (done), `global_namespace_import` (done) | Names are shortened where an import exists; a missing import is not added or reported. |
 | `null` last in a union type, also in PHPDoc. | partial | `ordered_types` (partial), `phpdoc_types_order` (done) |  |

@@ -47,7 +47,7 @@ Symfony wants Yoda conditions. To write `$value === null` instead:
 
 ```toml
 [linter.rules]
-yoda-conditions = { enabled = false }
+"symfony/yoda_style" = { enabled = false }
 ```
 
 `extends` adds to lists and does not replace them, so switch off single rules
@@ -89,7 +89,7 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 4 done, 10 partial, 9 reported without a fix, 18 needing an extension rule (16 with nothing yet, 2 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 6 done, 10 partial, 9 reported without a fix, 16 needing an extension rule (16 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -144,18 +144,7 @@ Elsewhere:
   that a declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they
   write.
-- As PHP-CS-Fixer, `sprintf($a)` becomes `$a`, which differs where `$a` holds a
-  `%`, `sprintf(1)` becomes the number `1`, and a function that takes its
-  argument by reference now gets the variable itself.
-- As PHP-CS-Fixer, `symfony/non_printable_character` removes a zero-width
-  character from a variable name, so the code then uses another variable. This
-  needs `--potentially-unsafe`.
-- As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
-  sorted like any other: `rc` becomes `cr`, which opens the file differently.
-- `yoda-conditions` also swaps comparisons with arrays and function calls that
-  PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
-  changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as
-  `foo() === 1`.
+- `no-redundant-use` removes an import and leaves the blank lines around it.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.

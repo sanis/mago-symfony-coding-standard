@@ -59,7 +59,7 @@ final class PhpdocSeparationRule extends AbstractDocBlockRule
                 break;
             }
 
-            if ($line->containsUsefulContent() && $doc->getLine($position + 1)?->containsATag() === true) {
+            if ($line->containsUsefulContent() && true === $doc->getLine($position + 1)?->containsATag()) {
                 $line->addBlank();
 
                 break;

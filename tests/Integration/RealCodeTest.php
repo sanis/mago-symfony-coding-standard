@@ -46,7 +46,7 @@ final class RealCodeTest extends TestCase
         foreach (self::COMPONENTS as $component) {
             $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($vendor.$component, \FilesystemIterator::SKIP_DOTS));
             foreach ($files as $file) {
-                if ($file->getExtension() === 'php') {
+                if ('php' === $file->getExtension()) {
                     $name = str_replace(['/', '\\', '.'], '-', substr($file->getPathname(), strlen($vendor), -4));
                     $sources[$name] = (string) file_get_contents($file->getPathname());
                 }

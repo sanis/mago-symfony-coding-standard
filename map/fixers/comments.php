@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
-    'no_break_comment' => Entry::planned(),
+    'no_break_comment' => Entry::extension('no_break_comment'),
     'no_empty_comment' => Entry::builtin('no-empty-comment'),
     'no_trailing_whitespace_in_comment' => Entry::formatter(),
     'single_line_comment_spacing' => Entry::extension('single_line_comment_spacing'),
