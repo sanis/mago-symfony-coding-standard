@@ -125,7 +125,7 @@ final class CaseExtractor
     }
 
     /**
-     * Null when the method only applies to PHP versions below the lowest supported one.
+     * Null when the method only applies to PHP versions below `LOWEST_PHP`.
      *
      * @param \ReflectionClass<object> $class
      */
