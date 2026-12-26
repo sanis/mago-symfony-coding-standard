@@ -154,6 +154,24 @@ final class ClassRulesTest extends TestCase
     }
 
     /** @return iterable<string, array{string, string, string}> rule, code and PHP-CS-Fixer's result */
+    public static function commentedCalls(): iterable
+    {
+        yield 'a call of the old constructor of the parent' => [
+            "<?php class A extends B { function f() { \$this // the old constructor\n ->B(1); } }",
+            "<?php class A extends B { function f() { parent // the old constructor\n ::__construct(1); } }",
+        ];
+        yield 'a call in the renamed constructor' => [
+            '<?php class A extends B { function A() { $this /* note */ ->__construct(); } }',
+            '<?php class A extends B { function __construct() { parent /* note */ ::__construct(); } }',
+        ];
+    }
+
+    #[DataProvider('commentedCalls')]
+    public function testKeepsACommentInsideARewrittenCall(string $code, string $expected): void
+    {
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/no_php4_constructor'])['Case']);
+    }
+
     public static function computedNames(): iterable
     {
         yield 'after ::' => ['modifier_keywords', "<?php class C { const X = B::{'x'}; function f() {} }", "<?php class C { public const X = B::{'x'}; public function f() {} }"];

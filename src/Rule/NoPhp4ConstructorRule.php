@@ -90,7 +90,8 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
                     return;
                 }
 
-                $edits[] = [$object, $operator, 'parent::'];
+                $edits[] = [$object, $object, 'parent'];
+                $edits[] = [$operator, $operator, '::'];
             }
 
             yield [$old->nameIndex, $edits];
@@ -132,7 +133,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         }
 
         foreach ($this->calls($tokens, $class->open, $class->close, $nested, '$this', $parent) as [$object, $operator, $method]) {
-            yield [$method, [[$object, $operator, 'parent::'], [$method, $method, '__construct']]];
+            yield [$method, [[$object, $object, 'parent'], [$operator, $operator, '::'], [$method, $method, '__construct']]];
         }
     }
 
