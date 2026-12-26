@@ -1,7 +1,0 @@
-{
-    "missed": {
-        "The formatter keeps extra spaces inside a one-line `@var` docblock.": [
-            "testFix:fa758040b8"
-        ]
-    }
-}

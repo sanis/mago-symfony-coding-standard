@@ -16,8 +16,8 @@ final class Practice
 {
     /**
      * @param list<string>                $checks
-     * @param string                      $needs what a check outside Mago would read to cover the rest
-     * @param list<array{string, string}> $demo  findings in Symfony Demo, as `path code`, and why
+     * @param string                      $needs  what a check outside Mago would read to cover the rest
+     * @param list<array{string, string}> $demo   findings in Symfony Demo, as `path code`, and why
      */
     private function __construct(
         public readonly string $title,

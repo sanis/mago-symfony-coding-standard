@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\PhpDoc;
 
 /**
- * Splits a PHPDoc type into its top-level union or intersection members.
+ * The regular expressions for PHPDoc types, which {@see TypeNode} parses.
  *
- * The expressions and the splitting are ported from PHP-CS-Fixer's
- * `DocBlock\TypeExpression` (MIT, see THIRD_PARTY_NOTICES.md).
+ * Ported from PHP-CS-Fixer's `DocBlock\TypeExpression` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class TypeExpression
 {
@@ -29,11 +28,13 @@ final class TypeExpression
     )';
 
     /**
+     * Regex to match one type of a union or intersection.
+     *
      * Based on:
      * - https://github.com/phpstan/phpdoc-parser/blob/1.26.0/doc/grammars/type.abnf fuzzing grammar
      * - and https://github.com/phpstan/phpdoc-parser/blob/1.26.0/src/Parser/PhpDocParser.php parser impl.
      */
-    private const REGEX_TYPE = '(?<type>(?x) # single type
+    public const REGEX_TYPE = '(?<type>(?x) # single type
             (?:co(ntra)?variant\h+)?
             (?<nullable>\??\h*)
             (?:
@@ -203,50 +204,4 @@ final class TypeExpression
                 ))
             |)
         )';
-
-    /** @return list<string> */
-    public static function split(string $value): array
-    {
-        $types = [];
-        $glues = [];
-        $mainGlue = null;
-        $index = 0;
-        $length = strlen($value);
-
-        while ($index < $length) {
-            $pattern = '{\G'.self::REGEX_TYPE.'(?<glue_raw>\h*(?<glue>[|&])\h*(?!$)|$)}';
-            if (!Preg::match($pattern, $value, $matches, $index)) {
-                return [$value];
-            }
-
-            $glue = $matches['glue'] ?? '';
-            if ('' === $glue && [] === $types) {
-                return [$value];
-            }
-
-            $types[] = $matches['type'];
-            $glues[] = [$glue, $matches['glue_raw'] ?? ''];
-            // With mixed glues, `|` wins over `&`, as in PHP-CS-Fixer.
-            if ('|' === $glue || ('&' === $glue && null === $mainGlue)) {
-                $mainGlue = $glue;
-            }
-
-            $index += strlen($matches[0]);
-        }
-
-        $members = [];
-        $member = '';
-        foreach ($types as $position => $type) {
-            $member .= $type;
-            [$glue, $raw] = $glues[$position];
-            if ('' === $glue || $glue === $mainGlue) {
-                $members[] = $member;
-                $member = '';
-            } else {
-                $member .= $raw;
-            }
-        }
-
-        return $members;
-    }
 }

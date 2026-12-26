@@ -17,11 +17,11 @@ final class Preg
      *
      * @param-out array<array-key, string> $matches
      */
-    public static function match(string $pattern, string $subject, ?array &$matches = null, int $offset = 0): bool
+    public static function match(string $pattern, string $subject, ?array &$matches = null): bool
     {
-        $result = preg_match($pattern.'u', $subject, $matches, 0, $offset);
+        $result = preg_match($pattern.'u', $subject, $matches);
         if (false === $result) {
-            $result = preg_match($pattern, $subject, $matches, 0, $offset);
+            $result = preg_match($pattern, $subject, $matches);
         }
 
         return 1 === $result;

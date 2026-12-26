@@ -112,7 +112,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
      * What the docblock is attached to.
      *
      * @return array{'classy'|'function'|'property', int, list<string>, int|null}|null
-     *         the kind, its keyword or variable, its modifiers and the start of its type
+     *                                                                                 the kind, its keyword or variable, its modifiers and the start of its type
      */
     private function documentedElement(Tokens $tokens, int $docBlock): ?array
     {
@@ -327,7 +327,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         $types = '(?:\h+'.TypeExpression::REGEX_TYPES.')?(?!\S)';
         $pattern = match ($annotation->getTagName()) {
             'param' => '{\*\h*@param'.$types.'(?:\h+(?:\&\h*)?(?:\.{3}\h*)?\$\S+)?(?:\s+(?<description>(?!\*+\/)\S+))?}s',
-            'var' => '{\*\h*@var'.$types.'(?:\h+\$\S+)?(?:\s+(?<description>(?!\*\/)\S+))?}s',
+            'var' => '{\*\h*@var'.$types.'(?:\h+\$(?!this\b\S*\*\/)\S+)?(?:\s+(?<description>(?!\*\/)\S+))?}s',
             default => '{\*\h*@return'.$types.'(?:\s+(?<description>(?!\*\/)\S+))?}s',
         };
 

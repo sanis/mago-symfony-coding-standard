@@ -8,7 +8,7 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 final class UpstreamCase
 {
     /**
-     * @param array<array-key, mixed>|null                  $configuration
+     * @param array<array-key, mixed>|null                   $configuration
      * @param array{indent: string, lineEnding: string}|null $whitespaces
      */
     public function __construct(

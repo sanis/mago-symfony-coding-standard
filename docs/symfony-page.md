@@ -30,7 +30,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | No `else`, `elseif` or `break` after a branch that returns or throws. | needs an extension rule | `no_useless_else` (needs an extension rule) | Disagreement: Symfony's set keeps some of them. |
 | No spaces around the brackets of an offset. | partial | `no_spaces_around_offset` (partial) |  |
 | A `use` statement for every class outside the global namespace. | needs an extension rule | `fully_qualified_strict_types` (needs an extension rule), `global_namespace_import` (needs an extension rule) |  |
-| `null` last in a union type, also in PHPDoc. | partial | `ordered_types` (partial), `phpdoc_types_order` (needs an extension rule) |  |
+| `null` last in a union type, also in PHPDoc. | partial | `ordered_types` (partial), `phpdoc_types_order` (done) |  |
 
 ## Naming
 
@@ -50,7 +50,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Attributes about controller arguments prefixed `Map`. | not possible |  | What an attribute is for cannot be read from its code. |
 | UpperCamelCase PHP file names. | reported | `file-name` (no exact fix) | A file named after its class, whose name is checked above. |
 | snake_case names for Twig templates and web assets. | not possible |  | They are not PHP files. |
-| `bool`, `int` and `float` in PHPDoc and casts. | needs an extension rule | `phpdoc_scalar` (needs an extension rule), `short_scalar_cast` (needs an extension rule) |  |
+| `bool`, `int` and `float` in PHPDoc and casts. | partial | `phpdoc_scalar` (done), `short_scalar_cast` (needs an extension rule) |  |
 
 ## Service naming
 

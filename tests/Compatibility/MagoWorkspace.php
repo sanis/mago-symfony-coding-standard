@@ -44,7 +44,7 @@ final class MagoWorkspace
      *
      * @param array<array-key, string> $sources
      * @param list<string>             $rules
-     * @param list<string>             $safety extra `mago lint` flags, empty for safe fixes only
+     * @param list<string>             $safety  extra `mago lint` flags, empty for safe fixes only
      *
      * @return array<array-key, string>
      */
