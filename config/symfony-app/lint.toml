@@ -1,0 +1,10 @@
+# Symfony's best practices and what the classes of a directory are, as lint
+# rules, and the snake_case variables of templates for `mago twig:lint`.
+
+[extension-hosts.symfony-app]
+# Resolved against the directory of your own `mago.toml`.
+command = ["php", "vendor/sanis/mago-symfony-coding-standard/bin/application-worker.php"]
+
+[twig.linter.rules]
+variable-name = { enabled = true }
+macro-argument-name = { enabled = true }

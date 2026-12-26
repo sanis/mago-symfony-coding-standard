@@ -1,0 +1,314 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Unit\Application;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Sanis\MagoSymfony\Application\ApplicationExtension;
+use Sanis\MagoSymfony\Tests\Application\Project;
+
+/** Every rule of the application extension, run through Mago itself. */
+final class RulesTest extends TestCase
+{
+    /**
+     * @param list<string> $good code the rule accepts
+     * @param list<string> $bad  code it reports once each
+     */
+    #[DataProvider('rules')]
+    public function testRule(string $rule, array $good, array $bad): void
+    {
+        $files = [];
+        $expected = [];
+        foreach ($good as $i => $code) {
+            $files['src/Good'.$i.'.php'] = "<?php\n\n".$code;
+        }
+
+        foreach ($bad as $i => $code) {
+            $files['src/Bad'.$i.'.php'] = "<?php\n\n".$code;
+            $expected[] = 'src/Bad'.$i.'.php symfony-app/'.$rule;
+        }
+
+        $project = new Project($files, ['symfony-app/lint.toml']);
+
+        self::assertSame($expected, $project->issues('lint', '--only', 'symfony-app/'.$rule));
+    }
+
+    public function testEveryRuleHasACase(): void
+    {
+        $registered = array_map(
+            static fn (object $rule): string => $rule->getDefinition()->code,
+            ApplicationExtension::rules(),
+        );
+        $tested = [];
+        foreach (self::rules() as [$rule]) {
+            $tested[] = 'symfony-app/'.$rule;
+        }
+
+        sort($registered);
+        sort($tested);
+
+        self::assertSame($registered, $tested);
+    }
+
+    /** @return iterable<string, array{string, list<string>, list<string>}> */
+    public static function rules(): iterable
+    {
+        $controller = 'namespace App\Controller; use Symfony\Bundle\FrameworkBundle\Controller\AbstractController; use Symfony\Component\Routing\Attribute\Route; ';
+
+        yield 'controller-base-class' => [
+            'controller-base-class',
+            [
+                $controller.'final class PostController extends AbstractController {}',
+                'namespace App\Controller; final class PostController extends BaseController {}',
+                'namespace App\Controller; use Symfony\Component\HttpKernel\Attribute\AsController; #[AsController] final class PostController {}',
+                'namespace App\Controller; final class PaginationHelper {}',
+                'namespace App\Controller; abstract class ApiController {}',
+                'namespace App\Tests\Controller; final class FakeController {}',
+                'namespace App\Service; final class GamepadController {}',
+            ],
+            [
+                'namespace App\Controller; final class PostController {}',
+                'namespace Acme\Blog\Controller\Admin; final class PostController {}',
+                'namespace App\Action; use Symfony\Component\Routing\Attribute\Route; final class Homepage { #[Route("/")] public function __invoke() {} }',
+            ],
+        ];
+
+        yield 'controller-container-get' => [
+            'controller-container-get',
+            [
+                $controller.'final class A extends AbstractController { public function a(Mailer $mailer) { $mailer->get("x"); $this->container->has("twig"); } }',
+                $controller.'final class A extends AbstractController { public static function getSubscribedServices(): array { return []; } public function a() { $this->container->get("x"); } }',
+                'namespace App\Service; final class Locator { public function a() { $this->container->get("x"); } }',
+            ],
+            [
+                $controller.'final class A extends AbstractController { public function a() { $this->container->get("twig"); } }',
+                'namespace App\Controller; final class PostController extends BaseController { public function a() { $this->container->get("x"); } }',
+            ],
+        ];
+
+        yield 'form-in-controller' => [
+            'form-in-controller',
+            [
+                $controller.'final class A extends AbstractController { public function a() { $this->createForm(PostType::class); } }',
+                'namespace App\Form; final class Factory { public function a() { $this->createFormBuilder(); } }',
+            ],
+            [
+                $controller.'final class A extends AbstractController { public function a() { $this->createFormBuilder()->add("title")->getForm(); } }',
+            ],
+        ];
+
+        $type = 'namespace App\Form; use Symfony\Component\Form\AbstractType; use Symfony\Component\Form\Extension\Core\Type\SubmitType; use Symfony\Component\Form\Extension\Core\Type\TextType; use Symfony\Component\Validator\Constraints\NotBlank; ';
+
+        yield 'form-type-button' => [
+            'form-type-button',
+            [
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", TextType::class); } }',
+                $type.'final class SaveType extends AbstractType { public function getParent(): string { return SubmitType::class; } }',
+                $controller.'final class A extends AbstractController { public function a() { $this->createForm(PostType::class)->add("publish", SubmitType::class); } }',
+            ],
+            [
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("save", SubmitType::class); } }',
+                'namespace App\Form; use Symfony\Component\Form\Extension\Core\Type as Core; final class PostType extends BaseType { public function buildForm($builder, $options) { $builder->add("reset", type: Core\ResetType::class); } }',
+            ],
+        ];
+
+        $data = 'public function configureOptions($resolver) { $resolver->setDefaults(["data_class" => Post::class]); } ';
+
+        yield 'form-field-constraint' => [
+            'form-field-constraint',
+            [
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("password", null, ["mapped" => false, "constraints" => [new NotBlank()]]); } '.$data.'}',
+                $type.'final class SearchType extends AbstractType { public function buildForm($builder, $options) { $builder->add("query", null, ["constraints" => [new NotBlank()]]); } }',
+                $type.'final class SearchType extends AbstractType { public function buildForm($builder, $options) { $builder->add("query", null, ["constraints" => [new NotBlank()]]); } public function configureOptions($resolver) { $resolver->setDefaults(["data_class" => null]); } }',
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, [...$options["title"], "constraints" => []]); } '.$data.'}',
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["label" => "label.title"]); } '.$data.'}',
+            ],
+            [
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
+                $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", options: ["mapped" => true, "constraints" => new NotBlank()]); } public function configureOptions($resolver) { $resolver->setDefault("data_class", Post::class); } }',
+            ],
+        ];
+
+        yield 'application-bundle' => [
+            'application-bundle',
+            [
+                'namespace App; use Symfony\Component\HttpKernel\Kernel as BaseKernel; class Kernel extends BaseKernel {}',
+                'namespace App\Tests; use Symfony\Component\HttpKernel\Bundle\Bundle; class FixtureBundle extends Bundle {}',
+            ],
+            [
+                'namespace App; use Symfony\Component\HttpKernel\Bundle\Bundle; class BlogBundle extends Bundle {}',
+                'namespace App; use Symfony\Component\HttpKernel\Bundle\AbstractBundle; class BlogBundle extends AbstractBundle {}',
+            ],
+        ];
+
+        yield 'controller-annotation' => [
+            'controller-annotation',
+            [
+                $controller.'final class A { /** @return Route the @Route of it */ #[Route("/")] public function a() {} }',
+                'namespace App\Controller; use OpenApi\Annotations as OA; final class A { /** @OA\Response(response=200) @param int $a */ public function a($a) {} }',
+                'namespace App\Controller; use App\Map\Route; final class A { /** @Route("/") */ public function a() {} }',
+            ],
+            [
+                'namespace App\Controller; use Symfony\Component\Routing\Annotation\Route; final class A { /** @Route("/") */ public function a() {} }',
+                'namespace App\Controller; use Sensio\Bundle\FrameworkExtraBundle\Configuration as Extra; final class A { /**'."\n".'     * Lists.'."\n".'     * @Extra\Cache(smaxage=10)'."\n".'     */ public function a() {} }',
+                'namespace App\Controller; /** @\Sensio\Bundle\FrameworkExtraBundle\Configuration\Security("is_granted(1)") */ final class A {}',
+            ],
+        ];
+
+        yield 'doctrine-annotation' => [
+            'doctrine-annotation',
+            [
+                'namespace App\Entity; use Doctrine\ORM\Mapping as ORM; /** @author A */ #[ORM\Entity] class Post {}',
+                'namespace App\Entity; /** @ORM\Entity */ class Post {}',
+            ],
+            [
+                'namespace App\Entity; use Doctrine\ORM\Mapping as ORM; /** @ORM\Entity */ class Post {}',
+                'namespace App\Entity; use Doctrine\ORM\Mapping\Column; class Post { /** @Column(type="string") */ private $title; }',
+            ],
+        ];
+
+        $render = $controller.'final class A extends AbstractController { public function a() { ';
+
+        yield 'template-name' => [
+            'template-name',
+            [
+                $render.'$this->render("admin/blog/_delete_form.html.twig"); } }',
+                $render.'$this->render("@Twig/Exception/errorPage.html.twig"); $this->render("components/BlogSearch.html.twig"); $this->render("bundles/TwigBundle/error.html.twig"); } }',
+                $render.'$this->pdf->render("Reports/Monthly"); } }',
+            ],
+            [
+                $render.'$this->render("Product/edit_form.html.twig"); } }',
+                $render.'$this->renderView("product/editForm.html.twig"); } }',
+                'namespace App\Mail; final class A { public function a() { $email->htmlTemplate("emails/sign-up.html.twig"); } }',
+            ],
+        ];
+
+        yield 'template-variable-name' => [
+            'template-variable-name',
+            [
+                $render.'$this->render("a.html.twig", ["user_name" => $name, "page2" => 2]); $this->pdf->render("monthly", ["userName" => 1]); } }',
+            ],
+            [
+                $render.'$this->render("a.html.twig", ["userName" => $name]); } }',
+                $render.'$this->render("blog/index.".$_format.".twig", ["tagName" => $tag]); } }',
+                $render.'$this->renderBlock("a.html.twig", "body", ["userName" => $name]); } }',
+            ],
+        ];
+
+        yield 'translation-key' => [
+            'translation-key',
+            [
+                'namespace App; final class A { public function a() { $t->trans("label.username"); $t->trans($text); $log->info("Not translated here"); $t->trans("Hello $name ok"); } }',
+            ],
+            [
+                'namespace App; final class A { public function a() { $t->trans("Your user name"); } }',
+                'namespace App; use Symfony\Component\Translation\TranslatableMessage; final class A { public function a() { return new TranslatableMessage("Post was saved"); } }',
+                'namespace App; use function Symfony\Component\Translation\t; final class A { public function a() { return t("Post was saved"); } }',
+            ],
+        ];
+
+        $test = 'namespace App\Tests\Controller; use Symfony\Bundle\FrameworkBundle\Test\WebTestCase; final class ATest extends WebTestCase { public function testA() { ';
+
+        yield 'test-generated-url' => [
+            'test-generated-url',
+            [
+                $test.'$client->request("GET", "/en/blog/"); $client->request("GET", sprintf("/posts/%s", $slug)); $this->generateUrl("x"); } }',
+                'namespace App\Service; final class A { public function a() { $http->request("GET", $router->generate("x")); } }',
+            ],
+            [
+                $test.'$client->request("GET", $router->generate("blog_index")); } }',
+                $test.'$client->request("POST", $this->generateUrl("blog_index")); } }',
+            ],
+        ];
+
+        yield 'form-type-class' => [
+            'form-type-class',
+            [
+                $type.'final class PostType extends AbstractType {}',
+                'namespace App\Form; final class PostType extends BaseType {}',
+                'namespace App\Form\DataTransformer; final class TagsTransformer {}',
+                'namespace App\Enum; final class ContentType {}',
+                'namespace App\Form; enum PostType {}',
+            ],
+            [
+                'namespace App\Form; final class PostType {}',
+            ],
+        ];
+
+        yield 'repository-class' => [
+            'repository-class',
+            [
+                'namespace App\Repository; final class PostRepository extends BaseRepository {}',
+                'namespace App\Repository; final class PostRepository implements PostRepositoryInterface {}',
+                'namespace App\Repository; interface PostRepository {}',
+                'namespace App\Repository; final class Paginator {}',
+            ],
+            [
+                'namespace App\Repository; final class PostRepository {}',
+            ],
+        ];
+
+        yield 'command-class' => [
+            'command-class',
+            [
+                'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; #[AsCommand("app:a")] final class ACommand {}',
+                'namespace App\Command; use Symfony\Component\Console\Command\Command; final class ACommand extends Command {}',
+                'namespace App\Command; final class Input {}',
+                'namespace App\Message; final class SendCommand {}',
+            ],
+            [
+                'namespace App\Command; final class ACommand { public function __invoke(): int { return 0; } }',
+            ],
+        ];
+
+        yield 'event-subscriber-class' => [
+            'event-subscriber-class',
+            [
+                'namespace App\EventSubscriber; use Symfony\Component\EventDispatcher\EventSubscriberInterface; final class ASubscriber implements EventSubscriberInterface {}',
+                'namespace App\EventSubscriber; use Symfony\Component\EventDispatcher\Attribute\AsEventListener; final class ASubscriber { #[AsEventListener] public function on() {} }',
+                'namespace App\Entity; final class Subscriber {}',
+            ],
+            [
+                'namespace App\EventSubscriber; final class ASubscriber {}',
+            ],
+        ];
+
+        yield 'voter-class' => [
+            'voter-class',
+            [
+                'namespace App\Security; use Symfony\Component\Security\Core\Authorization\Voter\Voter; final class PostVoter extends Voter {}',
+                'namespace App\Security; final class LoginSuccessHandler {}',
+            ],
+            [
+                'namespace App\Security; final class PostVoter {}',
+            ],
+        ];
+
+        yield 'fixtures-class' => [
+            'fixtures-class',
+            [
+                'namespace App\DataFixtures; use Doctrine\Bundle\FixturesBundle\Fixture; final class AppFixtures extends Fixture {}',
+                'namespace App\DataFixtures; final class Slugs {}',
+            ],
+            [
+                'namespace App\DataFixtures; final class AppFixtures {}',
+                'namespace App\DataFixtures; final class UserFixture {}',
+            ],
+        ];
+
+        yield 'twig-extension-class' => [
+            'twig-extension-class',
+            [
+                'namespace App\Twig; use Twig\Extension\AbstractExtension; final class AppExtension extends AbstractExtension {}',
+                'namespace App\Twig; use Twig\Attribute\AsTwigFunction; final class AppExtension { #[AsTwigFunction("a")] public function a() {} }',
+                'namespace App\Twig; final class AppRuntime {}',
+                'namespace App\DependencyInjection; final class AppExtension {}',
+            ],
+            [
+                'namespace App\Twig; final class AppExtension {}',
+            ],
+        ];
+    }
+}

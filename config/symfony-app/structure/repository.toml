@@ -1,0 +1,6 @@
+# Doctrine repositories live in `Repository`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository"
+allow-from = ["**\\Repository\\**", "**\\Tests\\**"]
+reason = "Repositories live in the Repository directory."

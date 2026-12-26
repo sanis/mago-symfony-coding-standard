@@ -1,0 +1,6 @@
+# Form types and form type extensions live in `Form`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Symfony\\Component\\Form\\{AbstractType,AbstractTypeExtension}"
+allow-from = ["**\\Form\\**", "**\\Tests\\**"]
+reason = "Form types live in the Form directory."

@@ -145,6 +145,98 @@ Nine built-in rules stay off because their fixes damage code:
   assertion messages.
 - `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run.
 
+## Symfony applications
+
+A second preset checks an application against
+[Symfony's best practices](https://symfony.com/doc/current/best_practices.html)
+and its directory structure. It is off unless you extend it, and it is not for
+libraries or bundles.
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/symfony-app.toml",
+]
+
+php-version = "8.2"
+
+[source]
+paths = ["src", "tests"]
+includes = ["vendor"]
+```
+
+It does not need the first line. Without it, Mago's own default lint rules run
+alongside this preset's.
+
+The checks are split over three commands:
+
+```sh
+vendor/bin/mago lint --minimum-fail-level note
+vendor/bin/mago guard
+vendor/bin/mago twig:lint templates --minimum-fail-level note
+```
+
+`mago guard` warns that structural checks were skipped. That is expected: the
+preset holds only dependency restrictions.
+
+**Checked**, in part for most of them:
+
+- `mago lint`: controllers extend `AbstractController`, take no services from
+  `$this->container` and build no forms; routing, security, caching and Doctrine
+  mapping are attributes; form types add no buttons and put no constraints on
+  mapped fields; the application has no bundle; template names and variables are
+  snake_case; translations use keys; functional tests write their URLs out. In
+  `Command`, `DataFixtures`, `EventSubscriber`, `Form`, `Repository`, `Security`
+  and `Twig`, a class named like the directory's kind is one.
+- `mago guard`: controllers, commands, entities, repositories, form types,
+  event subscribers, voters, fixtures, migrations and Twig extensions live in
+  their own directory.
+- `mago twig:lint`: the variables templates set are snake_case.
+
+**Not checked:** anything in YAML or translation files, template file names, and
+whether a file or directory exists.
+[docs/symfony-best-practices.md](docs/symfony-best-practices.md) has every
+section of the page and every directory, with what is checked and why not.
+
+The lint checks of a directory only report a class that has no parent, and
+where an interface or attribute would do, none of those either. A project's own
+base classes therefore never set them off.
+
+### Change or drop a rule
+
+Switch off a lint rule, or leave paths out of it, in your `mago.toml`:
+
+```toml
+[linter.rules]
+"symfony-app/translation-key" = { enabled = false }
+"symfony-app/repository-class" = { exclude = ["src/GitHub/"] }
+```
+
+A `mago guard` rule cannot be changed or removed once it is inherited, because
+`extends` adds to lists. Instead of `config/symfony-app.toml`, extend
+`config/symfony-app/lint.toml` and the files of
+`config/symfony-app/structure/` you want, and write your own rule for the one
+you leave out. With controllers in `Http` instead of `Controller`, leave out
+`structure/controller.toml` and add:
+
+```toml
+[[guard.perimeter.restrictions]]
+dependency = "Symfony\\Bundle\\FrameworkBundle\\Controller\\AbstractController"
+allow-from = ["**\\Http\\**", "**\\Tests\\**"]
+```
+
+A restriction reports every use of the class from elsewhere, its `use` line and
+type hints included, not only `extends`.
+
+The preset works with any root namespace, `App` or `Acme\Blog`: a pattern such as
+`**\Controller\**` matches the directory under all of them, and the lint rules
+look for the directory's name in the namespace. To hold controllers to one root,
+write `allow-from = ["Acme\\Controller\\**"]` in a rule of your own.
+
+For analysis of the container, the console and configuration, use
+[FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony);
+this preset does not do that.
+
 ## Companion extensions
 
 - [FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony)

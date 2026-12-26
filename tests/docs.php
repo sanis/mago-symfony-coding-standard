@@ -8,6 +8,7 @@
 
 declare(strict_types=1);
 
+use Sanis\MagoSymfony\Tests\Application\PracticeDocumentation;
 use Sanis\MagoSymfony\Tests\Compatibility\Documentation;
 
 require dirname(__DIR__).'/vendor/autoload.php';
@@ -15,7 +16,7 @@ require dirname(__DIR__).'/vendor/autoload.php';
 error_reporting(E_ALL & ~E_DEPRECATED);
 
 $root = dirname(__DIR__);
-foreach ((new Documentation())->files() as $path => $content) {
+foreach ([...(new Documentation())->files(), ...(new PracticeDocumentation())->files()] as $path => $content) {
     if (!is_dir(dirname($root.'/'.$path))) {
         mkdir(dirname($root.'/'.$path), 0o777, true);
     }

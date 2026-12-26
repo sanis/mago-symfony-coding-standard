@@ -1,0 +1,6 @@
+# Mapped Doctrine classes live in `Entity`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Doctrine\\ORM\\Mapping\\{Entity,MappedSuperclass,Embeddable}"
+allow-from = ["**\\Entity\\**", "**\\Tests\\**"]
+reason = "Entities live in the Entity directory."

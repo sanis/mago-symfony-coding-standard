@@ -1,0 +1,6 @@
+# Doctrine migrations live in `Migrations`, or in the `DoctrineMigrations` namespace of older projects.
+
+[[guard.perimeter.restrictions]]
+dependency = "Doctrine\\Migrations\\AbstractMigration"
+allow-from = ["**\\Migrations\\**", "DoctrineMigrations", "**\\Tests\\**"]
+reason = "Migrations live in the Migrations directory."
