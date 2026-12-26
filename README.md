@@ -114,7 +114,8 @@ Seen when the preset runs over Symfony's own components:
 Elsewhere:
 
 - `mago format` drops a final `?>` that ends a `use`, `namespace` or `const`
-  declaration without `;`, and adds no `;`, which leaves invalid code.
+  declaration without `;`, and adds no `;`, which leaves invalid code. Running
+  `mago lint --fix` first adds it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions a namespace declares in other
   files, and `prefer-self` replaces the class name inside closures (`A::class`,
