@@ -11,7 +11,7 @@ permissions:
 jobs:
   unit:
     name: Unit tests, PHP ${{ matrix.php }}
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +28,7 @@ jobs:
 
   compatibility:
     name: Compatibility harness
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     steps:
       - uses: actions/checkout@v7
       # One version, because the cases taken from PHP-CS-Fixer depend on it.
@@ -42,7 +42,7 @@ jobs:
 
   code:
     name: Mago and PHPStan
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest-2-vcpu
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
