@@ -11,7 +11,8 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
 /**
  * "Use dependency injection to get services".
  *
- * A controller that declares `getSubscribedServices()` is a service subscriber,
+ * A controller that declares `getSubscribedServices()`, or takes it from
+ * `ServiceMethodsSubscriberTrait` or its older name, is a service subscriber,
  * which Symfony documents, and is left alone.
  */
 final class ControllerContainerGetRule extends AbstractClassRule
@@ -33,7 +34,14 @@ final class ControllerContainerGetRule extends AbstractClassRule
 
     protected function check(LintContext $context, ClassDeclaration $class): void
     {
-        if (!$class->isController() || $class->hasMethod('getSubscribedServices')) {
+        if (
+            !$class->isController()
+            || $class->hasMethod('getSubscribedServices')
+            || $class->usesTrait(
+                'Symfony\Contracts\Service\ServiceMethodsSubscriberTrait',
+                'Symfony\Contracts\Service\ServiceSubscriberTrait',
+            )
+        ) {
             return;
         }
 

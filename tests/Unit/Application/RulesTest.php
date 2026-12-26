@@ -81,11 +81,15 @@ final class RulesTest extends TestCase
                 $controller.'final class A extends AbstractController { public function a(Mailer $mailer) { $mailer->get("x"); $this->container->has("twig"); } }',
                 $controller.'final class A extends AbstractController { public static function getSubscribedServices(): array { return []; } public function a() { $this->container->get("x"); } }',
                 'namespace App\Service; final class Locator { public function a() { $this->container->get("x"); } }',
+                $controller.'use Symfony\Contracts\Service\Attribute\SubscribedService; use Symfony\Contracts\Service\ServiceMethodsSubscriberTrait; final class A extends AbstractController { use LoggerAwareTrait, ServiceMethodsSubscriberTrait; #[SubscribedService] private function mailer(): Mailer { return $this->container->get(__METHOD__); } }',
+                $controller.'use Symfony\Contracts\Service\Attribute\SubscribedService; use Symfony\Contracts\Service\ServiceMethodsSubscriberTrait; final class A extends AbstractController { use ServiceMethodsSubscriberTrait; #[SubscribedService] private Mailer $mailer { get => $this->container->get(__METHOD__); } }',
+                $controller.'use Symfony\Contracts\Service\ServiceSubscriberTrait; final class A extends AbstractController { use ServiceSubscriberTrait; public function a() { return $this->container->get(__METHOD__); } }',
             ],
             [
                 $controller.'final class A extends AbstractController { public function a() { $this->container->get("twig"); } }',
                 $controller.'final class A extends AbstractController { public function a() { $this'."\n".'    ->container'."\n".'    ->get("twig"); } }',
                 'namespace App\Controller; final class PostController extends BaseController { public function a() { $this->container->get("x"); } }',
+                $controller.'final class A extends AbstractController { use LoggerAwareTrait; public function a() { $this->container->get("x"); } }',
             ],
         ];
 
@@ -371,6 +375,8 @@ final class RulesTest extends TestCase
                 'namespace App\Twig; use Twig\Attribute\AsTwigFunction; final class AppExtension { #[AsTwigFunction("a")] public function a() {} }',
                 'namespace App\Twig; final class AppRuntime {}',
                 'namespace App\DependencyInjection; final class AppExtension {}',
+                'namespace App\Twig\Components; use Symfony\UX\TwigComponent\Attribute\AsTwigComponent; #[AsTwigComponent] final class FileExtension {}',
+                'namespace App\Twig\Components; use Symfony\UX\LiveComponent\Attribute\AsLiveComponent; #[AsLiveComponent] final class LiveExtension {}',
             ],
             [
                 'namespace App\Twig; final class AppExtension {}',

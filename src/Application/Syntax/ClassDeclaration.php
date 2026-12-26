@@ -23,6 +23,7 @@ final class ClassDeclaration
     /**
      * @param list<string>          $parents          at most one
      * @param list<string>          $interfaces
+     * @param list<string>          $traits
      * @param list<string>          $attributes       of the class itself
      * @param list<string>          $methods          names
      * @param list<string>          $methodAttributes of all methods together
@@ -35,6 +36,7 @@ final class ClassDeclaration
         public readonly bool $abstract,
         public readonly array $parents,
         public readonly array $interfaces,
+        public readonly array $traits,
         public readonly array $attributes,
         public readonly array $methods,
         public readonly array $methodAttributes,
@@ -64,6 +66,11 @@ final class ClassDeclaration
     public function implements(string ...$interfaces): bool
     {
         return [] !== array_intersect($this->interfaces, $interfaces);
+    }
+
+    public function usesTrait(string ...$traits): bool
+    {
+        return [] !== array_intersect($this->traits, $traits);
     }
 
     /** Whether it names no parent and no interface, so it cannot inherit anything. */
@@ -104,6 +111,7 @@ final class ClassDeclaration
         $abstract = false;
         $parents = [];
         $interfaces = [];
+        $traits = [];
         $attributes = [];
         $methods = [];
         $methodAttributes = [];
@@ -128,6 +136,10 @@ final class ClassDeclaration
                     break;
                 case NodeKind::ClassLikeMember:
                     $member = $file->getChildren($child)[0] ?? null;
+                    if (NodeKind::TraitUse === $member?->kind) {
+                        $traits = [...$traits, ...self::names($file, $member)];
+                    }
+
                     if (NodeKind::Method !== $member?->kind) {
                         break;
                     }
@@ -148,7 +160,7 @@ final class ClassDeclaration
 
         $namespace = substr($fqn, 0, (int) strrpos($fqn, '\\'));
 
-        return new self($node, $name, $namespace, $nameSpan, $abstract, $parents, $interfaces, $attributes, $methods, $methodAttributes);
+        return new self($node, $name, $namespace, $nameSpan, $abstract, $parents, $interfaces, $traits, $attributes, $methods, $methodAttributes);
     }
 
     /** @return list<string> */

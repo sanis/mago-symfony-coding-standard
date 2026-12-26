@@ -43,6 +43,8 @@ final class TwigExtensionClassRule extends AbstractDirectoryRule
                 'Twig\Attribute\AsTwigFilter',
                 'Twig\Attribute\AsTwigFunction',
                 'Twig\Attribute\AsTwigTest',
+                'Symfony\UX\TwigComponent\Attribute\AsTwigComponent',
+                'Symfony\UX\LiveComponent\Attribute\AsLiveComponent',
             );
     }
 }
