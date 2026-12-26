@@ -12,7 +12,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * PHP-CS-Fixer `no_unneeded_final_method`: removes `final` from methods of
- * `final` classes and enums, and from private methods.
+ * `final` classes and enums, and from private methods other than the constructor.
  *
  * Ported from `NoUnneededFinalMethodFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */

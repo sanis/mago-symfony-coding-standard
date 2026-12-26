@@ -29,7 +29,7 @@ final class ClassLike
         return in_array('final', $this->modifiers, true);
     }
 
-    /** Whether the body declares a method of this name, in any case. */
+    /** The method of this name, in any case, if the body declares one. */
     public function method(string $name): ?ClassMember
     {
         foreach ($this->members as $member) {
