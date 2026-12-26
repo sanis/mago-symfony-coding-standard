@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
  * The cases that do not pass must be exactly the listed ones, so a case that
  * starts to pass fails the test until it is taken off its list.
  */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class CompatibilityTest extends TestCase
 {
     private static ?CaseSet $cases = null;

@@ -16,7 +16,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * Symfony components, which already follow the standard: what PHP-CS-Fixer finds
  * wrong afterwards and did not before is damage done by this package.
  */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class RealCodeTest extends TestCase
 {
     private const COMPONENTS = ['console', 'event-dispatcher', 'filesystem', 'finder', 'options-resolver', 'process', 'stopwatch', 'string'];

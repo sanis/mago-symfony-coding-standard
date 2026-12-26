@@ -15,7 +15,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\Status;
  * The harness picks rules with `--only`, which runs them whether or not
  * `config/mago.toml` switches them on. These tests check the file itself.
  */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class ConfigurationTest extends TestCase
 {
     /** Rules about Mago itself, which say nothing about the code's style. */
