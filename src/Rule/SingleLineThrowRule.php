@@ -59,7 +59,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
             }
 
             $last = (int) $code->previous($end);
-            if ($this->canJoin($code, $index, $last)) {
+            if ($this->canJoin($code, $index, $last) && !$this->formatterSplits($code, $index, $last)) {
                 $code->change($index);
                 $this->join($code, $index, $last);
             }
@@ -77,6 +77,32 @@ final class SingleLineThrowRule extends AbstractCodeRule
         }
 
         return true;
+    }
+
+    /** Whether `mago format` would break the joined lines again. */
+    private function formatterSplits(Code $code, int $start, int $end): bool
+    {
+        for ($i = $start; $i < $end; ++$i) {
+            $token = $code->token($i);
+            if (
+                '{' === $token->text
+                && $code->isBlockStart($i)
+                && 'dynamic' !== $token->role
+                && '' !== trim($code->text($i + 1, $code->blockEnd($i) - 1))
+            ) {
+                return true;
+            }
+
+            if (
+                $code->isComment($i)
+                && in_array($code->token((int) $code->previous($i))->text, [',', '('], true)
+                && in_array($code->token((int) $code->next($i))->text, [')', ']'], true)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function join(Code $code, int $start, int $end): void

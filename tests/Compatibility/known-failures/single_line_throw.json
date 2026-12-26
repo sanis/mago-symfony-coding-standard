@@ -1,0 +1,8 @@
+{
+    "missed": {
+        "The rule leaves a `throw` alone when it holds a `match` or a closure with a body, which the formatter would split again.": [
+            "testFix80:0237859c44",
+            "testFix:9edf4bb6ad"
+        ]
+    }
+}

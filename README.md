@@ -82,8 +82,8 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 100 (36 by the formatter, 3 by built-in Mago rules, 61 by this extension) |
-| partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
+| done | 99 (36 by the formatter, 3 by built-in Mago rules, 60 by this extension) |
+| partial | 32 (28 by the formatter, 3 by built-in Mago rules, 1 by this extension) |
 | needs an extension rule | 55 (36 with nothing yet, 19 covered in part) |
 | not possible | 3 |
 

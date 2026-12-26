@@ -283,7 +283,11 @@ final class NoBreakCommentRule extends AbstractCodeRule
 
     private function structureEnd(Code $code, int $position): ?int
     {
-        if (!$code->is($position, T_CLASS, T_FUNCTION, T_MATCH)) {
+        if ($code->is($position, T_MATCH)) {
+            return $code->blockEnd((int) $code->next($code->blockEnd((int) $code->next($position))));
+        }
+
+        if (!$code->is($position, T_CLASS, T_FUNCTION)) {
             return Statement::at($code, $position)?->end;
         }
 

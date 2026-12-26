@@ -349,4 +349,36 @@ final class NoBreakCommentRuleTest extends AbstractRuleTestCase
 
             PHP);
     }
+
+    public function testFindsTheBodyOfAMatch(): void
+    {
+        $this->assertAccepts(<<<'PHP'
+            <?php
+
+            switch ($a) {
+                case 1:
+                    $x = match (new \DateTimeImmutable > $b) { true => f(), false => g() };
+                    break;
+                case 2:
+                    return h(function () { f(); });
+                case 3:
+                    g();
+            }
+
+            PHP);
+        $this->assertAccepts(<<<'PHP'
+            <?php
+
+            switch ($a) {
+                case 1:
+                    $x = match (true) { get($b) => 1, default => 2 };
+                    break;
+                case 2:
+                    return h(function () { f(); });
+                case 3:
+                    g();
+            }
+
+            PHP);
+    }
 }

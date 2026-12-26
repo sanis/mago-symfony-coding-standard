@@ -18,7 +18,7 @@ return [
     'no_unneeded_control_parentheses' => Entry::formatter(),
     'no_useless_else' => Entry::extension('no_useless_else', 'Unlike PHP-CS-Fixer, keeps the `else` after `$a or exit;`, and where the whole `if` is the body of a loop or condition without braces, one that another `else` follows, and one after a loop or `switch` that has no braces around it.'),
     'no_useless_return' => Entry::extension('no_useless_return'),
-    'single_line_throw' => Entry::extension('single_line_throw', 'Unlike PHP-CS-Fixer, leaves a `throw` whose line comment holds `*/`.'),
+    'single_line_throw' => Entry::extension('single_line_throw', 'Unlike PHP-CS-Fixer, leaves a `throw` whose line comment holds `*/`, and one that `mago format` would split again: with a closure, `match` or anonymous class whose braces are not empty, or a comment after the last argument.'),
     'switch_case_semicolon_to_colon' => Entry::builtin('deprecated-switch-semicolon', '', '8.5'),
     'switch_case_space' => Entry::formatter(),
     'switch_continue_to_break' => Entry::builtin('switch-continue-to-break'),
