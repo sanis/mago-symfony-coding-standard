@@ -36,13 +36,13 @@ final class Imports
                 $scopeEnd = ($tokens->nextOf($end, T_NAMESPACE) ?? $count) - 1;
             }
 
-            $namespaces[] = new NamespaceScope(trim($tokens->partialCode($index + 1, $end - 1)), $index, $end, $scopeEnd);
+            $namespaces[] = new NamespaceScope(trim($tokens->partialCode($index + 1, $end - 1)), $index, $scopeEnd);
             $index = $scopeEnd;
         }
 
         if ([] === $namespaces) {
             $start = $tokens->is(0, T_INLINE_HTML) ? 1 : 0;
-            $namespaces[] = new NamespaceScope('', $start, $start, $tokens->count() - 1);
+            $namespaces[] = new NamespaceScope('', $start, $tokens->count() - 1);
         }
 
         return $namespaces;
@@ -82,12 +82,7 @@ final class Imports
     /** @return list<Import> */
     private static function parse(Buffer $tokens, int $start, int $end): array
     {
-        $first = $tokens->next($start);
-        $type = match (true) {
-            $tokens->hasRole($first, 'function-import') => Import::FUNCTION,
-            $tokens->hasRole($first, 'const-import') => Import::CONSTANT,
-            default => Import::CLASSLIKE,
-        };
+        $type = self::type($tokens, $tokens->next($start), Import::CLASSLIKE);
         $potential = $tokens->nextOf($start, ',', '{');
         $multi = null !== $potential && $potential < $end;
         $index = $tokens->nextOf($start, T_STRING, T_NS_SEPARATOR);
@@ -112,7 +107,7 @@ final class Imports
                         break;
                     }
 
-                    $imports[] = new Import($type, $fullName.$part, $partShort, $partAliased, true, $start, $end, $chunk, (int) $tokens->previous($partAfter));
+                    $imports[] = new Import(self::type($tokens, $chunk, $type), $fullName.$part, $partShort, $partAliased, true, $start, $end, $chunk, (int) $tokens->previous($partAfter));
                     $group = $partAfter;
                 }
 
@@ -130,6 +125,16 @@ final class Imports
         }
 
         return $imports;
+    }
+
+    /** What the `function` or `const` at `$keyword` imports, or `$otherwise` without one. */
+    private static function type(Buffer $tokens, ?int $keyword, string $otherwise): string
+    {
+        return match (true) {
+            $tokens->hasRole($keyword, 'function-import') => Import::FUNCTION,
+            $tokens->hasRole($keyword, 'const-import') => Import::CONSTANT,
+            default => $otherwise,
+        };
     }
 
     /** @return array{string, string, bool, int|null} full name, short name, whether aliased, and the token after it */

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 final class SingleImportPerStatementRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -15,5 +17,19 @@ final class SingleImportPerStatementRuleTest extends AbstractRuleTestCase
     public function testLeavesAGroupItCannotSplit(): void
     {
         $this->assertAccepts("<?php\nuse A\\{B, # c\n C};\n");
+    }
+
+    /** PHP-CS-Fixer splits these into other imports. */
+    #[DataProvider('importsItWouldChange')]
+    public function testLeavesImportsItWouldChange(string $code): void
+    {
+        $this->assertAccepts($code);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function importsItWouldChange(): iterable
+    {
+        yield 'a `function` without a space before it' => ["<?php\nuse A\\{function b, C};\n"];
+        yield 'a comment that would hide the next import' => ["<?php\nuse A\\ // g\n{B}; use C\\D;\n"];
     }
 }

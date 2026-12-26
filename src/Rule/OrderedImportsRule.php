@@ -34,6 +34,11 @@ final class OrderedImportsRule extends AbstractImportRule
         return 'Order the imports: classes, functions, then constants, each alphabetically.';
     }
 
+    protected function keepsImports(): bool
+    {
+        return true;
+    }
+
     protected function apply(Buffer $tokens): void
     {
         $namespaces = [];
@@ -90,6 +95,10 @@ final class OrderedImportsRule extends AbstractImportRule
             }
 
             $grouped = $tokens->hasRole($tokens->previous($end), 'group-close');
+            if ($grouped && $tokens->previous($end) !== $tokens->previousNonWhitespace($end)) {
+                return;
+            }
+
             $type = match (true) {
                 $tokens->hasRole($start, 'const-import') => 'const',
                 $tokens->hasRole($start, 'function-import') => 'function',
@@ -133,15 +142,6 @@ final class OrderedImportsRule extends AbstractImportRule
             $ofType = array_values(array_filter($imports, static fn (array $import): bool => $import['type'] === $type));
             usort($ofType, fn (array $a, array $b): int => strcasecmp($this->sortKey($a['namespace']), $this->sortKey($b['namespace'])));
             array_push($sorted, ...$ofType);
-        }
-
-        // Only the first name of a list says whether it lists classes, functions
-        // or constants. PHP-CS-Fixer drops the keyword of a name it moves further
-        // back, changing what is imported; the imports are left alone instead.
-        foreach ($sorted as $i => $import) {
-            if ($i > 0 && ',' === $tokens->text($tokens->previous($imports[$i]['start'])) && $import['type'] !== $sorted[$i - 1]['type']) {
-                return;
-            }
         }
 
         // Each import goes where one stood, starting from the end so that the positions before stay right.
@@ -233,7 +233,7 @@ final class OrderedImportsRule extends AbstractImportRule
         for ($k1 = $k + 1; $k1 < $count; ++$k1) {
             $comment = '';
             $name = '';
-            for ($k2 = $k1; ',' !== $parts[$k2]->text && '}' !== $parts[$k2]->text; ++$k2) {
+            for ($k2 = $k1; $k2 < $count && ',' !== $parts[$k2]->text && '}' !== $parts[$k2]->text; ++$k2) {
                 if (in_array($parts[$k2]->id, [T_COMMENT, T_DOC_COMMENT], true)) {
                     $comment .= $parts[$k2]->text;
 

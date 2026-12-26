@@ -30,6 +30,38 @@ final class ImportRulesTest extends TestCase
         self::assertSame($expected, $result['Case']);
     }
 
+    /** Mago's own sorting puts `Constraints as Assert` first, PHP-CS-Fixer's puts it last. */
+    public function testTheFormatterLeavesTheOrderOfImports(): void
+    {
+        $code = <<<'PHP'
+            <?php
+
+            namespace App\Entity;
+
+            use Symfony\Component\Validator\Constraints as Assert;
+            use Symfony\Component\Validator\Constraints\All;
+
+            class Post
+            {
+                #[All([new Assert\NotBlank()])]
+                private array $tags = [];
+            }
+
+            PHP;
+        $expected = str_replace(
+            "Constraints as Assert;\nuse Symfony\\Component\\Validator\\Constraints\\All;",
+            "Constraints\\All;\nuse Symfony\\Component\\Validator\\Constraints as Assert;",
+            $code,
+        );
+        $mago = new MagoWorkspace();
+
+        $result = $mago->recipe(['Post' => $code], '8.1')['Post'];
+
+        self::assertSame($expected, $result);
+        self::assertSame($expected, $mago->format(['Post' => $result], '8.1')['Post']);
+        self::assertSame(0, $mago->report(['Post' => $result], '8.1', ['symfony/ordered_imports'])['Post']);
+    }
+
     /** @return iterable<string, array{string, string}> the expected code and the code */
     public static function files(): iterable
     {
@@ -48,6 +80,10 @@ final class ImportRulesTest extends TestCase
         yield 'all import rules on one block' => [
             "<?php\nnamespace A;\n\nuse B\\Bar;\nuse B\\Foo;\n\nnew Foo(new Bar());\n",
             "<?php\nnamespace A;\n\nuse \\B\\Foo, B\\Unused;\nuse B\\{Bar};\nnew Foo(new Bar());\n",
+        ];
+        yield 'an aliased global import is used to shorten' => [
+            "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew DT();\n",
+            "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew \\DateTime();\n",
         ];
         yield 'an import before a closing tag' => [
             '<?php ?>',

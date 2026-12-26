@@ -40,6 +40,9 @@ The preset sets up the formatter, loads the extension and turns on the lint
 rules that stand for something in the Symfony standard. It switches off every
 other rule Mago runs by default. Turn any of them back on in your own file.
 
+The formatter leaves imports in their order: `symfony/ordered_imports` sorts
+them, as PHP-CS-Fixer does, when `mago lint --fix` runs.
+
 Symfony wants Yoda conditions. To write `$value === null` instead:
 
 ```toml
@@ -111,8 +114,8 @@ Seen when the preset runs over Symfony's own components:
 
 - The formatter puts parentheses around a `return` expression written over
   several lines, around assignments in conditions, and to show precedence.
-- It moves some comments: between imports, before `else`, and after the last
-  parameter of a signature.
+- It moves some comments: before `else`, and after the last parameter of a
+  signature.
 - It may break a call over more lines than you wrote.
 
 Elsewhere:

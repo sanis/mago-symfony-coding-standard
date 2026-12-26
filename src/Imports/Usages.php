@@ -7,8 +7,8 @@ namespace Sanis\MagoSymfony\Imports;
 /**
  * What a name in the code stands for.
  *
- * Ported from PHP-CS-Fixer's `TokensAnalyzer`, `FunctionsAnalyzer`,
- * `ClassyAnalyzer` and `GotoLabelAnalyzer` (MIT, see THIRD_PARTY_NOTICES.md).
+ * Ported from PHP-CS-Fixer's `TokensAnalyzer`, `ClassyAnalyzer` and
+ * `GotoLabelAnalyzer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class Usages
 {
@@ -198,45 +198,10 @@ final class Usages
         return $tokens->is($previous, T_IMPLEMENTS) || $tokens->is($previous, T_USE) && $tokens->hasRole($previous, 'trait');
     }
 
-    /** Whether the name is called, and may be a global function. */
-    public function isGlobalFunctionCall(int $index): bool
-    {
-        $tokens = $this->tokens;
-        $open = $tokens->next($index);
-        if (null === $open || '(' !== $tokens->text($open)) {
-            return false;
-        }
-
-        $previous = $tokens->previous($index);
-        $isQualified = $tokens->is($previous, T_NS_SEPARATOR);
-        if ($isQualified) {
-            $previous = $tokens->previous((int) $previous);
-        }
-
-        if (
-            $tokens->is($previous, T_DOUBLE_COLON, T_EXTENDS, T_FUNCTION, T_IMPLEMENTS, T_INSTANCEOF, T_INSTEADOF, T_NAMESPACE, T_NEW, T_STRING, Token::NAMESPACE_OPERATOR, ...self::OBJECT_OPERATORS)
-            || $this->isReturnReference($previous)
-        ) {
-            return false;
-        }
-
-        // `strlen(...)`
-        $argument = $tokens->next($open);
-        if ($tokens->is($argument, T_ELLIPSIS) && $tokens->is($tokens->next((int) $argument), ')')) {
-            return false;
-        }
-
-        if ($isQualified) {
-            return true;
-        }
-
-        return !$tokens->hasRole($index, 'attribute-name');
-    }
-
     /** Whether `$colon` ends a `goto` label. */
     public function isGotoLabel(?int $colon): bool
     {
-        if (null === $colon || ':' !== $this->tokens->text($colon)) {
+        if (null === $colon || !$this->tokens->is($colon, ':')) {
             return false;
         }
 

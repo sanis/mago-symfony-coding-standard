@@ -82,7 +82,7 @@ final class TypePositions
                 } elseif (!$this->tokens->is($i, ...$this->modifiers) && 'readonly' !== strtolower($this->tokens->text($i))) {
                     $this->tokens->at($i)->role ??= $role;
                 }
-            } elseif ($this->tokens->is($i, '(', '[', '{')) {
+            } elseif ($this->tokens->is($i, '(', '[', '{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
                 ++$depth;
             } elseif ($this->tokens->is($i, ')', ']', '}')) {
                 --$depth;
@@ -133,7 +133,7 @@ final class TypePositions
                 continue;
             }
 
-            if (!$this->tokens->is($i, T_STRING, T_NS_SEPARATOR, Token::NAMESPACE_OPERATOR, T_ARRAY, T_CALLABLE, '?', '|', '&', '(', ')')) {
+            if (!$this->tokens->is($i, T_STRING, T_NS_SEPARATOR, Token::NAMESPACE_OPERATOR, T_ARRAY, T_CALLABLE, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG, '?', '|', '(', ')')) {
                 break;
             }
 
@@ -171,7 +171,7 @@ final class TypePositions
                     $this->tokens->at($i)->role = 'attribute-name';
                     $expectName = $this->tokens->is($this->tokens->next($i), T_STRING, T_NS_SEPARATOR);
                 }
-            } elseif ($this->tokens->is($i, '(', '[', '{')) {
+            } elseif ($this->tokens->is($i, '(', '[', '{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
                 ++$depth;
             } elseif ($this->tokens->is($i, ')', ']', '}')) {
                 --$depth;

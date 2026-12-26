@@ -55,6 +55,12 @@ abstract class AbstractImportRule implements Rule
 
     abstract protected function message(): string;
 
+    /** Whether a fix has to import what the code imported before. */
+    protected function keepsImports(): bool
+    {
+        return false;
+    }
+
     /** Changes the tokens the way the fixer does. */
     protected function apply(Buffer $tokens): void
     {
@@ -72,6 +78,7 @@ abstract class AbstractImportRule implements Rule
     protected function issues(Buffer $tokens): iterable
     {
         $blocks = self::blocks($tokens);
+        $imported = $this->keepsImports() ? self::imported($tokens) : null;
         $this->apply($tokens);
 
         $changed = [];
@@ -102,10 +109,29 @@ abstract class AbstractImportRule implements Rule
 
             // Some comments leave PHP-CS-Fixer's way of rewriting nothing that parses.
             // A file this PHP cannot parse to begin with says nothing about the fix.
-            if (self::parses(substr_replace($tokens->code, $text, $start, $end - $start)) || !self::parses($tokens->code)) {
-                yield [[$start, $end, $text]];
+            $fixed = substr_replace($tokens->code, $text, $start, $end - $start);
+            if (!self::parses($fixed) && self::parses($tokens->code)) {
+                continue;
             }
+
+            if (null !== $imported && self::imported(new Buffer($fixed)) !== $imported) {
+                continue;
+            }
+
+            yield [[$start, $end, $text]];
         }
+    }
+
+    /** @return list<string> the kind, name and alias of every import, in an order of their own */
+    private static function imported(Buffer $tokens): array
+    {
+        $imported = array_map(
+            static fn (Import $import): string => $import->type.' '.ltrim($import->fullName, '\\').' '.$import->shortName,
+            Imports::declarations($tokens),
+        );
+        sort($imported);
+
+        return $imported;
     }
 
     private static function parses(string $code): bool
@@ -135,7 +161,7 @@ abstract class AbstractImportRule implements Rule
             }
 
             $blocks[$number] = [$start, (int) $token->pos + (';' === $token->text ? 1 : 0)];
-            $last = $end;
+            $last = $tokens->is($end, T_CLOSE_TAG) ? $tokens->nextOf($end, T_OPEN_TAG) : $end;
         }
 
         return array_values($blocks);

@@ -32,6 +32,11 @@ final class SingleImportPerStatementRule extends AbstractImportRule
         return 'Import each name with a `use` statement of its own.';
     }
 
+    protected function keepsImports(): bool
+    {
+        return true;
+    }
+
     protected function apply(Buffer $tokens): void
     {
         foreach (array_reverse(Imports::indexes($tokens)) as $index) {

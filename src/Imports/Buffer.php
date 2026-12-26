@@ -72,7 +72,7 @@ final class Buffer
         return null === $index ? '' : $this->tokens[$index]->text ?? '';
     }
 
-    /** Whether the token is of one of these kinds, or is one of these texts. */
+    /** Whether the token is of one of these kinds, or is one of these characters of the syntax. */
     public function is(?int $index, int|string ...$kinds): bool
     {
         if (null === $index || !isset($this->tokens[$index])) {
@@ -81,7 +81,7 @@ final class Buffer
 
         $token = $this->tokens[$index];
         foreach ($kinds as $kind) {
-            if (is_int($kind) ? $token->id === $kind : $token->text === $kind) {
+            if ($token->id === (is_int($kind) ? $kind : ord($kind))) {
                 return true;
             }
         }
@@ -197,17 +197,16 @@ final class Buffer
             '[', '#[' => ']',
             default => '}',
         };
+        $openings = match ($closing) {
+            ')' => ['('],
+            ']' => ['[', T_ATTRIBUTE],
+            '}' => ['{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES],
+        };
         $depth = 0;
         for ($i = $open, $count = count($this->tokens); $i < $count; ++$i) {
-            $text = $this->tokens[$i]->text;
-            $opens = match ($closing) {
-                ')' => '(' === $text,
-                ']' => '[' === $text || '#[' === $text,
-                '}' => '{' === $text || $this->is($i, T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES),
-            };
-            if ($opens) {
+            if ($this->is($i, ...$openings)) {
                 ++$depth;
-            } elseif ($closing === $text && --$depth === 0) {
+            } elseif ($this->is($i, $closing) && --$depth === 0) {
                 return $i;
             }
         }
@@ -271,27 +270,13 @@ final class Buffer
         $this->clear($next);
     }
 
-    /** Makes the whitespace at `$index`, or added there with an offset, read `$whitespace`. */
-    public function ensureWhitespace(int $index, int $offset, string $whitespace): void
+    /** Makes the whitespace at `$index` read `$whitespace`. */
+    public function ensureWhitespace(int $index, string $whitespace): void
     {
-        $isWhitespace = $this->isWhitespace($index);
-        $before = $isWhitespace ? $index - 1 : $index;
-
-        // An opening tag keeps the line break that belongs to it.
-        if (1 === $offset && $this->is($before, T_OPEN_TAG) && '' !== $whitespace) {
-            $break = str_starts_with($whitespace, "\r\n") ? "\r\n" : $whitespace[0];
-            $this->set($before, rtrim($this->tokens[$before]->text).$break);
-            $whitespace = (string) substr($whitespace, strlen($break));
-        }
-
-        if ($isWhitespace) {
-            if ('' === $whitespace) {
-                $this->clear($index);
-            } else {
-                $this->set($index, $whitespace, T_WHITESPACE);
-            }
-        } elseif ('' !== $whitespace) {
-            $this->insert($index + $offset, new Token(T_WHITESPACE, $whitespace));
+        if ('' === $whitespace) {
+            $this->clear($index);
+        } else {
+            $this->set($index, $whitespace, T_WHITESPACE);
         }
     }
 
@@ -342,7 +327,7 @@ final class Buffer
     private function markArgumentNames(): void
     {
         foreach ($this->tokens as $index => $token) {
-            if (':' !== $token->text) {
+            if (!$this->is($index, ':')) {
                 continue;
             }
 

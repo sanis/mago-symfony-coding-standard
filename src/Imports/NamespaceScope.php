@@ -10,7 +10,6 @@ final class NamespaceScope
     public function __construct(
         public readonly string $name,
         public readonly int $start,
-        public readonly int $declarationEnd,
         public readonly int $end,
     ) {
     }

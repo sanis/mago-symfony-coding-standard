@@ -14,6 +14,23 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         return 'no_unused_imports';
     }
 
+    /** PHP-CS-Fixer takes `function b` for a class here, and removes it. */
+    public function testKeepsAUsedFunctionOfAGroup(): void
+    {
+        $this->assertAccepts("<?php\nuse A\\{ function b, C };\nb(new C());\n");
+    }
+
+    /** The `}` of `"$x}"` is a part of the string, not the end of the namespace. */
+    public function testReadsABracketInAStringAsText(): void
+    {
+        $this->assertAccepts("<?php\nnamespace N {\n    use A\\B;\n    \$s = \"\$x}\";\n    new B();\n}\n");
+    }
+
+    public function testKeepsTheTypesOfAnIntersectionProperty(): void
+    {
+        $this->assertAccepts("<?php\nuse A\\Foo;\nuse A\\Bar;\nclass B { public Foo&Bar \$x; }\n");
+    }
+
     /** `static` also starts a typed property; here it does not. */
     #[DataProvider('usedConstants')]
     public function testKeepsAConstantUsedAfterStatic(string $code): void

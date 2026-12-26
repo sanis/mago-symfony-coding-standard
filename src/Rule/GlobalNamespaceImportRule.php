@@ -13,6 +13,7 @@ use Sanis\MagoSymfony\Imports\Token;
 use Sanis\MagoSymfony\Imports\Usages;
 use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 
 /**
  * PHP-CS-Fixer `global_namespace_import` with Symfony's options, which import
@@ -53,6 +54,12 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
             }
         }
 
+        $calls = GlobalFunctionCalls::of($tokens->code);
+        $called = [];
+        foreach ($calls->all() as $call) {
+            $called[$calls->tokens->all[$call->name]->pos] = true;
+        }
+
         $usages = new Usages($tokens);
         for ($index = 0; $index < $tokens->count(); ++$index) {
             if ($tokens->is($index, T_DOC_COMMENT)) {
@@ -71,7 +78,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
                 isset($global[Import::CONSTANT][$name])
                 && $usages->isConstant($index)
                 || isset($global[Import::FUNCTION][$lower])
-                && $usages->isGlobalFunctionCall($index)
+                && isset($called[$tokens->at($index)->pos])
                 || isset($global[Import::CLASSLIKE][$lower])
                 && $usages->isClassy($index)
             ) {

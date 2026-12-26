@@ -55,16 +55,17 @@ final class Shortener
     private array $used = [];
 
     /**
-     * @param array<string, string>                  $uses                short name by imported name
-     * @param array<string, array{int, int, string}> $statements          an edit over each import, by lowercased short name
-     * @param bool                                   $hasGlobalImportRule whether `global_namespace_import` acts on the file
+     * @param array<string, string>                  $uses        short name by imported name
+     * @param array<string, array{int, int, string}> $statements  an edit over each import, by lowercased short name
+     * @param array<string, string>                  $backslashed short name by global name that
+     *                                                            `global_namespace_import` writes with a backslash
      */
     public function __construct(
         private readonly Buffer $tokens,
         private readonly NamespaceScope $namespace,
         private readonly array $uses,
         private readonly array $statements,
-        private readonly bool $hasGlobalImportRule,
+        private readonly array $backslashed,
     ) {
         foreach ($uses as $name => $shortName) {
             $this->nameByShortName[strtolower($shortName)] = $name;
@@ -83,9 +84,9 @@ final class Shortener
         $level = 0;
         for ($index = $this->namespace->start; $index <= $this->namespace->end && $index < $tokens->count(); ++$index) {
             $token = $tokens->at($index);
-            if ('{' === $token->text || T_CURLY_OPEN === $token->id || T_DOLLAR_OPEN_CURLY_BRACES === $token->id) {
+            if ($tokens->is($index, '{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
                 ++$level;
-            } elseif ('}' === $token->text) {
+            } elseif ($tokens->is($index, '}')) {
                 unset($this->reserved[$level]);
                 --$level;
             } elseif (T_DOC_COMMENT === $token->id) {
@@ -191,7 +192,7 @@ final class Shortener
     /** @return list<array{int, int, string}> */
     private function claims(): array
     {
-        return array_values(array_intersect_key($this->statements, $this->used));
+        return array_values(array_column(array_intersect_key($this->statements, $this->used), null, 0));
     }
 
     private function types(string $types): string
@@ -226,12 +227,7 @@ final class Shortener
 
         // `global_namespace_import` writes such a name with a leading backslash,
         // and shortening it again would undo that for ever.
-        if (
-            $this->hasGlobalImportRule
-            && str_starts_with($name, '\\')
-            && ($this->uses[$resolved] ?? null) === $short
-            && GlobalImports::isGlobal($resolved)
-        ) {
+        if (str_starts_with($name, '\\') && ($this->backslashed[$resolved] ?? null) === $short) {
             return null;
         }
 

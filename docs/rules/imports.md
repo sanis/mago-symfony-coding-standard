@@ -16,7 +16,7 @@ does.
 | `no_leading_import_slash` |  | done | this extension | 9 of 9 |  |  |
 | `no_leading_namespace_whitespace` |  | partial | formatter | 13 of 14 |  |  |
 | `no_unneeded_import_alias` |  | done | this extension | 7 of 7 |  |  |
-| `no_unused_imports` |  | done | this extension | 68 of 68 |  |  |
-| `ordered_imports` | `{"imports_order":["class","function","const"],"sort_algorithm":"alpha"}` | done | this extension | 47 of 47 |  | Unlike PHP-CS-Fixer, leaves imports alone where sorting would move one into a list of another kind, which loses its `function` or `const`, or would not parse. |
-| `single_import_per_statement` |  | done | this extension | 18 of 18 |  | Unlike PHP-CS-Fixer, leaves a group whose comments or layout would give code that does not parse. |
+| `no_unused_imports` |  | done | this extension | 68 of 68 |  | Unlike PHP-CS-Fixer, reads the `function` or `const` of each name in a group, so that a used one stays. |
+| `ordered_imports` | `{"imports_order":["class","function","const"],"sort_algorithm":"alpha"}` | done | this extension | 47 of 47 |  | Unlike PHP-CS-Fixer, leaves imports alone where sorting would not parse or would import something else, and where a comment follows the `}` of a group. |
+| `single_import_per_statement` |  | done | this extension | 18 of 18 |  | Unlike PHP-CS-Fixer, leaves imports alone where splitting them would give code that does not parse or imports something else. |
 | `single_line_after_imports` |  | done | this extension | 36 of 36 |  |  |

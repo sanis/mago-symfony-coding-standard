@@ -44,15 +44,19 @@ final class FullyQualifiedStrictTypesRule extends AbstractImportRule
         foreach ($namespaces as $namespace) {
             $uses = [];
             $statements = [];
+            $backslashed = [];
             foreach ($declarations as $import) {
                 if (Import::CLASSLIKE === $import->type && $import->start >= $namespace->start && $import->start <= $namespace->end) {
                     $name = ltrim($import->fullName, '\\');
                     $uses[$name] = $import->shortName;
                     $statements[strtolower($import->shortName)] = $this->claim($tokens, $import);
+                    if ($hasGlobalImportRule && !$import->aliased && GlobalImports::isGlobal($name)) {
+                        $backslashed[$name] = $import->shortName;
+                    }
                 }
             }
 
-            yield from (new Shortener($tokens, $namespace, $uses, $statements, $hasGlobalImportRule))->issues();
+            yield from (new Shortener($tokens, $namespace, $uses, $statements, $backslashed))->issues();
         }
     }
 

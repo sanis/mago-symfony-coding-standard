@@ -31,6 +31,7 @@ preserve-breaking-condition-expression = true
 preserve-breaking-binary-expression = true
 preserve-breaking-pipe-expression = true
 preserve-redundant-logical-binary-expression-parentheses = true
+sort-uses = false
 inline-empty-function-braces = false
 inline-empty-method-braces = false
 inline-empty-constructor-braces = false

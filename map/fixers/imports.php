@@ -12,8 +12,8 @@ return [
     'no_leading_import_slash' => Entry::extension('no_leading_import_slash'),
     'no_leading_namespace_whitespace' => Entry::formatter(),
     'no_unneeded_import_alias' => Entry::extension('no_unneeded_import_alias'),
-    'no_unused_imports' => Entry::extension('no_unused_imports'),
-    'ordered_imports' => Entry::extension('ordered_imports', 'Unlike PHP-CS-Fixer, leaves imports alone where sorting would move one into a list of another kind, which loses its `function` or `const`, or would not parse.'),
-    'single_import_per_statement' => Entry::extension('single_import_per_statement', 'Unlike PHP-CS-Fixer, leaves a group whose comments or layout would give code that does not parse.'),
+    'no_unused_imports' => Entry::extension('no_unused_imports', 'Unlike PHP-CS-Fixer, reads the `function` or `const` of each name in a group, so that a used one stays.'),
+    'ordered_imports' => Entry::extension('ordered_imports', 'Unlike PHP-CS-Fixer, leaves imports alone where sorting would not parse or would import something else, and where a comment follows the `}` of a group.'),
+    'single_import_per_statement' => Entry::extension('single_import_per_statement', 'Unlike PHP-CS-Fixer, leaves imports alone where splitting them would give code that does not parse or imports something else.'),
     'single_line_after_imports' => Entry::extension('single_line_after_imports'),
 ];

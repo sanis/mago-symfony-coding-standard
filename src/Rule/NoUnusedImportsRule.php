@@ -180,7 +180,7 @@ final class NoUnusedImportsRule extends AbstractImportRule
     {
         $previous = $import->start - 1;
         if ($tokens->isWhitespace($previous)) {
-            $tokens->ensureWhitespace($previous, 0, rtrim($tokens->text($previous), " \t"));
+            $tokens->ensureWhitespace($previous, rtrim($tokens->text($previous), " \t"));
         }
 
         if (($import->end + 1) >= $tokens->count()) {
@@ -193,11 +193,11 @@ final class NoUnusedImportsRule extends AbstractImportRule
         }
 
         if ($tokens->isWhitespace($next)) {
-            $tokens->ensureWhitespace($next, 0, (string) preg_replace("#^\r\n|^\n#", '', ltrim($tokens->text($next), " \t"), 1));
+            $tokens->ensureWhitespace($next, (string) preg_replace("#^\r\n|^\n#", '', ltrim($tokens->text($next), " \t"), 1));
         }
 
         if ($tokens->isWhitespace($previous) && $tokens->isWhitespace($next)) {
-            $tokens->ensureWhitespace($next, 0, $tokens->text($previous).$tokens->text($next));
+            $tokens->ensureWhitespace($next, $tokens->text($previous).$tokens->text($next));
             $tokens->clear($previous);
         }
     }

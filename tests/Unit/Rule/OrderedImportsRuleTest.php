@@ -24,18 +24,38 @@ final class OrderedImportsRuleTest extends AbstractRuleTestCase
 
     /**
      * PHP-CS-Fixer moves a name into a list without its keyword, which turns a
-     * constant into a function import.
+     * constant into a function import, and reads no keyword behind a comment.
      */
-    #[DataProvider('listsOfAnotherKind')]
-    public function testLeavesImportsItCannotMoveIntoAList(string $code): void
+    #[DataProvider('importsItWouldChange')]
+    public function testLeavesImportsItWouldChange(string $code): void
     {
         $this->assertAccepts($code);
     }
 
     /** @return iterable<string, array{string}> */
-    public static function listsOfAnotherKind(): iterable
+    public static function importsItWouldChange(): iterable
     {
         yield 'a constant into a list of functions' => ["<?php\nuse const C;\nuse function b, a;\n"];
         yield 'a class into a list of functions' => ["<?php\nuse function g, h;\nuse A;\n"];
+        yield 'a comment before `const`' => ["<?php\nuse /* c */ const A\\X, A\\Y;\nuse A\\M;\n"];
+    }
+
+    /** PHP-CS-Fixer fails on these two. */
+    #[DataProvider('groupsWithSomethingAfterTheirBrace')]
+    public function testLeavesAGroupWithSomethingAfterItsBrace(string $code): void
+    {
+        $this->assertAccepts($code);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function groupsWithSomethingAfterTheirBrace(): iterable
+    {
+        yield 'a comment' => ["<?php\nuse A\\{C, B} /* c */;\n"];
+        yield 'a line comment' => ["<?php\nuse A\\{C, B} // c\n;\n"];
+    }
+
+    public function testSortsAcrossAClosingTag(): void
+    {
+        $this->assertFixes("<?php\nuse A?>\n<?php\nuse B;\n", "<?php\nuse B?>\n<?php\nuse A;\n");
     }
 }
