@@ -304,6 +304,8 @@ final class RulesTest extends TestCase
             [
                 $type.'final class PostType extends AbstractType {}',
                 $type.'abstract class BaseForm extends AbstractType {}',
+                $type.'use Symfony\UX\Autocomplete\Form\AsEntityAutocompleteField; #[AsEntityAutocompleteField] class FoodAutocompleteField extends AbstractType {}',
+                $type.'use Symfony\UX\Autocomplete\Form\AsAutocompleteField; #[AsAutocompleteField] class CountryAutocompleteField extends AbstractType {}',
                 'namespace App\DataFixtures; use Doctrine\Bundle\FixturesBundle\Fixture; final class UserFixture extends Fixture {}',
                 'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; final class Users { #[AsCommand("app:a")] public function add() {} }',
                 'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; #[AsCommand("docker")] final class DockerCommands { #[AsCommand("compose:up")] public function up() {} }',

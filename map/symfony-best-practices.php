@@ -78,7 +78,7 @@ return [
     'Tests' => [
         Practice::notPossible('Smoke test your URLs', 'Mago cannot require that a test exists.')
             ->needing('compare the routes of the application with the URLs its functional tests request.'),
-        Practice::inPart('Hard-code URLs in a functional test', 'Reports a URL generated from a route inside the call to `request()`, `jsonRequest()` or `xmlHttpRequest()`, not one kept in a variable first. `tests` has to be among your source paths.', 'symfony-app/test-generated-url'),
+        Practice::inPart('Hard-code URLs in a functional test', 'Reports a URL generated from a route that is the whole URL argument of `request()`, `jsonRequest()` or `xmlHttpRequest()`, not one joined to other text or kept in a variable first. `tests` has to be among your source paths.', 'symfony-app/test-generated-url'),
     ],
     'Directory structure' => [
         Practice::notPossible('`assets/`', 'No PHP code.')->needing($fileExists),
@@ -91,7 +91,7 @@ return [
         Practice::inPart('`src/DataFixtures/`', 'A `Fixture` lives in `DataFixtures` and is named `*Fixtures` (`*Fixture` is accepted too), and a class so named there is one.'.$suffix, 'structure/data-fixtures.toml', 'symfony-app/fixtures-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Entity/`', 'A class mapped by a Doctrine attribute lives in `Entity`. What else `Entity` holds is free: enums, value objects and interfaces are common.', 'structure/entity.toml'),
         Practice::inPart('`src/EventSubscriber/`', 'An event subscriber lives in `EventSubscriber`, or in `Form` for a form\'s events. Listeners with `#[AsEventListener]` may live anywhere. A subscriber in `EventSubscriber` is named `*Subscriber`.'.$suffix, 'structure/event-subscriber.toml', 'symfony-app/event-subscriber-class', 'symfony-app/class-name-suffix'),
-        Practice::inPart('`src/Form/`', 'A form type lives in `Form` and is named `*Type`, and a `*Type` there is one.'.$suffix, 'structure/form.toml', 'symfony-app/form-type-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Form/`', 'A form type lives in `Form` and is named `*Type` (an autocomplete field with `#[AsAutocompleteField]` or `#[AsEntityAutocompleteField]` may have any name), and a `*Type` there is one.'.$suffix, 'structure/form.toml', 'symfony-app/form-type-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Migrations/`', 'A migration lives in `Migrations` or `DoctrineMigrations`. It needs the directory among your source paths.', 'structure/migrations.toml'),
         Practice::inPart('`src/Repository/`', 'A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`, and a `*Repository` there extends a class or implements an interface.'.$suffix, 'structure/repository.toml', 'symfony-app/repository-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Security/`', 'A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one.'.$suffix, 'structure/security.toml', 'symfony-app/voter-class', 'symfony-app/class-name-suffix'),

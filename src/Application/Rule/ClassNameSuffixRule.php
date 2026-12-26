@@ -59,6 +59,13 @@ final class ClassNameSuffixRule extends AbstractClassRule
     /** @return list<string> the ends the name may have, none when anything goes */
     private static function suffixes(ClassDeclaration $class): array
     {
+        if ($class->hasAttribute(
+            'Symfony\UX\Autocomplete\Form\AsAutocompleteField',
+            'Symfony\UX\Autocomplete\Form\AsEntityAutocompleteField',
+        )) {
+            return [];
+        }
+
         foreach ($class->parents as $parent) {
             if (isset(self::PARENTS[$parent])) {
                 return self::PARENTS[$parent];

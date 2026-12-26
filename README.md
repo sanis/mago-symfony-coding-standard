@@ -213,9 +213,9 @@ base classes therefore never set them off.
 `symfony-app/class-name-suffix` goes by what a class declares: its direct parent,
 `#[AsCommand]` on the class and on none of its methods, or
 `EventSubscriberInterface` in `EventSubscriber`.
-It leaves abstract classes alone, so a base class of your own that is not
-abstract and extends `AbstractType` or another of those parents needs the suffix
-too.
+It leaves abstract classes and Symfony UX autocomplete fields alone. A base class
+of your own that is not abstract and extends `AbstractType` or another of those
+parents needs the suffix too.
 
 ### Change or drop a rule
 
