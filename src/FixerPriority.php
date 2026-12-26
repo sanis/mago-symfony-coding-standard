@@ -10,6 +10,8 @@ namespace Sanis\MagoSymfony;
  * Mago has none, but of two fixes that overlap it keeps the one of the rule
  * registered first. Registered from the highest priority down, the docblock
  * rules therefore change a docblock in PHP-CS-Fixer's order, one per pass.
+ * Unlike PHP-CS-Fixer's, a rule then runs again on every pass, so it must also
+ * cope with what the rules after it left behind.
  */
 final class FixerPriority
 {
