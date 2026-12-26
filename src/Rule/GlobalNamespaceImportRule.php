@@ -12,6 +12,7 @@ use Sanis\MagoSymfony\Imports\Imports;
 use Sanis\MagoSymfony\Imports\Usages;
 use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 
 /**
@@ -110,7 +111,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
                 continue;
             }
 
-            $qualified = (string) preg_replace_callback(
+            $qualified = Preg::replaceCallback(
                 '/(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*")(*SKIP)(*F)|(?<!::)(?<![\\\\\w$-])[\\\\\w-]++(?!\??:)/',
                 static fn (array $match): string => isset($classes[strtolower($match[0])]) ? '\\'.$match[0] : $match[0],
                 $types,

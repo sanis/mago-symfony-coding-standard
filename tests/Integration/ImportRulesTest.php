@@ -152,6 +152,23 @@ final class ImportRulesTest extends TestCase
             "<?php\nnamespace A;\n\nuse B\\Bar;\nuse B\\Foo;\n\nnew Foo(new Bar());\n",
             "<?php\nnamespace A;\n\nuse \\B\\Foo, B\\Unused;\nuse B\\{Bar};\nnew Foo(new Bar());\n",
         ];
+        $global = static fn (string $import, string $code): string => "<?php\n\nnamespace A;\n\nuse $import;\n\n$code\n";
+        yield 'a `@see` tag, where no backslash is written' => [
+            $global('DateTime', "/**\n * As {@see DateTime} does.\n *\n * @see DateTime::format()\n */\n\$a = 1;"),
+            $global('DateTime', "/**\n * As {@see \\DateTime} does.\n *\n * @see \\DateTime::format()\n */\n\$a = 1;"),
+        ];
+        yield 'nor in a prefixed tag' => [
+            $global('DateTime', "/**\n * @phpstan-param DateTime \$a\n * @psalm-return DateTime\n */\nfunction f(\$a) {}"),
+            $global('DateTime', "/**\n * @phpstan-param \\DateTime \$a\n * @psalm-return \\DateTime\n */\nfunction f(\$a) {}"),
+        ];
+        yield 'nor in an inline tag' => [
+            $global('DateTime', '/** As {@var DateTime} does. */'),
+            $global('DateTime', '/** As {@var \\DateTime} does. */'),
+        ];
+        yield 'nor after the first name an interface extends' => [
+            $global('Countable', "interface I extends B, Countable\n{\n}"),
+            $global('Countable', "interface I extends B, \\Countable\n{\n}"),
+        ];
         yield 'an aliased global import is used to shorten' => [
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew DT();\n",
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew \\DateTime();\n",

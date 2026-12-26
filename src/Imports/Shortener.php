@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Imports;
 
+use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\PhpDoc\TypeExpression;
 use Sanis\MagoSymfony\PhpDoc\TypeNode;
 
@@ -54,11 +56,15 @@ final class Shortener
     /** @var array<string, true> lowercased short names of the imports the current name went through */
     private array $used = [];
 
+    private readonly Usages $usages;
+
     /**
      * @param array<string, string>                  $uses        short name by imported name
      * @param array<string, array{int, int, string}> $statements  an edit over each import, by lowercased short name
      * @param array<string, string>                  $backslashed short name by global name that
      *                                                            `global_namespace_import` writes with a backslash
+     * @param array<string, string>                  $aliases     imported name by lowercased short name, of
+     *                                                            every import
      */
     public function __construct(
         private readonly Buffer $tokens,
@@ -66,7 +72,9 @@ final class Shortener
         private readonly array $uses,
         private readonly array $statements,
         private readonly array $backslashed,
+        private readonly array $aliases,
     ) {
+        $this->usages = new Usages($tokens);
         foreach ($uses as $name => $shortName) {
             $this->nameByShortName[strtolower($shortName)] = $name;
             $this->shortNameByNormalizedName[$this->normalize($name)] = $shortName;
@@ -155,7 +163,7 @@ final class Shortener
         $end = $this->nameEnd($index);
         $name = $this->tokens->partialCode($index, $end);
         $this->used = [];
-        $short = $this->shorten($name);
+        $short = $this->shorten($name, $this->usages->isClassy($end));
         if (null === $short) {
             return null;
         }
@@ -170,17 +178,16 @@ final class Shortener
     private function docBlock(Token $token): iterable
     {
         $this->used = [];
-        $replace = fn (string $types): string => $this->types($types);
-        $text = (string) preg_replace_callback(
+        $text = Preg::replaceCallback(
             '/([*{]\h*@)(\S+)(\h+)('.TypeExpression::REGEX_TYPES.')(?!(?!\})\S)/',
-            static fn (array $match): string => in_array($match[2], self::PHPDOC_TAGS, true)
-                ? $match[1].$match[2].$match[3].$replace($match[4])
+            fn (array $match): string => in_array($match[2], self::PHPDOC_TAGS, true)
+                ? $match[1].$match[2].$match[3].$this->types($match[4], str_starts_with($match[1], '*') && AnnotationTypes::takesType($match[2]))
                 : $match[0],
             $token->text,
         );
-        $text = (string) preg_replace_callback(
+        $text = Preg::replaceCallback(
             '/([*{]\h*)@see(\h+)('.self::REGEX_CLASS.')(::(?:\$\w+|\w+\(\)))(?!(?!\})\S)/',
-            static fn (array $match): string => $match[1].'@see'.$match[2].$replace($match[3]).$match[5],
+            fn (array $match): string => $match[1].'@see'.$match[2].$this->types($match[3], false).$match[5],
             $text,
         );
 
@@ -195,16 +202,16 @@ final class Shortener
         return array_values(array_column(array_intersect_key($this->statements, $this->used), null, 0));
     }
 
-    private function types(string $types): string
+    private function types(string $types, bool $mayBeBackslashed): string
     {
         try {
-            return (new TypeNode($types))->mapTypes(function (TypeNode $type): TypeNode {
+            return (new TypeNode($types))->mapTypes(function (TypeNode $type) use ($mayBeBackslashed): TypeNode {
                 $value = $type->toString();
                 if ($type->isCompositeType() || 1 !== preg_match('/^'.self::REGEX_CLASS.'$/', $value) || 'min' === $value || 'max' === $value) {
                     return $type;
                 }
 
-                $short = $this->shorten($value);
+                $short = $this->shorten($value, $mayBeBackslashed);
 
                 return null === $short ? $type : new TypeNode($short);
             })->toString();
@@ -214,8 +221,12 @@ final class Shortener
         }
     }
 
-    /** The name as it should be written, or `null` to leave it. */
-    private function shorten(string $name): ?string
+    /**
+     * The name as it should be written, or `null` to leave it.
+     *
+     * @param bool $mayBeBackslashed whether `global_namespace_import` writes backslashes where the name is
+     */
+    private function shorten(string $name, bool $mayBeBackslashed): ?string
     {
         $resolved = $this->resolve($name);
         $short = $this->shortest($resolved);
@@ -225,13 +236,39 @@ final class Shortener
             return null;
         }
 
-        // `global_namespace_import` writes such a name with a leading backslash,
-        // and shortening it again would undo that for ever.
-        if (str_starts_with($name, '\\') && ($this->backslashed[$resolved] ?? null) === $short) {
-            return null;
+        if (str_starts_with($name, '\\')) {
+            // `global_namespace_import` writes such a name with a leading backslash,
+            // and shortening it again would undo that for ever.
+            if ($mayBeBackslashed && ($this->backslashed[$resolved] ?? null) === $short) {
+                return null;
+            }
+
+            if (strtolower($this->meaning($short)) !== strtolower($resolved)) {
+                return null;
+            }
         }
 
         return $short;
+    }
+
+    /**
+     * The fully qualified name PHP reads a name without a leading backslash as.
+     * Built-in types stand for themselves. `resource` is none to PHP, which
+     * lets a class have that name.
+     */
+    private function meaning(string $name): string
+    {
+        if (Usages::isReservedType($name) && 'resource' !== strtolower($name)) {
+            return $name;
+        }
+
+        $parts = explode('\\', $name, 2);
+        $first = strtolower($parts[0]);
+        if (isset($this->aliases[$first])) {
+            return $this->aliases[$first].(isset($parts[1]) ? '\\'.$parts[1] : '');
+        }
+
+        return ('' === $this->namespace->name ? '' : $this->namespace->name.'\\').$name;
     }
 
     private function isReserved(string $name): bool
