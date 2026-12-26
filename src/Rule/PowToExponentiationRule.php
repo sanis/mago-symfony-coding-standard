@@ -119,11 +119,17 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
         return $rewrite;
     }
 
-    /** PHP-CS-Fixer leaves a call with `...` anywhere between its parentheses. */
+    /**
+     * PHP-CS-Fixer leaves a call that unpacks or declares variadics anywhere
+     * between its parentheses; the `...` of a first-class callable does neither.
+     */
     private function unpacks(Tokens $tokens, FunctionCall $call): bool
     {
         for ($i = $call->open; $i < $call->close; ++$i) {
-            if ($tokens->is($i, T_ELLIPSIS)) {
+            if (
+                $tokens->is($i, T_ELLIPSIS)
+                && !($tokens->is($tokens->previous($i), ord('(')) && $tokens->is($tokens->next($i), ord(')')))
+            ) {
                 return true;
             }
         }

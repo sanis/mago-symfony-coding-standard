@@ -33,6 +33,7 @@ final class FunctionCallRulesTest extends TestCase
         yield 'no_alias_functions' => ['no_alias_functions', 'namespace N; $x = join(",", $a) . \SizeOf($b);', 'namespace N; $x = implode(",", $a) . \count($b);'];
         yield 'pow_to_exponentiation' => ['pow_to_exponentiation', '$x = pow($a, 2) + \pow($b + 1, -2,);', '$x = $a** 2 + ($b + 1)**( -2);'];
         yield 'pow in pow' => ['pow_to_exponentiation', '$x = pow(pow($a, 2), 3);', '$x = ($a** 2)** 3;'];
+        yield 'pow of a first-class callable' => ['pow_to_exponentiation', '$x = pow(array_sum(array_map(abs(...), $v)), 2) + pow(f(...)(1), 2);', '$x = array_sum(array_map(abs(...), $v))** 2 + f(...)(1)** 2;'];
         yield 'set_type_to_cast' => ['set_type_to_cast', 'settype($a, "integer"); settype($b, "null");', '$a = (int) $a; $b = null;'];
         yield 'string_length_to_empty' => ['string_length_to_empty', '$x = strlen($a) === 0 || 0 < \strlen($b . $c);', '$x = $a === \'\' || \'\' !== ($b . $c);'];
         yield 'modernize_strpos of named arguments' => ['modernize_strpos', '$x = strpos(haystack: $a, needle: $b) === 0;', '$x = str_starts_with(haystack: $a, needle: $b)  ;'];
@@ -96,7 +97,7 @@ final class FunctionCallRulesTest extends TestCase
         yield 'modernize_types_casting with a base' => ['modernize_types_casting', '$x = intval($a, 16) . intval(...$a) . intval(value: $b) . $c->intval($d);'];
         yield 'native_function_casing of another function' => ['native_function_casing', 'namespace N; use function Foo\StrLen; StrLen($a); My_Function(); $o->StrLen(); new StrLen();'];
         yield 'no_alias_functions of an import' => ['no_alias_functions', 'namespace N; use function Foo\join; join($a); Bar\join($a); join(...);'];
-        yield 'pow of named or unpacked arguments' => ['pow_to_exponentiation', 'pow(...$a); pow(base: 2, exponent: 3); pow(2); pow(?, 2);'];
+        yield 'pow of named or unpacked arguments' => ['pow_to_exponentiation', 'pow(...$a); pow(base: 2, exponent: 3); pow(2); pow(?, 2); pow(max(...$v), 2); pow(count([...$a, ...$b]), 2);'];
         yield 'set_type_to_cast used as a value' => ['set_type_to_cast', '$x = settype($a, "int"); settype($a, $type); settype($a, "resource"); \settype($a, "int");'];
         yield 'string_length_to_empty of two' => ['string_length_to_empty', '$x = strlen($a) === 2 || strlen($a) > 1 || 1 + strlen($a) === 0 || strlen(string: $a) === 0;'];
         yield 'array_push of a value and a string' => ['array_push', 'array_push($a, $b, "[$c]");'];
