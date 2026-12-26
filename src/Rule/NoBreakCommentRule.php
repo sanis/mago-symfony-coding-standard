@@ -50,8 +50,10 @@ final class NoBreakCommentRule extends AbstractCodeRule
         for ($index = $code->count() - 1; $index >= 0; --$index) {
             // Not the `default` of a `match`.
             if (
-                $code->is($index, T_CASE) && !isset($enumCases[$index])
-                || $code->is($index, T_DEFAULT) && !$code->is($code->next($index), T_DOUBLE_ARROW)
+                $code->is($index, T_CASE)
+                && !isset($enumCases[$index])
+                || $code->is($index, T_DEFAULT)
+                && !$code->is($code->next($index), T_DOUBLE_ARROW)
             ) {
                 $colon = $this->labelEnd($code, $index);
                 if (null !== $colon) {

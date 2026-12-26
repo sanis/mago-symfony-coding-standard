@@ -150,8 +150,8 @@ final class NoUselessElseRuleTest extends AbstractRuleTestCase
         $this->assertKeepsBehaviour('xyzjoh', $program);
         $this->assertFixes(
             str_replace(
-                ["} else; if", "if (\$a) { return; } else { echo 'h'; }"],
-                ["} ; if", "if (\$a) { return; }   echo 'h'; "],
+                ['} else; if', "if (\$a) { return; } else { echo 'h'; }"],
+                ['} ; if', "if (\$a) { return; }   echo 'h'; "],
                 $program,
             ),
             $program,

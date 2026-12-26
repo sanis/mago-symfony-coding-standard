@@ -84,7 +84,7 @@ abstract class AbstractCodeRule implements Rule
             if (Code::parses(self::patched($source, [...$kept, ...$batch]))) {
                 array_push($kept, ...$batch);
             } elseif (count($batch) > 1) {
-                array_unshift($untried, ...array_chunk($batch, (int) ceil(count($batch) / 2)));
+                array_unshift($untried, ...array_chunk($batch, max(1, (int) ceil(count($batch) / 2))));
             }
         }
 

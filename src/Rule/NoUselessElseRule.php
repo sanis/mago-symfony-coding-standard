@@ -76,7 +76,11 @@ final class NoUselessElseRule extends AbstractCodeRule
         $owners = [];
         for ($index = 0; $index < $code->count(); ++$index) {
             $statement = $code->is($index, T_IF) ? Statement::at($code, $index) : null;
-            foreach ($statement?->parts ?? [] as $part) {
+            if (null === $statement) {
+                continue;
+            }
+
+            foreach ($statement->parts as $part) {
                 if ($code->is($part['keyword'], T_ELSE)) {
                     $owners[$part['keyword']] = [$index, $statement];
                 }

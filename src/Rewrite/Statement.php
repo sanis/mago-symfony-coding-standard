@@ -32,7 +32,8 @@ final class Statement
         public readonly int $end,
         public readonly array $parts,
         public readonly ?int $outerElse,
-    ) {}
+    ) {
+    }
 
     /**
      * The statement starting at `$start`, which is no declaration.
@@ -84,7 +85,7 @@ final class Statement
     {
         do {
             $index = $code->next($index);
-        } while ($code->is($index, T_OPEN_TAG));
+        } while (null !== $index && $code->is($index, T_OPEN_TAG));
 
         return $index;
     }
@@ -198,7 +199,7 @@ final class Statement
 
             $parts[] = $part;
             $end = $part['end'];
-            if ($code->is($next, $last)) {
+            if (null !== $last && $code->is($next, $last)) {
                 break;
             }
         }
@@ -217,8 +218,10 @@ final class Statement
 
         $statement = self::at($code, $body);
 
-        return null === $statement
-            ? null
-            : ['keyword' => $keyword, 'head' => $head, 'body' => $body, 'end' => $statement->end];
+        return (
+            null === $statement
+                ? null
+                : ['keyword' => $keyword, 'head' => $head, 'body' => $body, 'end' => $statement->end]
+        );
     }
 }

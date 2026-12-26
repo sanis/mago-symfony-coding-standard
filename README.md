@@ -336,9 +336,8 @@ To port a rule:
 
 1. Add `src/Rule/<Name>Rule.php`. The extension finds it by itself. Its code is
    `symfony/` followed by the PHP-CS-Fixer rule name.
-2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`.
-   If the rule does the work of a built-in Mago rule, switch that one off in
-   `config/mago.toml`.
+2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`, and
+   switch off in `config/mago.toml` any built-in rule it replaces.
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its
    list of known failures with the cause.
 4. Run `composer docs`.
@@ -346,11 +345,8 @@ To port a rule:
 If its fixes overlap with another rule's and the order matters, also give it
 PHP-CS-Fixer's priority in `src/FixerPriority.php`.
 
-Rules of different groups can still meet in the generated numbers in this
-README, in that list, in shared code such as `src/Syntax/` and `src/Imports/`,
-in `config/mago.toml` and in `map/symfony-page.php`. On a conflict in the
-numbers, take either side and run `composer docs`; in the other files, keep both
-sides' changes.
+On a conflict in `docs/` or in the generated numbers above, take either side and
+run `composer docs`; in the priority list, keep both sides.
 
 ## License
 
