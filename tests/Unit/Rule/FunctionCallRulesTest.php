@@ -55,6 +55,9 @@ final class FunctionCallRulesTest extends TestCase
         yield 'is_null negated twice' => ['is_null', '$x = !!is_null($a);', '$x = !(null !== $a);'];
         yield 'is_null negated before a tighter operator' => ['is_null', '$x = !is_null($a) ** 2; $y = !is_null($b) instanceof \stdClass; $z = !is_null($c)[0]; $w = !is_null($d) * 5;', '$x = !(null === $a) ** 2; $y = !(null === $b) instanceof \stdClass; $z = !(null === $c)[0]; $w = (null !== $d) * 5;'];
         yield 'is_null after a concatenation' => ['is_null', '$x = \'a\'.is_null($a);', '$x = \'a\'.(null === $a);'];
+        yield 'is_null before a member or a call' => ['is_null', '$x = is_null($a)->p; $y = !is_null($b)::X; $z = !is_null($c)?->p; $w = !is_null($d)();', '$x = (null === $a)->p; $y = !(null === $b)::X; $z = !(null === $c)?->p; $w = !(null === $d)();'];
+        yield 'modernize_types_casting before a member or a call' => ['modernize_types_casting', '$x = strval(new C())::v(); $y = strval($a)(); $z = intval($b)->p;', '$x = ((string) (new C()))::v(); $y = ((string) $a)(); $z = ((int) $b)->p;'];
+        yield 'pow before a member or a call' => ['pow_to_exponentiation', '$x = pow($a, 2)->p; $y = pow($a, 2)::make(); $z = pow($a, 2)();', '$x = ($a** 2)->p; $y = ($a** 2)::make(); $z = ($a** 2)();'];
         yield 'no_alias_functions of a qualified call under an import' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = \sizeof($a);', 'namespace N; use function Foo\count; $x = \count($a);'];
         yield 'modernize_strpos of a qualified call in its own namespace' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return \strpos($a, $b) !== false; }', 'namespace N; function str_contains($a, $b) { return \str_contains($a, $b)  ; }'];
         yield 'is_null of a coalescing assignment' => ['is_null', '$x = is_null($a ??= f()) || $b;', '$x = null === ($a ??= f()) || $b;'];
@@ -106,6 +109,8 @@ final class FunctionCallRulesTest extends TestCase
         yield 'no_alias_functions to a global function the file declares' => ['no_alias_functions', 'if (!function_exists("implode")) { function implode($a, $b) {} } join(",", $a);'];
         yield 'modernize_strpos in a global polyfill' => ['modernize_strpos', 'if (!function_exists("str_contains")) { function str_contains($h, $n) { return "" === $n || false !== strpos($h, $n) || false !== \strpos($h, $n); } }'];
         yield 'modernize_strpos of a member named false' => ['modernize_strpos', '$x = Flag::FALSE !== strpos($a, $b); $y = Flag::FALSE === strpos($a, $b); $z = $o->false === strpos($a, $b); $w = $o?->false !== strpos($a, $b);'];
+        yield 'modernize_strpos before a member' => ['modernize_strpos', '$x = 0 === strpos($a, $b)->p; $y = false !== strpos($a, $b)::X;'];
+        yield 'string_length_to_empty before a member' => ['string_length_to_empty', '$x = 0 === strlen($a)->p; $y = 0 < strlen($a)::X;'];
         yield 'modernize_strpos of unpacked arguments' => ['modernize_strpos', '$x = strpos($a, ...$b) === 0; $y = false !== \strpos(...$a, ...$b);'];
     }
 

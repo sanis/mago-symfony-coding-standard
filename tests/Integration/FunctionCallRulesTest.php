@@ -28,6 +28,42 @@ final class FunctionCallRulesTest extends TestCase
         'set_type_to_cast',
     ];
 
+    /** PHP runs the code before and after, so it says whether the fixes kept its meaning. */
+    public function testAnIsNullArgumentStaysWholeWhenTheCallAroundItBecomesAnOperator(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            $a = null;
+
+            return [
+                pow(is_null($a), 2),
+                pow(2, is_null($a)) === 2,
+                pow(is_null($a), is_null($a),),
+                pow( is_null($a) , 2),
+                \pow(\is_null($a), 2),
+                strlen(is_null($a)) === 0,
+                0 < \strlen(is_null($a)),
+                is_null(pow(is_null($a), 2)),
+                strlen(pow(is_null($a), 2)) === 0,
+                pow(+intval('3.7'), 2),
+            ];
+
+            PHP;
+        $rules = ['symfony/is_null', 'symfony/modernize_types_casting', 'symfony/pow_to_exponentiation', 'symfony/string_length_to_empty'];
+
+        $fixed = (new MagoWorkspace())->fix(['Case' => $source], '8.5', $rules, safety: ['--potentially-unsafe'])['Case'];
+
+        self::assertStringNotContainsString('pow(', $fixed);
+        self::assertStringNotContainsString('is_null(', $fixed);
+        self::assertSame(self::evaluate($source), self::evaluate($fixed), $fixed);
+    }
+
+    private static function evaluate(string $source): mixed
+    {
+        return eval(substr($source, strlen('<?php')));
+    }
+
     public function testTheyWriteWhatPhpCsFixerWritesTogether(): void
     {
         $source = <<<'PHP'

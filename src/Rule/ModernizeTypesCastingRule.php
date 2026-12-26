@@ -97,6 +97,10 @@ final class ModernizeTypesCastingRule extends AbstractFunctionCallRule
     {
         $after = $tokens->next($call->close);
         $before = $this->before($tokens, $call->name);
+        // `pow_to_exponentiation` adds no parentheses for a leading `+`.
+        if (null !== $before && '+' === $tokens->all[$before]->text) {
+            $before = $this->before($tokens, $before);
+        }
 
         if (null === $after || ',' !== $tokens->all[$after]->text) {
             return false;

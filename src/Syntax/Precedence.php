@@ -58,8 +58,8 @@ final class Precedence
         return (
             self::of($tokens, $before) >= $level
                 || self::of($tokens, $after) >= $level
-                // An offset binds tighter than any operator.
-                || $tokens->is($after, ord('['), ord('{'))
+                // An offset, a member or a call binds tighter than any operator.
+                || $tokens->is($after, ord('['), ord('{'), ord('('), T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
         );
     }
 

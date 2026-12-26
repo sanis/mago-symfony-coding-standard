@@ -36,6 +36,7 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
     protected function fixes(GlobalFunctionCalls $calls): iterable
     {
         $tokens = $calls->tokens;
+        $comparisons = array_fill_keys(array_column(IsNullRule::rewritten($calls), 'name'), true);
         foreach ($calls->named('strlen') as $call) {
             if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments()) {
                 continue;
@@ -76,7 +77,7 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
             $rewrite->replace($operator, $replacement);
             $rewrite->replace($operand, "''");
             $rewrite->delete($call->name);
-            if (!$this->keepsParentheses($tokens, $call->open, $call->close)) {
+            if (!$this->keepsParentheses($tokens, $call->open, $call->close, $comparisons)) {
                 $rewrite->delete($call->open, $call->close);
             }
 
@@ -117,8 +118,12 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
         );
     }
 
-    /** Whether the argument is more than a variable, a property or a call. */
-    private function keepsParentheses(Tokens $tokens, int $open, int $close): bool
+    /**
+     * Whether the argument is more than a variable, a property or a call that stays one.
+     *
+     * @param array<int, true> $comparisons the name tokens of calls that become comparisons
+     */
+    private function keepsParentheses(Tokens $tokens, int $open, int $close, array $comparisons): bool
     {
         $first = (int) $tokens->next($open);
         if ($tokens->is($first, T_INT_CAST, T_BOOL_CAST, T_DOUBLE_CAST, T_STRING_CAST, T_ARRAY_CAST, T_OBJECT_CAST)) {
@@ -126,6 +131,10 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
         }
 
         for ($i = $first; $i < $close; ++$i) {
+            if (isset($comparisons[$i])) {
+                return true;
+            }
+
             if ($tokens->is($i, T_VARIABLE, T_STRING, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT)) {
                 continue;
             }

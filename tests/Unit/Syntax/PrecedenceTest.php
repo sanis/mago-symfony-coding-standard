@@ -51,6 +51,13 @@ final class PrecedenceTest extends TestCase
             yield $after.' leaves a comparison whole' => [false, Precedence::EQUALITY, 'return', $after];
         }
 
+        // A member or a call takes the last operand before any operator does.
+        foreach (['::X', '->p', '?->p', '()'] as $after) {
+            yield $after.' after a comparison' => [true, Precedence::EQUALITY, '$x =', $after];
+            yield $after.' after a cast' => [true, Precedence::CAST, '', $after];
+            yield $after.' after a power' => [true, Precedence::POW, '', $after];
+        }
+
         yield '** after a cast' => [true, Precedence::CAST, '', '** 2'];
         yield 'an offset after a cast' => [true, Precedence::CAST, '', '[0]'];
         yield 'instanceof after a cast' => [false, Precedence::CAST, '', 'instanceof B'];

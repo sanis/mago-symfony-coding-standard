@@ -39,9 +39,9 @@ final class IsNullRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         $outer = null;
-        foreach ($calls->named('is_null') as $call) {
+        foreach (self::rewritten($calls) as $call) {
             // A call inside one being rewritten waits, to see what surrounds it then.
-            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || true === $outer?->contains($call)) {
+            if (true === $outer?->contains($call)) {
                 continue;
             }
 
@@ -51,13 +51,31 @@ final class IsNullRule extends AbstractFunctionCallRule
         }
     }
 
+    /**
+     * The calls this rule turns into comparisons. A rule that removes the
+     * brackets around one has to keep them apart, as both can happen in one pass.
+     *
+     * @return list<FunctionCall>
+     */
+    public static function rewritten(GlobalFunctionCalls $calls): array
+    {
+        return array_values(array_filter(
+            $calls->named('is_null'),
+            static fn (FunctionCall $call): bool => 1 === count($call->arguments) && $call->hasOnlyPlainArguments(),
+        ));
+    }
+
     private function compare(Tokens $tokens, FunctionCall $call): Rewrite
     {
         $rewrite = new Rewrite($tokens);
         $left = $this->before($tokens, $call->name);
         $after = $tokens->next($call->close);
-        // `**`, `instanceof` and an offset bind tighter than `!`, which then stays.
-        $negated = null !== $left && '!' === $tokens->all[$left]->text && !$tokens->is($after, T_POW, T_INSTANCEOF, ord('['));
+        // `**`, `instanceof`, an offset, a member and a call bind tighter than `!`, which then stays.
+        $negated =
+            null !== $left
+            && '!' === $tokens->all[$left]->text
+            && !$tokens->is($after, T_INSTANCEOF)
+            && !Precedence::splits($tokens, null, $after, Precedence::CAST);
         if ($negated) {
             $rewrite->deleteWhitespaceAfter($left);
             $rewrite->delete($left);

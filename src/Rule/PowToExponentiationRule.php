@@ -66,12 +66,14 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
             fn (FunctionCall $call): bool => 2 === count($call->arguments) && $call->hasOnlyPlainArguments() && !$this->unpacks($tokens, $call),
         ));
 
+        $comparisons = array_fill_keys(array_column(IsNullRule::rewritten($calls), 'name'), true);
+
         // A call and the calls inside it are one issue, so that any depth takes one pass.
         $outer = null;
         $nest = [];
         foreach ($powers as $call) {
             if (null !== $outer && !$outer->contains($call)) {
-                yield $outer->name => $this->rewrite($tokens, $nest);
+                yield $outer->name => $this->rewrite($tokens, $nest, $comparisons);
                 $nest = [];
             }
 
@@ -80,15 +82,17 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
         }
 
         if (null !== $outer) {
-            yield $outer->name => $this->rewrite($tokens, $nest);
+            yield $outer->name => $this->rewrite($tokens, $nest, $comparisons);
         }
     }
 
-    /** @param list<FunctionCall> $nest the calls in source order */
-    private function rewrite(Tokens $tokens, array $nest): Rewrite
+    /**
+     * @param list<FunctionCall> $nest      the calls in source order
+     * @param array<int, true>   $operators the name tokens of calls other rules turn into operators
+     */
+    private function rewrite(Tokens $tokens, array $nest, array $operators): Rewrite
     {
         $rewrite = new Rewrite($tokens);
-        $converted = [];
         // Inner calls first: an outer one then knows of their `**` and adds parentheses.
         foreach (array_reverse($nest) as $call) {
             $rewrite->delete($call->name, $call->open, $call->close);
@@ -98,7 +102,7 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
 
             $rewrite->replace($call->arguments[0][1] + 1, '**');
             foreach ($call->arguments as [$start, $end]) {
-                if ($this->needsParentheses($tokens, $start, $end, $converted)) {
+                if ($this->needsParentheses($tokens, $start, $end, $operators)) {
                     $rewrite->prepend($start, '(');
                     $rewrite->append($end, ')');
                 }
@@ -109,7 +113,7 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
                 $rewrite->append($call->close, ')');
             }
 
-            $converted[$call->name] = true;
+            $operators[$call->name] = true;
         }
 
         return $rewrite;
@@ -127,11 +131,11 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
         return false;
     }
 
-    /** @param array<int, true> $converted the name tokens of calls that become `**` */
-    private function needsParentheses(Tokens $tokens, int $start, int $end, array $converted): bool
+    /** @param array<int, true> $operators the name tokens of calls that become operators */
+    private function needsParentheses(Tokens $tokens, int $start, int $end, array $operators): bool
     {
         for ($i = $start; $i <= $end; ++$i) {
-            if (isset($converted[$i])) {
+            if (isset($operators[$i])) {
                 return true;
             }
 
