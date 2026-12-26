@@ -53,7 +53,6 @@ deprecated-cast = { enabled = true }
 deprecated-shell-execute-string = { enabled = true }
 deprecated-switch-semicolon = { enabled = true }
 explicit-nullable-param = { enabled = true }
-no-alias-function = { enabled = true }
 no-alternative-syntax = { enabled = true }
 no-empty-comment = { enabled = true }
 no-legacy-constructor = { enabled = true }
@@ -66,8 +65,6 @@ no-short-bool-cast = { enabled = true }
 no-unused-closure-capture = { enabled = true }
 prefer-pre-increment = { enabled = true }
 prefer-self = { enabled = true }
-str-contains = { enabled = true }
-str-starts-with = { enabled = true }
 switch-continue-to-break = { enabled = true }
 
 # Built-in rules that check what the Symfony coding standard page asks for and
@@ -84,6 +81,11 @@ property-name = { enabled = true }
 single-class-per-file = { enabled = true }
 trait-name = { enabled = true, psr = true }
 variable-name = { enabled = true, camel = true, either = false }
+
+# Rules of the extension do the work of these, as PHP-CS-Fixer does it.
+no-alias-function = { enabled = false }
+str-contains = { enabled = false }
+str-starts-with = { enabled = false }
 
 # Their fixes change code that Symfony accepts, or break it.
 braced-string-interpolation = { enabled = false }

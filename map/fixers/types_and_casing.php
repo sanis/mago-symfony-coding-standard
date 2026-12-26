@@ -13,7 +13,7 @@ return [
     'lowercase_static_reference' => Entry::formatter(),
     'magic_constant_casing' => Entry::planned(),
     'magic_method_casing' => Entry::planned(),
-    'native_function_casing' => Entry::planned(),
+    'native_function_casing' => Entry::extension('native_function_casing'),
     'native_type_declaration_casing' => Entry::formatter(),
     'no_short_bool_cast' => Entry::reports('no-short-bool-cast'),
     'no_unset_cast' => Entry::impossible('The `(unset)` cast does not compile on PHP 8.'),

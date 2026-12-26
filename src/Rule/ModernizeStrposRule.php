@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Rule;
+
+use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Rewrite;
+use Sanis\MagoSymfony\Syntax\Tokens;
+
+/**
+ * PHP-CS-Fixer `modernize_strpos`: `strpos($a, $b) === 0` becomes
+ * `str_starts_with($a, $b)` and `!== false` becomes `str_contains()`. Symfony
+ * leaves `stripos()` as it is.
+ *
+ * Ported from `ModernizeStrposFixer` (MIT, see THIRD_PARTY_NOTICES.md).
+ */
+final class ModernizeStrposRule extends AbstractFunctionCallRule
+{
+    private const HIGHER_PRECEDENCE = [T_DEC, T_INC, T_INSTANCEOF, T_IS_GREATER_OR_EQUAL, T_IS_SMALLER_OR_EQUAL, T_POW, T_SL, T_SR];
+
+    protected function fixerName(): string
+    {
+        return 'modernize_strpos';
+    }
+
+    protected function name(): string
+    {
+        return 'Modernize strpos';
+    }
+
+    protected function message(): string
+    {
+        return 'Use `str_starts_with()` or `str_contains()` instead of comparing `strpos()`.';
+    }
+
+    protected function fixes(GlobalFunctionCalls $calls): iterable
+    {
+        $tokens = $calls->tokens;
+        foreach ($calls->named('strpos') as $call) {
+            if (2 !== count($call->arguments) || !$call->hasOnlyPlainArguments()) {
+                continue;
+            }
+
+            $comparison = $this->comparison($tokens, $call->name, fn (int $index): ?int => $this->before($tokens, $index))
+                ?? $this->comparison($tokens, $call->close, $tokens->next(...));
+            if (null === $comparison) {
+                continue;
+            }
+
+            [$operator, $operand] = $comparison;
+            $atStart = '0' === $tokens->all[$operand]->text;
+            $negated = $tokens->is($operator, $atStart ? T_IS_NOT_IDENTICAL : T_IS_IDENTICAL);
+
+            $rewrite = new Rewrite($tokens);
+            $rewrite->delete($operator, $operand);
+            $rewrite->replace($call->name, ($negated ? '!' : '').($call->qualified ? '\\' : '').($atStart ? 'str_starts_with' : 'str_contains'));
+
+            yield $call->name => $rewrite;
+        }
+    }
+
+    /**
+     * The `=== 0` or `!== false` on one side of the call.
+     *
+     * @param \Closure(int): ?int $step the next token away from the call
+     *
+     * @return array{int, int}|null the operator and the operand
+     */
+    private function comparison(Tokens $tokens, int $from, \Closure $step): ?array
+    {
+        $operator = $step($from);
+        if (null === $operator || !$tokens->is($operator, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL)) {
+            return null;
+        }
+
+        $operand = $step($operator);
+        if (null === $operand || '0' !== $tokens->all[$operand]->text && 'false' !== strtolower($tokens->all[$operand]->text)) {
+            return null;
+        }
+
+        $beyond = $step($operand);
+        if (null !== $beyond && ($tokens->is($beyond, ...self::HIGHER_PRECEDENCE) || in_array($tokens->all[$beyond]->text, ['!', '%', '*', '+', '-', '.', '/', '<', '>', '~'], true))) {
+            return null;
+        }
+
+        return [$operator, $operand];
+    }
+}

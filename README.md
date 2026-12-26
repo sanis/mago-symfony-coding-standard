@@ -75,9 +75,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 64 (36 by the formatter, 3 by built-in Mago rules, 25 by this extension) |
+| done | 74 (36 by the formatter, 3 by built-in Mago rules, 35 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 91 (63 with nothing yet, 28 covered in part) |
+| needs an extension rule | 81 (55 with nothing yet, 26 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
@@ -115,11 +115,10 @@ Elsewhere:
 
 - `mago format` drops a final `?>` that ends a `use`, `namespace` or `const`
   declaration without `;`, and adds no `;`, which leaves invalid code.
-- With `--potentially-unsafe`, fixes can change what code does:
-  `no-alias-function` and `str-contains` or `str-starts-with` also rewrite calls
-  to a namespace's own function of that name, `str-starts-with` rewrites
-  `strpos() == 0`, and `prefer-self` replaces the class name inside closures
-  (`A::class`, `A::X`, `new A()`, `A::f()`) even where they may be rebound.
+- With `--potentially-unsafe`, fixes can change what code does: the rules that
+  rewrite function calls do not know the functions a namespace declares in other
+  files, and `prefer-self` replaces the class name inside closures (`A::class`,
+  `A::X`, `new A()`, `A::f()`) even where they may be rebound.
 - `yoda-conditions` also swaps comparisons with arrays and function calls that
   PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
   changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as
