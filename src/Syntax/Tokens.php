@@ -113,7 +113,7 @@ final class Tokens
             $token = $this->all[$i];
             if ($token->id === $closing) {
                 ++$depth;
-            } elseif ($token->is($openings) && --$depth === 0) {
+            } elseif ($token->is($openings) && 0 === --$depth) {
                 return $i;
             }
         }
