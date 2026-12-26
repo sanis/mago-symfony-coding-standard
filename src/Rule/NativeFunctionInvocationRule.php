@@ -95,8 +95,11 @@ final class NativeFunctionInvocationRule extends AbstractFunctionCallRule
                     continue;
                 }
 
-                if (!$qualified && $calls->importsUnderItsOwnName($call->function)
-                    && ($importsGlobals ??= GlobalImports::apply(new Buffer(implode('', array_column($calls->tokens->all, 'text')))))) {
+                if (
+                    !$qualified
+                    && $calls->importsUnderItsOwnName($call->function)
+                    && ($importsGlobals ??= GlobalImports::apply(new Buffer(implode('', array_column($calls->tokens->all, 'text')))))
+                ) {
                     continue;
                 }
 

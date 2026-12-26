@@ -353,9 +353,10 @@ If its fixes overlap with another rule's and the order matters, also give it
 PHP-CS-Fixer's priority in `src/FixerPriority.php`.
 
 Rules of different groups can still meet in the generated numbers in this
-README, in that list, in `config/mago.toml` and in `map/symfony-page.php`. On a
-conflict in the numbers, take either side and run `composer docs`; in the other
-files, keep both sides' changes.
+README, in that list, in shared code such as `src/Syntax/` and `src/Imports/`,
+in `config/mago.toml` and in `map/symfony-page.php`. On a conflict in the
+numbers, take either side and run `composer docs`; in the other files, keep both
+sides' changes.
 
 ## License
 
