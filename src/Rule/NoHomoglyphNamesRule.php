@@ -49,6 +49,17 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
             }
         }
 
+        // Renaming one of two declarations onto the other would declare it twice.
+        $declared = [];
+        foreach ($tokens->all as $index => $token) {
+            if ($token->is([T_FUNCTION, T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM, T_CONST])) {
+                $name = $tokens->next($index);
+                if (null !== $name && $tokens->is($name, T_STRING)) {
+                    $declared[strtolower($tokens->all[$name]->text)] = true;
+                }
+            }
+        }
+
         foreach ($tokens->all as $index => $token) {
             // PHP-CS-Fixer splits qualified names into their parts, all of them names.
             if (!$token->is([T_VARIABLE, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE]) || isset($interpolated[$token->text])) {
@@ -61,7 +72,11 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
                 static fn (array $match): string => Homoglyphs::REPLACEMENTS[$match[0]] ?? $match[0],
                 $token->text,
             );
-            if (null === $replaced || $replaced === $token->text) {
+            if (
+                null === $replaced
+                || $replaced === $token->text
+                || isset($declared[strtolower($token->text)], $declared[strtolower($replaced)])
+            ) {
                 continue;
             }
 

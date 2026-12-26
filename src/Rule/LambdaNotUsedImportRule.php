@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;

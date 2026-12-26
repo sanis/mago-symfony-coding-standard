@@ -50,19 +50,8 @@ final class StaticLambdaRule extends AbstractTokenRule
     {
         $nodes = new Nodes($tokens, $file);
         foreach ($nodes->of(NodeKind::Closure, NodeKind::ArrowFunction) as $function) {
-            $keyword = null;
-            $static = false;
-            foreach ($nodes->children($function) as $child) {
-                if (NodeKind::Keyword !== $child->kind && NodeKind::Modifier !== $child->kind) {
-                    continue;
-                }
-
-                $word = strtolower($nodes->text($child));
-                $static = $static || 'static' === $word;
-                if ('function' === $word || 'fn' === $word) {
-                    $keyword = $nodes->first($child);
-                }
-            }
+            $keyword = $this->keyword($tokens, $nodes, $function);
+            $static = null !== $keyword && $tokens->is($tokens->previous($keyword), T_STATIC);
 
             // A closure's body is its block, an arrow function's its expression.
             $children = $nodes->children($function);
@@ -92,6 +81,22 @@ final class StaticLambdaRule extends AbstractTokenRule
         }
     }
 
+    /** The `function` or `fn` of a closure, which attributes may stand before. */
+    private function keyword(Tokens $tokens, Nodes $nodes, Node $function): ?int
+    {
+        for ($i = $nodes->first($function), $last = $nodes->last($function); null !== $i && $i <= $last; $i = $tokens->next($i)) {
+            if ($tokens->is($i, T_FUNCTION, T_FN)) {
+                return $i;
+            }
+
+            if ($tokens->is($i, T_ATTRIBUTE)) {
+                $i = $tokens->blockEnd($i) ?? $i;
+            }
+        }
+
+        return null;
+    }
+
     private function mayReachThis(Tokens $tokens, Nodes $nodes, int $first, int $last): bool
     {
         // The methods of a class have a `$this` of their own.
@@ -112,8 +117,10 @@ final class StaticLambdaRule extends AbstractTokenRule
 
             $token = $tokens->all[$i];
             if (
-                $token->is(T_VARIABLE) && '$this' === strtolower($token->text)
-                || $token->is(T_STRING) && 'parent' === strtolower($token->text)
+                $token->is(T_VARIABLE)
+                && '$this' === strtolower($token->text)
+                || $token->is(T_STRING)
+                && 'parent' === strtolower($token->text)
                 || FunctionBodies::isIndirect($tokens, $i)
             ) {
                 return true;

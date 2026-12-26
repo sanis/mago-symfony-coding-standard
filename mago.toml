@@ -10,7 +10,8 @@ includes = ["vendor"]
 [extension-hosts.symfony]
 command = ["php", "bin/worker.php"]
 
-# The preset leaves this on. This repository was written without the `\` it asks
-# for, and adding them is a change of its own.
+# The preset leaves these on. This repository was written without the `\` they
+# ask for, and adding them is a change of its own.
 [linter.rules]
+"symfony/native_constant_invocation" = { enabled = false }
 "symfony/native_function_invocation" = { enabled = false }

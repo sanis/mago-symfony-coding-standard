@@ -58,7 +58,7 @@ final class NativeConstantInvocationRule extends AbstractTokenRule
             }
 
             // A constant the file imports.
-            if ($file->getResolvedName($node)?->imported ?? false) {
+            if (true === $file->getResolvedName($node)?->imported) {
                 continue;
             }
 

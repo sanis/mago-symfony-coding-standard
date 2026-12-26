@@ -111,9 +111,11 @@ final class Nodes
 
         $children = $this->file->getChildren($node);
 
-        return 3 === count($children)
-            ? [$this->unwrap($children[0]), strtolower($this->text($children[1])), $this->unwrap($children[2])]
-            : null;
+        return (
+            3 === count($children)
+                ? [$this->unwrap($children[0]), strtolower($this->text($children[1])), $this->unwrap($children[2])]
+                : null
+        );
     }
 
     /**
