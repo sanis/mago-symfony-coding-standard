@@ -120,9 +120,10 @@ Elsewhere:
   declaration without `;`, and adds no `;`, which leaves invalid code. Running
   `mago lint --fix` first adds it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
-  rewrite function calls do not know the functions a namespace declares in other
-  files, and `symfony/modern_serialization_methods` renames `__sleep` without
-  changing what it returns, though `__serialize` has to return the data.
+  rewrite function calls do not know the functions and constants a namespace
+  declares in other files, and `symfony/modern_serialization_methods` renames
+  `__sleep` without changing what it returns, though `__serialize` has to return
+  the data.
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
   becomes `null === $a.'x'`, and both then give another result. With a comparison
   after it, as in `is_null($a).'x' === '1'`, the second does not parse.
@@ -133,8 +134,8 @@ Elsewhere:
   where `$s` is a string; `\M_PI` is written even where the namespace declares its
   own `M_PI`; and `foo() ? foo() : $a` becomes `foo() ?: $a`, which calls `foo()`
   once. These need `--potentially-unsafe`.
-- Unlike PHP-CS-Fixer, the rules write no unqualified function name that a
-  declaration or an import in the same file would take over, and they add
+- Unlike PHP-CS-Fixer, the rules write no unqualified function or constant name
+  that a declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they
   write.
 - As PHP-CS-Fixer, `sprintf($a)` becomes `$a`, which differs where `$a` holds a

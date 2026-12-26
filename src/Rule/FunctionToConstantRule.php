@@ -19,8 +19,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * `get_class($this)` and `get_called_class()` `static::class`.
  *
  * Unlike PHP-CS-Fixer it leaves a call that is used further, one whose constant
- * the file declares or imports under the same name, and one in a named function
- * outside classes, where `self` and `static` do not compile.
+ * the file declares or imports under the same name, and one directly in a named
+ * function outside classes, where `self` and `static` do not compile.
  *
  * Ported from `FunctionToConstantFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -177,7 +177,8 @@ final class FunctionToConstantRule extends AbstractFunctionCallRule
                 ++$ternaries;
             } elseif (
                 $tokens->is($i, ord(')'), ord(']'), ord('}'), ord(','), ord(';'), T_CLOSE_TAG)
-                || $tokens->is($i, ord(':')) && 0 === $ternaries--
+                || $tokens->is($i, ord(':'))
+                && 0 === $ternaries--
             ) {
                 return false;
             }

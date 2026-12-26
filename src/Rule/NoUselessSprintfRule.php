@@ -246,8 +246,10 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
                 && (
                     null === $after
                     || $tokens->is($after, T_CLOSE_TAG, ord(')'), ord(']'), ord(','), ord(';'), ord('}'))
-                    || !$weak && $tokens->is($after, T_DOUBLE_ARROW)
-                    || $tokens->is($after, ord(':')) && $tokens->is($before, T_CASE)
+                    || !$weak
+                    && $tokens->is($after, T_DOUBLE_ARROW)
+                    || $tokens->is($after, ord(':'))
+                    && $tokens->is($before, T_CASE)
                 )
         );
     }
