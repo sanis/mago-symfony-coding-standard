@@ -110,7 +110,7 @@ final class Comments
             $token->is(T_STATIC) => !$this->tokens->is($this->tokens->next($next), T_DOUBLE_COLON),
             $token->is([T_FOR, T_FOREACH, T_IF, T_SWITCH, T_WHILE]) => $this->namesVariableInCondition($next, $comment),
             $token->is(T_VARIABLE) => $this->isAssigned($next),
-            $token->is([T_LIST, T_PRINT, T_ECHO]) => $this->namesVariable($next, $this->tokens->nextOf($next, ')'), $comment),
+            $token->is([T_LIST, T_PRINT, T_ECHO]) => $this->namesVariable($next, $this->firstCloseParenthesis($next), $comment),
             ord('[') === $token->id => $this->namesVariable($next, $this->firstListEnd($next), $comment),
             // A trait use.
             $token->is(T_USE) => $this->classBodies->isMember($next),
@@ -176,6 +176,43 @@ final class Comments
         }
 
         return false;
+    }
+
+    /** Where PHP-CS-Fixer stops looking for names: the first `)`, unless it closes a `(new ...)`. */
+    private function firstCloseParenthesis(int $from): ?int
+    {
+        $close = $this->tokens->nextOf($from, ')');
+        while (null !== $close && $this->wrapsInstantiation($this->blockStart($close))) {
+            $close = $this->tokens->nextOf($close, ')');
+        }
+
+        return $close;
+    }
+
+    /** As PHP-CS-Fixer's `BraceClassInstantiationTransformer` tells these parentheses from others. */
+    private function wrapsInstantiation(?int $open): bool
+    {
+        return null !== $open
+            && $this->tokens->is($this->tokens->next($open), T_NEW)
+            && !$this->tokens->is(
+                $this->tokens->previous($open),
+                ord(')'),
+                ord(']'),
+                T_ARRAY,
+                T_CLASS,
+                T_ELSEIF,
+                T_FOR,
+                T_FOREACH,
+                T_IF,
+                T_STATIC,
+                T_STRING,
+                T_NAME_QUALIFIED,
+                T_NAME_FULLY_QUALIFIED,
+                T_NAME_RELATIVE,
+                T_SWITCH,
+                T_VARIABLE,
+                T_WHILE,
+            );
     }
 
     /** Where PHP-CS-Fixer stops looking for names: the first `]` closing a list, even a nested one. */

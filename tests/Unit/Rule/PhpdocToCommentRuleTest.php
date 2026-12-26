@@ -39,7 +39,7 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
         );
     }
 
-    public function testKeepsDocblocksNamingAVariableBeforeTheFirstListEnds(): void
+    public function testKeepsDocblocksNamingAVariableBeforeTheSearchEnds(): void
     {
         $this->assertAccepts(
             <<<'PHP'
@@ -49,6 +49,9 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
 
                 /** @var string $b */
                 echo "Error ($a)".$b;
+
+                /** @var Foo $x */
+                echo (new Foo)->bar($x);
 
                 /** @var int $b */
                 [$a[0], $b] = $z;
@@ -87,6 +90,9 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
 
                 if ($q) /* @var int $b */ [$b] = $z;
 
+                /* @var Foo $x */
+                echo \strlen(new Foo).$x;
+
                 PHP,
             <<<'PHP'
                 <?php
@@ -103,6 +109,9 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
                 }
 
                 if ($q) /** @var int $b */ [$b] = $z;
+
+                /** @var Foo $x */
+                echo \strlen(new Foo).$x;
 
                 PHP,
         );

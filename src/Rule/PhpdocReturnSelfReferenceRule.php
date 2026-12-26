@@ -6,9 +6,9 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
+use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
-use Sanis\MagoSymfony\PhpDoc\Preg;
-use Sanis\MagoSymfony\PhpDoc\TypeExpression;
+use Sanis\MagoSymfony\PhpDoc\TypeNode;
 use Sanis\MagoSymfony\Syntax\ClassBodies;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -97,22 +97,11 @@ final class PhpdocReturnSelfReferenceRule extends AbstractDocBlockRule
             static fn (string $type): string => self::REPLACEMENTS[strtolower($type)] ?? $type,
             $types,
         );
-        $pattern = '{^(?:\h*\*|/\*\*)[\h*]*@return\h+'.TypeExpression::REGEX_TYPES.'(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
-        if ($types === $replaced || !Preg::match($pattern, $annotation->getContent(), $matches)) {
+        if ($types === $replaced) {
             return;
         }
 
-        $original = $matches['types'];
-        $glue = Preg::match('/^\h*([|&])/', substr($original, strlen($types[0])), $found) ? $found[1] : '|';
-        $lines = Preg::split('/([^\n\r]+\R*)/', implode($glue, $replaced));
-
-        // A type written over several lines is replaced line by line.
-        foreach (Preg::split('/([^\n\r]+\R*)/', $original) as $offset => $part) {
-            $line = $doc->getLine($annotation->start + $offset);
-            $position = null === $line ? false : strpos($line->content, $part);
-            if (null !== $line && false !== $position && isset($lines[$offset])) {
-                $line->content = substr_replace($line->content, $lines[$offset], $position, strlen($part));
-            }
-        }
+        $glue = (new TypeNode((string) $annotation->getTypesContent()))->getTypesGlue() ?? '|';
+        AnnotationTypes::write($doc, $annotation, implode($glue, $replaced));
     }
 }
