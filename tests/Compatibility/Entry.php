@@ -8,11 +8,11 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 final class Entry
 {
     /**
-     * @param list<string> $rules Mago lint codes that do the work
-     * @param bool         $fixes whether those rules fix what they report
-     * @param string|null  $php   the lowest project PHP version the rules run on, when above 8.1
-     * @param bool         $needsRule whether an extension rule is still needed, because what
-     *                            Mago does on its own covers too little
+     * @param list<string> $rules             Mago lint codes that do the work
+     * @param bool         $fixes             whether those rules fix what they report
+     * @param string|null  $php               the lowest project PHP version the rules run on, when above 8.1
+     * @param bool         $needsRule         whether an extension rule is still needed, because what
+     *                                        Mago does on its own covers too little
      * @param bool         $potentiallyUnsafe whether some of the fixes need `--potentially-unsafe`
      */
     private function __construct(

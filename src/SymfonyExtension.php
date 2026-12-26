@@ -29,7 +29,8 @@ final class SymfonyExtension
     }
 
     /**
-     * Every class in `Rule/`, so that adding a rule touches no shared list.
+     * Every class in `Rule/`, so that adding a rule touches no shared list,
+     * in the order their fixes have precedence.
      *
      * @return list<Rule>
      */
@@ -42,6 +43,8 @@ final class SymfonyExtension
             $class = __NAMESPACE__.'\\Rule\\'.basename($file, '.php');
             $rules[] = new $class();
         }
+
+        usort($rules, static fn (Rule $a, Rule $b): int => FixerPriority::of($b->getDefinition()->code) <=> FixerPriority::of($a->getDefinition()->code));
 
         return $rules;
     }

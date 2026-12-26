@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony;
+
+/**
+ * PHP-CS-Fixer's priorities, for the rules whose order matters.
+ *
+ * Mago has none, but of two fixes that overlap it keeps the one of the rule
+ * registered first. Registered from the highest priority down, the docblock
+ * rules therefore change a docblock in PHP-CS-Fixer's order, one per pass.
+ */
+final class FixerPriority
+{
+    private const PRIORITIES = [
+        'phpdoc_to_comment' => 25,
+        'phpdoc_annotation_without_dot' => 17,
+        'phpdoc_types' => 16,
+        'phpdoc_scalar' => 15,
+        'general_phpdoc_tag_rename' => 11,
+        'phpdoc_no_alias_tag' => 11,
+        'phpdoc_no_access' => 10,
+        'phpdoc_no_package' => 10,
+        'phpdoc_return_self_reference' => 10,
+        'no_superfluous_phpdoc_tags' => 6,
+        'phpdoc_no_useless_inheritdoc' => 6,
+        'no_empty_phpdoc' => 3,
+        'phpdoc_order' => -2,
+        'phpdoc_separation' => -3,
+        'phpdoc_trim' => -5,
+        'phpdoc_single_line_var_spacing' => -10,
+        'no_blank_lines_after_phpdoc' => -20,
+        'phpdoc_trim_consecutive_blank_line_separation' => -41,
+        'phpdoc_align' => -42,
+    ];
+
+    private function __construct()
+    {
+    }
+
+    /** @param string $code a rule's code, `symfony/` and the PHP-CS-Fixer name */
+    public static function of(string $code): int
+    {
+        return self::PRIORITIES[substr($code, strlen('symfony/'))] ?? 0;
+    }
+}

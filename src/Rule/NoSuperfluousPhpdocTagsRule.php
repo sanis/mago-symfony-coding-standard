@@ -112,7 +112,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
      * What the docblock is attached to.
      *
      * @return array{'classy'|'function'|'property', int, list<string>, int|null}|null
-     *         the kind, its keyword or variable, its modifiers and the start of its type
+     *                                                                                 the kind, its keyword or variable, its modifiers and the start of its type
      */
     private function documentedElement(Tokens $tokens, int $docBlock): ?array
     {

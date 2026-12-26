@@ -14,7 +14,7 @@ does.
 | `no_blank_lines_after_phpdoc` |  | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. |
 | `no_empty_phpdoc` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. The built-in `no-empty-comment`, which stays on for other comments, reports an empty docblock as well. |
 | `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; and counts a parameter in a comment right after the `)` as declared. |
-| `phpdoc_align` |  | needs an extension rule |  | 46 |  |  |
+| `phpdoc_align` |  | done | this extension | 46 of 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |
 | `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |
 | `phpdoc_inline_tag_normalizer` |  | done | this extension | 58 of 58 |  |  |
@@ -24,15 +24,15 @@ does.
 | `phpdoc_no_useless_inheritdoc` |  | done | this extension | 13 of 13 |  |  |
 | `phpdoc_order` | `{"order":["param","return","throws"]}` | done | this extension | 9 of 9 |  |  |
 | `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. |
-| `phpdoc_scalar` | `{"types":["boolean","callback","double","integer","never-return","never-returns","no-return","real","str"]}` | needs an extension rule |  | 19 |  |  |
+| `phpdoc_scalar` | `{"types":["boolean","callback","double","integer","never-return","never-returns","no-return","real","str"]}` | done | this extension | 19 of 19 |  |  |
 | `phpdoc_separation` | `{"groups":[["Annotation","NamedArgumentConstructor","Target"],["author","copyright","license"],["category","package","subpackage"],["property","property-read","property-write"],["deprecated","link","see","since"]],"skip_unlisted_annotations":false}` | done | this extension | 21 of 21 |  |  |
-| `phpdoc_single_line_var_spacing` |  | needs an extension rule | formatter | 1 of 2 |  |  |
-| `phpdoc_summary` |  | needs an extension rule |  | 8 |  |  |
+| `phpdoc_single_line_var_spacing` |  | done | this extension | 2 of 2 |  |  |
+| `phpdoc_summary` |  | done | this extension | 8 of 8 |  |  |
 | `phpdoc_tag_type` | `{"tags":{"inheritDoc":"inline"}}` | done | this extension | 2 of 2 |  |  |
-| `phpdoc_to_comment` | `{"allow_before_return_statement":false}` | needs an extension rule |  | 14 |  |  |
-| `phpdoc_trim` |  | needs an extension rule |  | 5 |  |  |
-| `phpdoc_trim_consecutive_blank_line_separation` |  | needs an extension rule |  | 4 |  |  |
-| `phpdoc_types` |  | needs an extension rule |  | 24 |  |  |
-| `phpdoc_types_order` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | needs an extension rule |  | 24 |  |  |
-| `phpdoc_var_annotation_correct_order` |  | needs an extension rule |  | 12 |  |  |
-| `phpdoc_var_without_name` |  | needs an extension rule |  | 32 |  |  |
+| `phpdoc_to_comment` | `{"allow_before_return_statement":false}` | done | this extension | 14 of 14 |  | Unlike PHP-CS-Fixer, it leaves `/***/` alone, which would otherwise lose its end. |
+| `phpdoc_trim` |  | done | this extension | 5 of 5 |  |  |
+| `phpdoc_trim_consecutive_blank_line_separation` |  | done | this extension | 4 of 4 |  |  |
+| `phpdoc_types` |  | done | this extension | 24 of 24 |  |  |
+| `phpdoc_types_order` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | this extension | 24 of 24 |  |  |
+| `phpdoc_var_annotation_correct_order` |  | done | this extension | 12 of 12 |  |  |
+| `phpdoc_var_without_name` |  | done | this extension | 32 of 32 |  |  |

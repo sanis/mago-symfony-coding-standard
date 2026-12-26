@@ -17,9 +17,9 @@ final class TagRenamer
     }
 
     /**
-     * @param string                  $pattern      with a group `tag` for the name to replace
-     * @param array<string, string>   $replacements by the name as the group matches it, lowercased
-     *                                              for a case-insensitive pattern
+     * @param string                $pattern      with a group `tag` for the name to replace
+     * @param array<string, string> $replacements by the name as the group matches it, lowercased
+     *                                            for a case-insensitive pattern
      */
     public static function rename(string $pattern, array $replacements, string $docBlock): string
     {
