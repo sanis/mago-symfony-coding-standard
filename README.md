@@ -249,9 +249,10 @@ The preset works with any root namespace, `App` or `Acme\Blog`: a pattern such a
 `**\Controller\**` matches the directory under all of them, and the lint rules
 look for the directory's name in the namespace. Those about what a directory
 holds go by the first default directory named there: `App\Twig\Components\Form`
-is `Twig`, so a `*Type` in `App\Security\Form` is not checked. To hold
-controllers to one root,
-write `allow-from = ["Acme\\Controller\\**"]` in a rule of your own.
+is `Twig`, so a `*Type` in `App\Security\Form` is not checked. The controller
+rules do not: a `*Controller` counts as one wherever the namespace names
+`Controller`. To hold controllers to one root, write
+`allow-from = ["Acme\\Controller\\**"]` in a rule of your own.
 
 For analysis of the container, the console and configuration, use
 [FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony);

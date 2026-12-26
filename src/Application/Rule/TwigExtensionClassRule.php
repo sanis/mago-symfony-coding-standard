@@ -6,7 +6,7 @@ namespace Sanis\MagoSymfony\Application\Rule;
 
 use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
 
-/** `App\\Twig\\*Extension` classes add to Twig. */
+/** `App\\Twig\\*Extension` classes add to Twig, unless they are Twig or Live Components. */
 final class TwigExtensionClassRule extends AbstractDirectoryRule
 {
     public const SUFFIXES = ['Extension'];

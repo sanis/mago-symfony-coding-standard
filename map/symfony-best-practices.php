@@ -15,7 +15,7 @@ $suffix = ' That name is the convention of MakerBundle and Symfony Demo, not a s
 return [
     'Creating the Project' => [
         Practice::notPossible('Use the Symfony binary to create Symfony applications', 'How a project was created leaves nothing in its code.'),
-        Practice::inPart('Use the default directory structure', 'See [Directory structure](#directory-structure). The lint rules about what a directory holds go by the first default directory the namespace names: `App\Twig\Components\Form` is `Twig`, so a `*Type` in `App\Security\Form` is not checked.', 'structure/*.toml'),
+        Practice::inPart('Use the default directory structure', 'See [Directory structure](#directory-structure). The lint rules about what a directory holds go by the first default directory the namespace names: `App\Twig\Components\Form` is `Twig`, so a `*Type` in `App\Security\Form` is not checked. The controller rules do not: a `*Controller` counts as one wherever the namespace names `Controller`.', 'structure/*.toml'),
     ],
     'Configuration' => [
         Practice::notPossible('Use environment variables for infrastructure configuration', 'They are set in `.env` files and read in YAML.')

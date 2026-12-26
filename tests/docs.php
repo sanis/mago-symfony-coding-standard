@@ -1,9 +1,10 @@
 <?php
 
 /*
- * Writes `docs/` and the README's coverage numbers from the rule map and the
- * harness results. Run it after changing either; on a merge conflict in one of
- * these files, take either side and run it again.
+ * Writes `docs/` and the README's coverage numbers from the rule map, the
+ * harness results and the map of best practices. Run it after changing any of
+ * them; on a merge conflict in one of these files, take either side and run it
+ * again.
  */
 
 declare(strict_types=1);
