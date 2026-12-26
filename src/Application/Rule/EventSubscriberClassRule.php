@@ -38,18 +38,9 @@ final class EventSubscriberClassRule extends AbstractDirectoryRule
 
     protected function isAccepted(ClassDeclaration $class): bool
     {
-        return !$class->standsAlone()
-            || $class->hasAttribute(
-                'Symfony\Component\EventDispatcher\Attribute\AsEventListener',
-                'Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener',
-                'Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener',
-                'Symfony\Component\Workflow\Attribute\AsAnnounceListener',
-                'Symfony\Component\Workflow\Attribute\AsCompletedListener',
-                'Symfony\Component\Workflow\Attribute\AsEnterListener',
-                'Symfony\Component\Workflow\Attribute\AsEnteredListener',
-                'Symfony\Component\Workflow\Attribute\AsGuardListener',
-                'Symfony\Component\Workflow\Attribute\AsLeaveListener',
-                'Symfony\Component\Workflow\Attribute\AsTransitionListener',
-            );
+        return (
+            !$class->standsAlone()
+                || [] !== preg_grep('~(?:^|\\\\)As\w+Listener$~', [...$class->attributes, ...$class->methodAttributes])
+        );
     }
 }

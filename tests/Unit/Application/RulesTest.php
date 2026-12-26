@@ -132,12 +132,24 @@ final class RulesTest extends TestCase
                 $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->addEventListener(FormEvents::PRE_SUBMIT, function ($event) { $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]]); }); } '.$data.'}',
                 $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->addEventListener(FormEvents::PRE_SUBMIT, fn ($event) => $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]])); } '.$data.'}',
                 $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->addEventListener(FormEvents::PRE_SUBMIT, [$this, "onPreSubmit"]); } public function onPreSubmit($event) { $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { if ($options["x"]) { $builder->add("t", null, ["constraints" => [new NotBlank()]]); } } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { if ($options["x"]) { } else { $builder->add("t", null, ["constraints" => [new NotBlank()]]); } } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { switch ($options["x"]) { case 1: $builder->add("t", null, ["constraints" => [new NotBlank()]]); break; } } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { match ($options["x"]) { true => $builder->add("t", null, ["constraints" => [new NotBlank()]]), default => null }; } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $options["x"] ? $builder->add("t", null, ["constraints" => [new NotBlank()]]) : null; } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $options["x"] && $builder->add("t", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { foreach ($options["x"] as $name) { $builder->add($name, null, ["constraints" => [new NotBlank()]]); } } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->add($builder->create("sub", null, ["mapped" => false])->add("t", null, ["constraints" => [new NotBlank()]])); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->add($builder->create("sub", null, ["mapped" => false])->add($builder->create("t", null, ["constraints" => [new NotBlank()]]))); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->get("sub")->add("t", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
             ],
             [
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", options: ["mapped" => true, "constraints" => new NotBlank()]); } public function configureOptions($resolver) { $resolver->setDefault("data_class", Post::class); } }',
                 $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]])->addEventListener(FormEvents::PRE_SUBMIT, function ($event) { $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]]); }); } '.$data.'}',
                 'namespace App\Form; use Symfony\Component\Form\Flow\AbstractFlowType; final class SignUp extends AbstractFlowType { public function buildFormFlow($builder, $options) { $builder->add("title", null, ["constraints" => []]); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]]); if ($options["x"]) { $builder->add("t", null, ["constraints" => [new NotBlank()]]); } } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->add($builder->create("sub", null, ["constraints" => [new NotBlank()]])->add("t", null, ["constraints" => [new NotBlank()]])); } '.$data.'}',
             ],
         ];
 
@@ -250,6 +262,7 @@ final class RulesTest extends TestCase
                 'namespace App\Form\DataTransformer; final class TagsTransformer {}',
                 'namespace App\Enum; final class ContentType {}',
                 'namespace App\Form; enum PostType {}',
+                'namespace App\Form\Type; use Symfony\Component\Form\Attribute\AsFormType; #[AsFormType] final class ContactType { public ?string $name = null; }',
             ],
             [
                 'namespace App\Form; final class PostType {}',
@@ -293,9 +306,11 @@ final class RulesTest extends TestCase
                 'namespace App\EventSubscriber; use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener; #[AsDoctrineListener("postPersist")] final class ASubscriber {}',
                 'namespace App\EventSubscriber; use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener; #[AsEntityListener] final class ASubscriber {}',
                 'namespace App\EventSubscriber; use Symfony\Component\Workflow\Attribute\AsGuardListener; final class ASubscriber { #[AsGuardListener("post")] public function on() {} }',
+                'namespace App\EventSubscriber; use Symfony\Component\HttpKernel\Attribute\AsControllerAttributeListener; #[AsControllerAttributeListener(ControllerArgumentsEvent::class, Honeypot::class)] final class HoneypotSubscriber {}',
             ],
             [
                 'namespace App\EventSubscriber; final class ASubscriber {}',
+                'namespace App\EventSubscriber; use Symfony\Component\DependencyInjection\Attribute\AsAlias; #[AsAlias] final class ASubscriber {}',
             ],
         ];
 

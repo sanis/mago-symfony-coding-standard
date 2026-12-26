@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Application\Rule;
 
+use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
+
 /** `App\\Form\\*Type` classes are form types. */
 final class FormTypeClassRule extends AbstractDirectoryRule
 {
@@ -21,7 +23,7 @@ final class FormTypeClassRule extends AbstractDirectoryRule
 
     protected function message(): string
     {
-        return 'A form type in `Form` extends `AbstractType`.';
+        return 'A form type in `Form` extends `AbstractType` or has `#[AsFormType]`.';
     }
 
     protected function directory(): string
@@ -32,5 +34,10 @@ final class FormTypeClassRule extends AbstractDirectoryRule
     protected function suffixes(): array
     {
         return self::SUFFIXES;
+    }
+
+    protected function isAccepted(ClassDeclaration $class): bool
+    {
+        return !$class->standsAlone() || $class->hasAttribute('Symfony\Component\Form\Attribute\AsFormType');
     }
 }

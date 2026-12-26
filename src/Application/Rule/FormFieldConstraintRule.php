@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Application\Rule;
 
 use Mago\Sdk\Linter\LintContext;
+use Mago\Sdk\Syntax\CallExpression;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
@@ -16,11 +17,27 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
  *
  * Only where there is an object to put them on: the form type sets `data_class`
  * and the field is mapped to it. Only fields that `buildForm()` or
- * `buildFormFlow()` adds itself: one added in a closure or another method may
- * exist for some submissions only.
+ * `buildFormFlow()` adds to its own builder every time: one added in a closure,
+ * another method, a branch or a loop may be missing from a form, and one of a
+ * child builder has no property on this object.
  */
 final class FormFieldConstraintRule extends AbstractFormTypeRule
 {
+    /** What may run a call never, or more than once. */
+    private const NOT_ALWAYS_RUN = [
+        NodeKind::Closure,
+        NodeKind::ArrowFunction,
+        NodeKind::If,
+        NodeKind::Switch,
+        NodeKind::Match,
+        NodeKind::Conditional,
+        NodeKind::Binary,
+        NodeKind::For,
+        NodeKind::Foreach,
+        NodeKind::While,
+        NodeKind::DoWhile,
+    ];
+
     protected function code(): string
     {
         return 'form-field-constraint';
@@ -45,7 +62,7 @@ final class FormFieldConstraintRule extends AbstractFormTypeRule
 
         foreach (Calls::methods($file, $class->node, 'add', 'create') as [, $call]) {
             $options = $call->getArgument(2, 'options')?->value;
-            if (!$this->isInBuildMethod($file, $call->node) || null === $options || !Calls::isArray($options) || Calls::unpacks($file, $options)) {
+            if (!$this->isFieldOfEveryForm($file, $call->node) || null === $options || !Calls::isArray($options) || Calls::unpacks($file, $options)) {
                 continue;
             }
 
@@ -57,22 +74,46 @@ final class FormFieldConstraintRule extends AbstractFormTypeRule
         }
     }
 
-    /** Whether the nearest function around a node is `buildForm()` or `buildFormFlow()`. */
-    private function isInBuildMethod(SourceFile $file, Node $node): bool
+    /** Whether `buildForm()` or `buildFormFlow()` always adds this field, to no child builder. */
+    private function isFieldOfEveryForm(SourceFile $file, Node $call): bool
     {
-        foreach ($file->getAncestors($node) as $ancestor) {
-            if (NodeKind::Closure === $ancestor->kind || NodeKind::ArrowFunction === $ancestor->kind) {
+        if ($this->isOnChildBuilder($file, $call)) {
+            return false;
+        }
+
+        $inner = $call;
+        foreach ($file->getAncestors($call) as $node) {
+            if (
+                in_array($node->kind, self::NOT_ALWAYS_RUN, true)
+                || NodeKind::ArgumentList === $inner->kind
+                && $this->isOnChildBuilder($file, $node)
+            ) {
                 return false;
             }
 
-            if (NodeKind::Method !== $ancestor->kind) {
+            $inner = $node;
+            if (NodeKind::Method !== $node->kind) {
                 continue;
             }
 
-            foreach ($file->getChildren($ancestor) as $part) {
+            foreach ($file->getChildren($node) as $part) {
                 if (NodeKind::LocalIdentifier === $part->kind) {
                     return in_array(strtolower($file->getText($part)), ['buildform', 'buildformflow'], true);
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether a call is made on what `create()` or `get()` returned. */
+    private function isOnChildBuilder(SourceFile $file, Node $node): bool
+    {
+        $call = CallExpression::fromExpression($file, $node);
+        while (null !== $call?->receiver) {
+            $call = CallExpression::fromExpression($file, $call->receiver);
+            if (in_array(strtolower($call?->getName($file) ?? ''), ['create', 'get'], true)) {
+                return true;
             }
         }
 
