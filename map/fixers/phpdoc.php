@@ -7,7 +7,10 @@ use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 return [
     'align_multiline_comment' => Entry::formatter(),
     'general_phpdoc_tag_rename' => Entry::extension('general_phpdoc_tag_rename'),
-    'no_blank_lines_after_phpdoc' => Entry::extension('no_blank_lines_after_phpdoc'),
+    'no_blank_lines_after_phpdoc' => Entry::extension(
+        'no_blank_lines_after_phpdoc',
+        'Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure.',
+    ),
     'no_empty_phpdoc' => Entry::extension(
         'no_empty_phpdoc',
         'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. The built-in `no-empty-comment`, which stays on for other comments, reports an empty docblock as well.',

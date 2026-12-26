@@ -56,7 +56,8 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
                 && Preg::match('/^\R/', $after->text, $newLine)
             ) {
                 // The indentation before and the line break after go with it.
-                $start -= strlen($before->text) - strlen(Preg::replace('/\h*$/', '', $before->text));
+                $start = $before->pos;
+                $replacement = Preg::replace('/\h*$/', '', $before->text);
                 $end += strlen($newLine[0]);
             }
 

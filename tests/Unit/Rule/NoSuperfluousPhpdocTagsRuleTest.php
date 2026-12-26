@@ -11,7 +11,7 @@ final class NoSuperfluousPhpdocTagsRuleTest extends AbstractRuleTestCase
         return 'no_superfluous_phpdoc_tags';
     }
 
-    /** The empty block that stays is for `no_empty_phpdoc`, which is not ported yet. */
+    /** The empty block that stays is for `no_empty_phpdoc`. */
     public function testRemovesWhatTheNativeTypesAlreadySay(): void
     {
         $this->assertFixes(
