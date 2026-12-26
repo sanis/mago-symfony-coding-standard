@@ -87,7 +87,8 @@ final class CaseSet
 
             $seen[$key] = true;
             $id = $upstream->id();
-            $cases[$id] = new HarnessCase($id, $input, $expected, $upstream->minimumPhp, !$asSymfony);
+            $file = null === $upstream->file ? null : basename($upstream->file);
+            $cases[$id] = new HarnessCase($id, $input, $expected, $upstream->minimumPhp, !$asSymfony, $file);
         }
 
         return $this->cache[$fixer] = [
