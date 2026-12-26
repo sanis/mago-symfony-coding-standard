@@ -83,6 +83,20 @@ final class GlobalFunctionCalls
         return [] === $this->namespaces ? [[0, count($this->tokens->all) - 1, true]] : $this->namespaces;
     }
 
+    /** Whether the file declares a global function of one of these lowercased names. */
+    public function declaresGlobally(string ...$functions): bool
+    {
+        foreach ($this->namespaces() as [$start, $end, $global]) {
+            foreach ($this->declarations as [$at, $declared]) {
+                if ($global && $at >= $start && $at <= $end && in_array($declared, $functions, true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function analyse(): void
     {
         $tokens = $this->tokens;

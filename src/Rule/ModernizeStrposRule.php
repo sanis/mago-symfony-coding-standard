@@ -58,7 +58,7 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
             $negated = $tokens->is($operator, $atStart ? T_IS_NOT_IDENTICAL : T_IS_IDENTICAL);
 
             $function = $atStart ? 'str_starts_with' : 'str_contains';
-            if (!$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
+            if ($calls->declaresGlobally($call->function, $function) || !$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
                 continue;
             }
 
@@ -86,6 +86,10 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
 
         $operand = $step($operator);
         if (null === $operand || '0' !== $tokens->all[$operand]->text && 'false' !== strtolower($tokens->all[$operand]->text)) {
+            return null;
+        }
+
+        if ($tokens->is($tokens->previous($operand), T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
             return null;
         }
 

@@ -78,7 +78,7 @@ final class NoAliasFunctionsRule extends AbstractFunctionCallRule
     {
         foreach ($calls->named(...array_keys(self::ALIASES)) as $call) {
             $function = self::ALIASES[$call->function];
-            if (!$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
+            if ($calls->declaresGlobally($call->function, $function) || !$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
                 continue;
             }
 

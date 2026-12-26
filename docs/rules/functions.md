@@ -23,11 +23,11 @@ does.
 | `lambda_not_used_import` |  | needs an extension rule | `no-unused-closure-capture` (no exact fix) | 8 of 9 | 2 |  |
 | `logical_operators` |  | needs an extension rule |  | 8 |  |  |
 | `long_to_shorthand_operator` |  | needs an extension rule |  | 61 |  | Mago's `use-compound-assignment` can cause a fatal error on string offsets, and runs `$a[$i++]` once instead of twice, so it stays off. |
-| `modernize_strpos` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  | Unlike PHP-CS-Fixer, leaves a call where the new name would reach a namespace's own function or an import, or where another operator would split the comparison, as in `(int) strpos($a, $b) === 0`. |
-| `modernize_types_casting` |  | done | this extension, needs `--potentially-unsafe` | 20 of 20 |  |  |
+| `modernize_strpos` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  | Unlike PHP-CS-Fixer, leaves a call where the new name would reach a namespace's own function or an import, where the file declares either name as a global function, where another operator would split the comparison, as in `(int) strpos($a, $b) === 0`, or where `false` is a constant or property, as in `Flag::FALSE`. |
+| `modernize_types_casting` |  | done | this extension, needs `--potentially-unsafe` | 20 of 20 |  | Unlike PHP-CS-Fixer with this rule alone, puts a cast that is the base of `pow()` in parentheses, as in `pow(((int) $a), 2)`, which `pow_to_exponentiation` needs. |
 | `native_constant_invocation` | `{"strict":false}` | needs an extension rule |  | 17 |  |  |
 | `native_function_invocation` | `{"include":["@compiler_optimized"],"scope":"namespaced","strict":true}` | done | this extension, needs `--potentially-unsafe` | 11 of 11 |  | Unlike PHP-CS-Fixer, keeps a `\` without which the name would reach a namespace's own function or an import. |
-| `no_alias_functions` |  | done | this extension, needs `--potentially-unsafe` | 241 of 241 |  | Unlike PHP-CS-Fixer, leaves an alias where the new name would reach a namespace's own function or an import. |
+| `no_alias_functions` |  | done | this extension, needs `--potentially-unsafe` | 241 of 241 |  | Unlike PHP-CS-Fixer, leaves an alias where the new name would reach a namespace's own function or an import, or where the file declares either name as a global function. |
 | `no_alias_language_construct_call` |  | needs an extension rule |  | 3 |  |  |
 | `no_homoglyph_names` |  | needs an extension rule |  | 17 |  |  |
 | `no_unreachable_default_argument_value` |  | needs an extension rule |  | 28 |  |  |

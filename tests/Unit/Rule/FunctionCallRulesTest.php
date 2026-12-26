@@ -101,6 +101,10 @@ final class FunctionCallRulesTest extends TestCase
         yield 'string_length_to_empty after a cast' => ['string_length_to_empty', '$x = (int) strlen($a) > 0;'];
         yield 'modernize_strpos taken by the operator before' => ['modernize_strpos', '$x = (int) strpos($a, $b) === 0; $y = (bool) strpos($a, $b) === false; $z = !strpos($a, $b) === false; $w = $n - strpos($a, $b) === 0;'];
         yield 'modernize_strpos taken by the operator after' => ['modernize_strpos', '$x = 0 === strpos($a, $b) - 1;'];
+        yield 'no_alias_functions of a global function the file declares' => ['no_alias_functions', 'function close($c) {} function is_real($v) {} close($a); \is_real($b);'];
+        yield 'no_alias_functions to a global function the file declares' => ['no_alias_functions', 'if (!function_exists("implode")) { function implode($a, $b) {} } join(",", $a);'];
+        yield 'modernize_strpos in a global polyfill' => ['modernize_strpos', 'if (!function_exists("str_contains")) { function str_contains($h, $n) { return "" === $n || false !== strpos($h, $n) || false !== \strpos($h, $n); } }'];
+        yield 'modernize_strpos of a member named false' => ['modernize_strpos', '$x = Flag::FALSE !== strpos($a, $b); $y = Flag::FALSE === strpos($a, $b); $z = $o->false === strpos($a, $b); $w = $o?->false !== strpos($a, $b);'];
     }
 
     #[DataProvider('lookAlikes')]
