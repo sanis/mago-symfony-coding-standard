@@ -59,7 +59,7 @@ final class PhpdocTagTypeRule extends AbstractDocBlockRule
             if (
                 Preg::match(self::TAG, $parts[$i], $matches)
                 && '' !== $matches['tag']
-                && strtolower($matches['tag_name']) === 'inheritdoc'
+                && 'inheritdoc' === strtolower($matches['tag_name'])
             ) {
                 $parts[$i] = '{'.$matches['tag'].'}';
             }

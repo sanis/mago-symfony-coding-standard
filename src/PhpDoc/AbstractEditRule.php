@@ -89,7 +89,7 @@ abstract class AbstractEditRule implements Rule
         $before = $tokens->all[$index - 1]->text ?? '';
         $after = $tokens->all[$index + 1]->text ?? '';
         $word = '/[\w\x80-\xff]';
-        $glues = preg_match($word.'\\z/', $before) === 1 && preg_match('/^[\w$\x80-\xff\\\\]/', $after) === 1;
+        $glues = 1 === preg_match($word.'\\z/', $before) && 1 === preg_match('/^[\w$\x80-\xff\\\\]/', $after);
 
         return [$token->pos, $token->pos + strlen($token->text), $glues ? ' ' : ''];
     }
