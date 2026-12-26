@@ -11,9 +11,9 @@ covered only in part or not at all; the numbers are under [Coverage](#coverage).
 
 Needs PHP 8.3 or later and Mago 1.69.1 or a later 1.x release. Code written for
 an older PHP version can still be checked: set `php-version` to it and run Mago
-with PHP 8.3 or later. Composer refuses the package where `config.platform.php`
-is set below 8.3, or where `composer install` itself runs on an older PHP. The
-package is not on Packagist yet:
+with PHP 8.3 or later. Composer refuses the package when the PHP version it
+resolves for, `config.platform.php` if set and otherwise the one it runs on, is
+below 8.3. The package is not on Packagist yet:
 
 ```sh
 composer config repositories.mago-symfony vcs https://github.com/sanis/mago-symfony-coding-standard

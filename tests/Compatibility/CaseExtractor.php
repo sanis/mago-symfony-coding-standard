@@ -15,7 +15,7 @@ require_once __DIR__.'/Upstream/AbstractFixerTestCase.php';
  */
 final class CaseExtractor
 {
-    /** The lowest PHP version the Mago SDK supports, and so the lowest one tested. */
+    /** The lowest project `php-version` tested, which can be older than the PHP running the harness. */
     public const LOWEST_PHP = '8.1';
 
     /**
