@@ -33,10 +33,29 @@ abstract class AbstractFixerTestCase extends TestCase
      */
     public $recorded = [];
 
+    private bool $errorHandlerInstalled = false;
+
     public function startRecording(): void
     {
         $this->fixer = $this->createFixer();
         $this->recorded = [];
+    }
+
+    /** Removes the error handler `expectDeprecation()` installs, as nothing else tears a method down here. */
+    public function stopRecording(): void
+    {
+        if ($this->errorHandlerInstalled) {
+            restore_error_handler();
+            $this->errorHandlerInstalled = false;
+        }
+    }
+
+    public function expectDeprecation(): void
+    {
+        if (!$this->errorHandlerInstalled) {
+            set_error_handler(static fn (): bool => true);
+            $this->errorHandlerInstalled = true;
+        }
     }
 
     /** @return RecordingFixer */

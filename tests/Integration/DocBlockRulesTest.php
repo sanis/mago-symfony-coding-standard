@@ -12,7 +12,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\PhpCsFixerOracle;
 use Sanis\MagoSymfony\Tests\Compatibility\SymfonyRuleSet;
 
 /** The extension rules working together, on real code, and next to the formatter. */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class DocBlockRulesTest extends TestCase
 {
     /** In the order of PHP-CS-Fixer's priorities. */

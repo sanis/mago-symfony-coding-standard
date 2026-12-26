@@ -36,7 +36,7 @@ final class CaseSet
         return $this->load($fixer)['cases'];
     }
 
-    /** Upstream data sets for PHP versions below the lowest supported one. */
+    /** Upstream data sets for PHP versions below `CaseExtractor::LOWEST_PHP`. */
     public function tooOld(string $fixer): int
     {
         return $this->load($fixer)['tooOld'];

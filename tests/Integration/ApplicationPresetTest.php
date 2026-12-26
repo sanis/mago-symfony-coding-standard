@@ -11,7 +11,7 @@ use Sanis\MagoSymfony\Tests\Application\PracticeMap;
 use Sanis\MagoSymfony\Tests\Application\Project;
 
 /** `config/symfony-app.toml` as a project extends it. */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class ApplicationPresetTest extends TestCase
 {
     private const CONTROLLER = 'Symfony\Bundle\FrameworkBundle\Controller\AbstractController';

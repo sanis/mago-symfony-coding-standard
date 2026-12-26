@@ -15,7 +15,7 @@ require_once __DIR__.'/Upstream/AbstractFixerTestCase.php';
  */
 final class CaseExtractor
 {
-    /** The lowest PHP version the Mago SDK supports, and so the lowest one tested. */
+    /** The lowest project `php-version` tested, which can be older than the PHP running the harness. */
     public const LOWEST_PHP = '8.1';
 
     /**
@@ -75,6 +75,8 @@ final class CaseExtractor
                     $problems[$name] = $error::class;
 
                     continue;
+                } finally {
+                    $test->stopRecording();
                 }
 
                 foreach ($test->recorded as $record) {
@@ -123,7 +125,7 @@ final class CaseExtractor
     }
 
     /**
-     * Null when the method only applies to PHP versions below the lowest supported one.
+     * Null when the method only applies to PHP versions below `LOWEST_PHP`.
      *
      * @param \ReflectionClass<object> $class
      */
