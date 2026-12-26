@@ -43,6 +43,13 @@ final class ClassRulesTest extends TestCase
         yield 'attribute behind a comment' => ['ordered_class_elements', "<?php class A { #[B] public \$a;\n use T; // c\n}"];
         yield 'return type on the old constructor' => ['no_php4_constructor', '<?php class A { function A(): void {} }'];
         yield 'return type behind a wrapping constructor' => ['no_php4_constructor', '<?php class A { function __construct($a) { $this->A($a); } function A($a): void {} }'];
+        yield 'promoted parameter of a wrapping constructor' => ['no_php4_constructor', '<?php class A { function __construct(private $a) { $this->A($a); } function A($a) {} }'];
+        yield 'default of a wrapping constructor' => ['no_php4_constructor', '<?php class A { function __construct($a = 1) { $this->A($a); } function A($a) {} }'];
+        yield 'parameter order of a wrapping constructor' => ['no_php4_constructor', '<?php class A { function __construct($b, $a) { $this->A($a, $b); } function A($a, $b) {} }'];
+        yield 'variadic wrapping constructor' => ['no_php4_constructor', '<?php class A { function __construct(...$a) { $this->A($a); } function A($a) {} }'];
+        yield 'variadic on both sides' => ['no_php4_constructor', '<?php class A { function __construct(...$a) { $this->A($a); } function A(...$a) {} }'];
+        yield 'calls of a parent that keeps its old name' => ['no_php4_constructor', '<?php class A extends B { function f() { $this->B(); parent::B(); } } class B { function B(): void {} }'];
+        yield 'doc comment in front of code' => ['ordered_class_elements', "<?php class A { /** e */ public \$a;\n use T; // f\n}"];
         yield 'attributes' => ['single_class_element_per_statement', '<?php class A { #[B] public $a, $b; }'];
         yield 'parent call without a parent' => ['no_php4_constructor', '<?php class A { function A() { $this->__construct(); } }'];
         yield 'more than the one call' => ['no_php4_constructor', '<?php class A { function A($a) { if ($a) { $this->__construct($a); } } function __construct($a) {} }'];
@@ -180,6 +187,9 @@ final class ClassRulesTest extends TestCase
     {
         yield 'a // comment behind another' => ['ordered_class_elements', "<?php class A { // e\n public \$a;\n use T; // f\n}", "<?php class A {\n use T; // f // e\n public \$a;\n}"];
         yield 'a # comment behind another' => ['ordered_class_elements', "<?php class A { # e\n public \$a;\n use T; // f\n}", "<?php class A {\n use T; // f # e\n public \$a;\n}"];
+        yield 'a /* */ comment that ends its line' => ['ordered_class_elements', "<?php class A { /* e */\n public \$a;\n use T; // f\n}", "<?php class A {\n use T; // f /* e */\n public \$a;\n}"];
+        yield 'parameters that differ by a comment' => ['no_php4_constructor', '<?php class A { function __construct( $a /* x */ ) { $this->A($a); } function A($a) {} }', '<?php class A { function __construct($a) {} }'];
+        yield 'a parent that is renamed' => ['no_php4_constructor', '<?php class A extends B { function f() { parent::B(); } } class B { function B() {} }', '<?php class A extends B { function f() { parent::__construct(); } } class B { function __construct() {} }'];
         yield 'a removed method with a return type' => ['no_php4_constructor', '<?php class A { function A($a): void { $this->__construct($a); } function __construct($a) {} }', '<?php class A { function __construct($a) {} }'];
     }
 
