@@ -74,7 +74,9 @@ final class NoNullPropertyInitializationRule extends AbstractCodeRule
                 $current = $tokens->next($variable);
                 if (null !== $current && '=' === $tokens->all[$current]->text) {
                     $value = $tokens->next($current);
-                    if (null !== $value && in_array(strtolower($tokens->all[$value]->text), ['null', '\null'], true)) {
+                    // Unlike upstream, `null` has to be the whole value, not the start of an expression.
+                    $after = null === $value ? null : $tokens->next($value);
+                    if (null !== $value && null !== $after && in_array($tokens->all[$after]->text, [',', ';', '{'], true) && in_array(strtolower($tokens->all[$value]->text), ['null', '\null'], true)) {
                         yield [$variable, [[$variable + 1, $value, $this->kept($tokens, $variable + 1, $value)]]];
                     }
 

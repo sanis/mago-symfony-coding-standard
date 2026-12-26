@@ -35,6 +35,9 @@ final class ClassRulesTest extends TestCase
     {
         yield 'wakeup with a parameter' => ['modern_serialization_methods', '<?php class A { function __wakeup($a) {} }'];
         yield 'new name in another case' => ['modern_serialization_methods', '<?php class A { function __sleep() {} function __Serialize() {} }'];
+        yield 'value that starts with null' => ['no_null_property_initialization', '<?php class A { public $a = null ?? 1; }'];
+        yield 'constant of an enum with a trait' => ['protected_to_private', '<?php enum E { use T; protected const X = 1; }'];
+        yield 'calls in a nested class' => ['no_php4_constructor', '<?php class A extends B { function f() { return new class { function g() { $this->B(); parent::B(); } }; } }'];
         yield 'final members' => ['protected_to_private', '<?php final class A { final protected $a; final protected function f() {} }'];
         yield 'code behind a comment' => ['ordered_class_elements', "<?php class A {\n    public \$a; // c\n    use T; public \$b;\n}"];
         yield 'attributes' => ['single_class_element_per_statement', '<?php class A { #[B] public $a, $b; }'];
@@ -43,6 +46,13 @@ final class ClassRulesTest extends TestCase
         yield 'own method named like the parent' => ['no_php4_constructor', '<?php class A extends B { function f() { $this->B(); } function B() {} }'];
         yield 'constant named like the class' => ['self_accessor', '<?php class A { const A = 1; function f($x = [A]) {} }'];
         yield 'function inside a method' => ['self_accessor', '<?php class A { function f() { function g() { return new A(); } } }'];
+    }
+
+    public function testWordsThatACommentSeparatedStayApart(): void
+    {
+        $fixed = (new MagoWorkspace())->fix(['Case' => '<?php class A { static/**/int $a, $b; const/**/C = 1, D = 2; }'], '8.1', ['symfony/single_class_element_per_statement']);
+
+        self::assertSame('<?php class A { static int $a; static int $b; const C = 1; const D = 2; }', $fixed['Case']);
     }
 
     #[DataProvider('leftAlone')]

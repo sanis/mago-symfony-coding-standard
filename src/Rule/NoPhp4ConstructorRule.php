@@ -44,19 +44,31 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
         $declarations = new Declarations($tokens);
-        foreach ((new ClassElements($tokens))->all as $class) {
+        $classes = (new ClassElements($tokens))->all;
+        foreach ($classes as $class) {
             // In a namespace such a method is no constructor.
             if (T_CLASS !== $class->kind || null === $class->name || null !== $declarations->namespaceAt($class->keyword)) {
                 continue;
             }
 
-            yield from $this->constructor($tokens, $class, $class->name);
-            yield from $this->parentCalls($tokens, $class);
+            $nested = [];
+            foreach ($classes as $other) {
+                if ($other->keyword > $class->open && $other->close < $class->close) {
+                    $nested[] = [$other->open, $other->close];
+                }
+            }
+
+            yield from $this->constructor($tokens, $class, $class->name, $nested);
+            yield from $this->parentCalls($tokens, $class, $nested);
         }
     }
 
-    /** @return iterable<array{int, non-empty-list<array{int, int, string}>}> */
-    private function constructor(Tokens $tokens, ClassLike $class, string $name): iterable
+    /**
+     * @param list<array{int, int}> $nested the bodies of the classes inside, whose calls are their own
+     *
+     * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
+     */
+    private function constructor(Tokens $tokens, ClassLike $class, string $name, array $nested): iterable
     {
         $old = $this->function($tokens, $class, $name);
         if (null === $old || null === $old->nameIndex || null !== $old->modifier('abstract', 'static')) {
@@ -67,7 +79,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         $new = $this->function($tokens, $class, '__construct');
         if (null === $new) {
             $edits = [$rename];
-            foreach ($this->calls($tokens, $this->body($tokens, $old), $old->end, '$this', '__construct') as [$object, $operator]) {
+            foreach ($this->calls($tokens, $this->body($tokens, $old), $old->end, $nested, '$this', '__construct') as [$object, $operator]) {
                 // Upstream's tests keep a `?->` call as it is.
                 if ($tokens->is($operator, T_NULLSAFE_OBJECT_OPERATOR)) {
                     continue;
@@ -97,9 +109,11 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
     /**
      * A call of the parent's constructor by the parent's name.
      *
+     * @param list<array{int, int}> $nested
+     *
      * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
      */
-    private function parentCalls(Tokens $tokens, ClassLike $class): iterable
+    private function parentCalls(Tokens $tokens, ClassLike $class, array $nested): iterable
     {
         if (null === $class->extends || !$tokens->is($class->extends, T_STRING)) {
             return;
@@ -107,7 +121,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
 
         $parent = $tokens->all[$class->extends]->text;
         foreach (['parent', $parent] as $scope) {
-            foreach ($this->calls($tokens, $class->open, $class->close, $scope, $parent, static: true) as [$object, , $method]) {
+            foreach ($this->calls($tokens, $class->open, $class->close, $nested, $scope, $parent, static: true) as [$object, , $method]) {
                 yield [$method, [[$object, $object, 'parent'], [$method, $method, '__construct']]];
             }
         }
@@ -117,7 +131,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
             return;
         }
 
-        foreach ($this->calls($tokens, $class->open, $class->close, '$this', $parent) as [$object, $operator, $method]) {
+        foreach ($this->calls($tokens, $class->open, $class->close, $nested, '$this', $parent) as [$object, $operator, $method]) {
             yield [$method, [[$object, $operator, 'parent::'], [$method, $method, '__construct']]];
         }
     }
@@ -133,11 +147,19 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
     /**
      * The calls `$scope->name(` or, when static, `scope::name(`, in any case.
      *
+     * @param list<array{int, int}> $nested
+     *
      * @return iterable<array{int, int, int}> the scope, the operator and the name
      */
-    private function calls(Tokens $tokens, int $from, int $to, string $scope, string $name, bool $static = false): iterable
+    private function calls(Tokens $tokens, int $from, int $to, array $nested, string $scope, string $name, bool $static = false): iterable
     {
         for ($i = $from; $i < $to; ++$i) {
+            foreach ($nested as [$open, $close]) {
+                if ($i > $open && $i < $close) {
+                    continue 2;
+                }
+            }
+
             if (0 !== strcasecmp($tokens->all[$i]->text, $scope)) {
                 continue;
             }
