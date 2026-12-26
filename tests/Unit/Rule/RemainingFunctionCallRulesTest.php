@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Unit\Rule;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
+
+/**
+ * The rules of the second half of the global function calls. PHP-CS-Fixer's own
+ * cases run in the compatibility harness; these cover what it does not try.
+ */
+final class RemainingFunctionCallRulesTest extends TestCase
+{
+    /** @return iterable<string, array{string, string, string}> rule, code and fixed code */
+    public static function fixes(): iterable
+    {
+        yield 'combine_nested_dirname' => ['combine_nested_dirname', '$x = dirname(\dirname(dirname($a), 2));', '$x = dirname($a, 4);'];
+        yield 'dirname of a level in a variable' => ['combine_nested_dirname', '$x = dirname(dirname(dirname($a, $l)));', '$x = dirname(dirname($a, $l), 2);'];
+        yield 'dir_constant' => ['dir_constant', '$x = dirname(__FILE__).\'/a\';', '$x = __DIR__.\'/a\';'];
+        yield 'dir_constant right before a keyword' => ['dir_constant', '$x = dirname(__file__)or die();', '$x = __DIR__ or die();'];
+        yield 'ereg_to_preg' => ['ereg_to_preg', '$x = \ereg(\'a/b\', $s);', '$x = \preg_match(\'#a/b#D\', $s);'];
+        yield 'error_suppression' => ['error_suppression', 'trigger_error(\'a\', \E_USER_DEPRECATED);', '@trigger_error(\'a\', \E_USER_DEPRECATED);'];
+        yield 'error_suppression of a named level' => ['error_suppression', 'trigger_error(\'a\', error_level: E_USER_DEPRECATED);', '@trigger_error(\'a\', error_level: E_USER_DEPRECATED);'];
+        yield 'fopen_flag_order' => ['fopen_flag_order', '$x = fopen($f, \'bw+\');', '$x = fopen($f, \'w+b\');'];
+        yield 'fopen_flags' => ['fopen_flags', '$x = fopen($f, \'w+bt\', false);', '$x = fopen($f, \'w+\', false);'];
+        yield 'function_to_constant' => ['function_to_constant', '$x = pi() + \pi(); $y = phpversion().php_sapi_name();', '$x = M_PI + \M_PI; $y = PHP_VERSION.PHP_SAPI;'];
+        yield 'function_to_constant right before a keyword' => ['function_to_constant', '$x = pi()or die();', '$x = M_PI or die();'];
+        yield 'function_to_constant in a class' => ['function_to_constant', 'class A { function f() { return [\get_class(), get_class(($this)), get_called_class()]; } }', 'class A { function f() { return [self::class, static::class, static::class]; } }'];
+        yield 'get_class in an anonymous class in a function' => ['function_to_constant', 'function f() { return new class { function g() { return get_class(); } }; }', 'function f() { return new class { function g() { return self::class; } }; }'];
+        yield 'get_class_to_class_keyword' => ['get_class_to_class_keyword', 'return(\get_class((($a))));', 'return($a::class);'];
+        yield 'implode_call' => ['implode_call', '$x = implode($a->b(1, \'c\'), \', \');', '$x = implode(\', \', $a->b(1, \'c\'));'];
+        yield 'implode_call of one argument' => ['implode_call', '$x = \implode(array_keys($a));', '$x = \implode(\'\', array_keys($a));'];
+        yield 'no_useless_sprintf' => ['no_useless_sprintf', '$x = sprintf($a); echo(sprintf(1));', '$x = $a; echo(1);'];
+        yield 'sprintf of an expression between brackets' => ['no_useless_sprintf', 'f(sprintf($a.$b), [sprintf($c ?: $d)]); $x = sprintf($e.$f);', 'f($a.$b, [$c ?: $d]); $x = $e.$f;'];
+        yield 'sprintf of an expression next to an operator' => ['no_useless_sprintf', '$x = \'a\'.sprintf($b ?: $c); $y = !sprintf($d && $e); $z = $f - sprintf(-1);', '$x = \'a\'.($b ?: $c); $y = !($d && $e); $z = $f - (-1);'];
+        yield 'sprintf of a weak operator after =' => ['no_useless_sprintf', '$x = sprintf($a and $b);', '$x = ($a and $b);'];
+        yield 'sprintf of a number next to a concatenation' => ['no_useless_sprintf', '$x = \'a\'.sprintf(1).sprintf(2.5).\'b\';', '$x = \'a\'. 1 . 2.5 .\'b\';'];
+        yield 'nested sprintf' => ['no_useless_sprintf', '$x = \'a\'.sprintf(sprintf($b ?? \'c\'));', '$x = \'a\'.($b ?? \'c\');'];
+    }
+
+    #[DataProvider('fixes')]
+    public function testFixesAsAPotentiallyUnsafeChange(string $rule, string $code, string $fixed): void
+    {
+        $mago = new MagoWorkspace();
+        $rules = ['symfony/'.$rule];
+        $code = "<?php\n".$code."\n";
+        $fixed = "<?php\n".$fixed."\n";
+
+        self::assertSame($code, $mago->fix(['Case' => $code], '8.1', $rules, safety: [])['Case']);
+        self::assertSame($fixed, $mago->fix(['Case' => $code], '8.1', $rules, safety: ['--potentially-unsafe'])['Case']);
+        self::assertSame(0, $mago->report(['Case' => $fixed], '8.1', $rules)['Case']);
+    }
+
+    /** @return iterable<string, array{string, string}> rule and code */
+    public static function lookAlikes(): iterable
+    {
+        yield 'dirname of no plain level' => ['combine_nested_dirname', '$x = dirname(dirname($a), 0x2); $y = dirname(dirname($a, 010)); $z = dirname(dirname($a), 0);'];
+        yield 'dirname of a named argument' => ['combine_nested_dirname', '$x = dirname(dirname(path: $a));'];
+        yield 'dir_constant of more than the file' => ['dir_constant', '$x = dirname(__FILE__.__FILE__); $y = dirname(path: __FILE__); $z = dirname(__FILE__, 2);'];
+        yield 'ereg_to_preg of no plain pattern' => ['ereg_to_preg', '$x = ereg($p, $s); $y = ereg(\'a\'.$p, $s); $z = ereg(\'a\', string: $s);'];
+        yield 'ereg_to_preg where the file declares the name' => ['ereg_to_preg', 'function split($a, $b) {} split(\'a\', \'b\');'];
+        yield 'ereg_to_preg where the new name is imported' => ['ereg_to_preg', 'namespace N; use function Foo\preg_match; ereg(\'a\', $s);'];
+        yield 'error_suppression of another level' => ['error_suppression', 'trigger_error(E_USER_DEPRECATED); trigger_error(\'a\', $b ? E_USER_WARNING : E_USER_DEPRECATED); trigger_error(\'a\', Foo\E_USER_DEPRECATED); trigger_error(\'a\', A::E_USER_DEPRECATED);'];
+        yield 'fopen_flag_order that would lose the mode' => ['fopen_flag_order', '$x = fopen($f, \'we\'); $y = fopen($f, \'r+e\');'];
+        yield 'fopen_flags that would leave no mode' => ['fopen_flags', '$x = fopen($f, \'t\'); $y = fopen($f, mode: \'rt\');'];
+        yield 'function_to_constant where the constant is declared' => ['function_to_constant', 'namespace N; const M_PI = 3; use const Foo\VERSION as PHP_VERSION; $x = pi().phpversion();'];
+        yield 'function_to_constant before a member or a call' => ['function_to_constant', 'class A { function f() { return [phpversion()(), get_class()::X, pi()::X]; } }'];
+        yield 'get_class in a function outside classes' => ['function_to_constant', 'function f() { return [get_class(), get_called_class()]; }'];
+        yield 'get_class_to_class_keyword before a call' => ['get_class_to_class_keyword', '$x = get_class($a)(); $y = get_class($a)::make(); $z = get_class(object: $a); $w = get_class($a,);'];
+        yield 'implode_call of no single string' => ['implode_call', 'implode($a, \',\'.$b); implode(\'a\'.$c, \',\'); implode(...$d); implode(pieces: $e); implode($f, glue: \',\');'];
+        yield 'sprintf of a percent sign' => ['no_useless_sprintf', '$x = sprintf(\'100%%\'); $y = sprintf("$a %s"); $z = sprintf("\x25%"); $w = sprintf($b.\'%%\');'];
+        yield 'sprintf of no plain argument' => ['no_useless_sprintf', '$x = sprintf(format: \'a\'); $y = sprintf(...$b);'];
+        yield 'sprintf before a member or a call' => ['no_useless_sprintf', '$x = sprintf($a->b)(); $y = sprintf($c)[0]; $z = sprintf($d)::E;'];
+    }
+
+    #[DataProvider('lookAlikes')]
+    public function testLeavesLookAlikes(string $rule, string $code): void
+    {
+        $mago = new MagoWorkspace();
+
+        self::assertSame(0, $mago->report(['Case' => "<?php\n".$code."\n"], '8.1', ['symfony/'.$rule])['Case']);
+    }
+
+    /** @return iterable<string, array{list<string>, string, string}> rules, code and fixed code */
+    public static function together(): iterable
+    {
+        yield 'dir_constant goes before combine_nested_dirname' => [['combine_nested_dirname', 'dir_constant'], '$x = dirname(dirname(__FILE__));', '$x = dirname(__DIR__);'];
+        yield 'both fopen rules on one mode' => [['fopen_flag_order', 'fopen_flags'], '$x = fopen($f, \'tbr+\');', '$x = fopen($f, \'r+\');'];
+        yield 'sprintf around is_null' => [['no_useless_sprintf', 'is_null'], '$x = \'a\'.sprintf(is_null($a));', '$x = \'a\'.(null === $a);'];
+        yield 'is_null around sprintf' => [['no_useless_sprintf', 'is_null'], '$x = is_null(sprintf($a ?? \'b\'));', '$x = null === ($a ?? \'b\');'];
+        yield 'intval around sprintf' => [['no_useless_sprintf', 'modernize_types_casting'], '$x = intval(sprintf($a.$b));', '$x = (int) ($a.$b);'];
+        yield 'pow around sprintf' => [['no_useless_sprintf', 'pow_to_exponentiation'], '$x = pow(sprintf($a + $b), 2);', '$x = ($a + $b)** 2;'];
+        yield 'an alias of implode' => [['implode_call', 'no_alias_functions'], '$x = join($a, \',\');', '$x = implode(\',\', $a);'];
+    }
+
+    /** @param list<string> $rules */
+    #[DataProvider('together')]
+    public function testRulesSettleTogether(array $rules, string $code, string $fixed): void
+    {
+        $mago = new MagoWorkspace();
+        $rules = array_map(static fn (string $rule): string => 'symfony/'.$rule, $rules);
+
+        self::assertSame(
+            "<?php\n".$fixed."\n",
+            $mago->fix(['Case' => "<?php\n".$code."\n"], '8.1', $rules, safety: ['--potentially-unsafe'])['Case'],
+        );
+    }
+}

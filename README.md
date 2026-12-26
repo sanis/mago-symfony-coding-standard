@@ -78,9 +78,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 108 (36 by the formatter, 3 by built-in Mago rules, 69 by this extension) |
+| done | 118 (36 by the formatter, 3 by built-in Mago rules, 79 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 47 (32 with nothing yet, 15 covered in part) |
+| needs an extension rule | 37 (22 with nothing yet, 15 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
@@ -137,6 +137,11 @@ Elsewhere:
   declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they
   write.
+- As PHP-CS-Fixer, `sprintf($a)` becomes `$a`, which differs where `$a` holds a
+  `%`, `sprintf(1)` becomes the number `1`, and a function that takes its
+  argument by reference now gets the variable itself.
+- As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
+  sorted like any other: `rc` becomes `cr`, which opens the file differently.
 - `yoda-conditions` also swaps comparisons with arrays and function calls that
   PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
   changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as
