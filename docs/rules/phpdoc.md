@@ -34,5 +34,5 @@ does.
 | `phpdoc_trim_consecutive_blank_line_separation` |  | done | this extension | 4 of 4 |  |  |
 | `phpdoc_types` |  | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
 | `phpdoc_types_order` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
-| `phpdoc_var_annotation_correct_order` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it never takes a line break for the type, such as after `@var $this` with a trailing space. |
+| `phpdoc_var_annotation_correct_order` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it never takes white space for the type, such as after `@var $this` with a trailing space or with two spaces before a name. |
 | `phpdoc_var_without_name` |  | done | this extension | 32 of 32 |  |  |

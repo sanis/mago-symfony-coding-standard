@@ -59,7 +59,7 @@ return [
     ),
     'phpdoc_var_annotation_correct_order' => Entry::extension(
         'phpdoc_var_annotation_correct_order',
-        'Unlike PHP-CS-Fixer, it never takes a line break for the type, such as after `@var $this` with a trailing space.',
+        'Unlike PHP-CS-Fixer, it never takes white space for the type, such as after `@var $this` with a trailing space or with two spaces before a name.',
     ),
     'phpdoc_var_without_name' => Entry::extension('phpdoc_var_without_name'),
 ];

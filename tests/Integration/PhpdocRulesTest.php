@@ -88,6 +88,33 @@ final class PhpdocRulesTest extends TestCase
         self::assertSame([], array_keys(array_diff_assoc($fixed, $expected)));
     }
 
+    /** A second run of PHP-CS-Fixer would swap the type and the name, so one run is what to compare with. */
+    public function testTheSpaceThatAlignsANameIsNotTakenForAType(): void
+    {
+        $sources = [];
+        foreach ([
+            'longer-type' => "/**\n * @var \$this|Builder \$query\n * @var array<string, mixed> \$b\n */",
+            'shorter-type' => "/**\n * @var \$this \$query\n * @var Builder \$b\n */",
+        ] as $name => $docBlock) {
+            $sources[$name] = "<?php\n\n\$a = 1;\n\n$docBlock\n[\$query, \$b] = foo();\n";
+        }
+
+        $fixers = self::fixers();
+        $oracle = new PhpCsFixerOracle(new SymfonyRuleSet());
+        $expected = [];
+        foreach ($sources as $name => $source) {
+            foreach ($fixers as $fixer) {
+                $source = $oracle->fix($fixer, $source);
+            }
+
+            $expected[$name] = $source;
+        }
+
+        $rules = array_map(static fn (string $fixer): string => 'symfony/'.$fixer, $fixers);
+
+        self::assertSame($expected, (new MagoWorkspace())->fix($sources, '8.5', $rules, safety: []));
+    }
+
     /** PHP-CS-Fixer throws on these, so there is nothing to compare with. */
     public function testTextThatOnlyLooksLikeATypeStaysAsItIs(): void
     {
