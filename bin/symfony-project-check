@@ -19,4 +19,4 @@ foreach ([$_composer_autoload_path ?? null, __DIR__.'/../vendor/autoload.php', _
     }
 }
 
-exit((new Command(\STDOUT, \STDERR))->run(array_slice($_SERVER['argv'] ?? [], 1)));
+exit((new Command(\STDOUT, \STDERR))->run(array_values(array_filter(array_slice($_SERVER['argv'] ?? [], 1), is_string(...)))));

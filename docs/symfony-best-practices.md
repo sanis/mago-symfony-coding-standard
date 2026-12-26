@@ -17,7 +17,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
 | Use the Symfony binary to create Symfony applications | not possible |  | How a project was created leaves nothing in its code. |
-| Use the default directory structure | checked in part | `structure/*.toml` | See [Directory structure](#directory-structure). The lint rules about what a directory holds go by the first default directory the namespace names: `App\Twig\Components\Form` is `Twig`, so a `*Type` in `App\Security\Form` is not checked. The controller rules do not: a `*Controller` counts as one wherever the namespace names `Controller`. |
+| Use the default directory structure | checked in part | `structure/*.toml`, `project/layout` | See [Directory structure](#directory-structure). The lint rules about what a directory holds go by the first default directory the namespace names: `App\Twig\Components\Form` is `Twig`, so a `*Type` in `App\Security\Form` is not checked. The controller rules do not: a `*Controller` counts as one wherever the namespace names `Controller`. |
 
 ## Configuration
 

@@ -238,7 +238,7 @@ no `mago.toml`.
 | `service-autowiring` | resources of `src/` classes in `config/services.yaml` that leave `autowire` or `autoconfigure` unset while `_defaults` does not turn it on |
 | `public-service` | note: `public: true` services |
 | `parameter-prefix` | note: parameter names without any prefix; any dotted name is accepted |
-| `single-firewall` | note: more than one firewall besides `dev` |
+| `single-firewall` | note: more than one firewall, not counting `dev` and those with `security: false` |
 | `password-hasher` | a password hasher other than `auto` |
 | `route-attribute` | YAML routes to controllers of the application |
 | `doctrine-attribute` | Doctrine mappings of the application that are not attributes |
