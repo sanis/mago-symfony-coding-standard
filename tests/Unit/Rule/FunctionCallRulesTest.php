@@ -53,6 +53,7 @@ final class FunctionCallRulesTest extends TestCase
         yield 'is_null in arithmetic' => ['is_null', '$x = is_null($a) * 5 - 1 + is_null($b);', '$x = (null === $a) * 5 - 1 + (null === $b);'];
         yield 'is_null compared to is_null' => ['is_null', '$x = is_null($a) <=> is_null($b);', '$x = (null === $a) <=> (null === $b);'];
         yield 'is_null negated twice' => ['is_null', '$x = !!is_null($a);', '$x = !(null !== $a);'];
+        yield 'is_null negated before a tighter operator' => ['is_null', '$x = !is_null($a) ** 2; $y = !is_null($b) instanceof \stdClass; $z = !is_null($c)[0]; $w = !is_null($d) * 5;', '$x = !(null === $a) ** 2; $y = !(null === $b) instanceof \stdClass; $z = !(null === $c)[0]; $w = (null !== $d) * 5;'];
         yield 'is_null after a concatenation' => ['is_null', '$x = \'a\'.is_null($a);', '$x = \'a\'.(null === $a);'];
         yield 'no_alias_functions of a qualified call under an import' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = \sizeof($a);', 'namespace N; use function Foo\count; $x = \count($a);'];
         yield 'modernize_strpos of a qualified call in its own namespace' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return \strpos($a, $b) !== false; }', 'namespace N; function str_contains($a, $b) { return \str_contains($a, $b)  ; }'];

@@ -55,14 +55,15 @@ final class IsNullRule extends AbstractFunctionCallRule
     {
         $rewrite = new Rewrite($tokens);
         $left = $this->before($tokens, $call->name);
-        $negated = null !== $left && '!' === $tokens->all[$left]->text;
+        $after = $tokens->next($call->close);
+        // `**`, `instanceof` and an offset bind tighter than `!`, which then stays.
+        $negated = null !== $left && '!' === $tokens->all[$left]->text && !$tokens->is($after, T_POW, T_INSTANCEOF, ord('['));
         if ($negated) {
             $rewrite->deleteWhitespaceAfter($left);
             $rewrite->delete($left);
             $left = $this->before($tokens, $left);
         }
 
-        $after = $tokens->next($call->close);
         $wrap = Precedence::splits($tokens, $left, $tokens->is($after, ord('.')) ? null : $after, Precedence::EQUALITY);
 
         if (null !== $call->trailingComma) {
