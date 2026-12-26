@@ -44,7 +44,7 @@ final class ClassReferenceNameCasingRule extends AbstractTokenRule
     {
         $classes = [];
         foreach (get_declared_classes() as $class) {
-            if ((new \ReflectionClass($class))->isInternal()) {
+            if (!str_contains($class, '\\') && (new \ReflectionClass($class))->isInternal()) {
                 $classes[strtolower($class)] = $class;
             }
         }
@@ -55,18 +55,23 @@ final class ClassReferenceNameCasingRule extends AbstractTokenRule
             $namespaces[] = [$namespace->span, null !== $nodes->child($namespace, NodeKind::Identifier)];
         }
 
-        // The names each namespace imports, by the namespace's position above;
-        // true for an import of its own, false for one in a list or a group.
+        // The names each namespace imports, by the namespace's position above.
+        // As PHP-CS-Fixer, only an import of its own counts, not a list or group.
         $imports = [];
         foreach ($nodes->of(NodeKind::UseItem) as $item) {
+            $list = $nodes->parent($item);
+            if (
+                NodeKind::UseItemSequence !== $list?->kind
+                && NodeKind::TypedUseItemSequence !== $list?->kind
+                || 1 !== count(array_filter($nodes->children($list), static fn (Node $child): bool => NodeKind::UseItem === $child->kind))
+            ) {
+                continue;
+            }
+
             $alias = $nodes->child($item, NodeKind::UseItemAlias);
             $segments = explode('\\', $nodes->text($alias ?? $item));
             $words = preg_split('/\s+/', trim((string) end($segments))) ?: [];
-            $list = $nodes->parent($item);
-            $alone = NodeKind::UseItemSequence === $list?->kind && 1 === count($nodes->children($list));
-            $namespace = $this->namespaceAt($namespaces, $item->span->start);
-            $short = strtolower((string) end($words));
-            $imports[$namespace][$short] = $alone || ($imports[$namespace][$short] ?? false);
+            $imports[$this->namespaceAt($namespaces, $item->span->start)][strtolower((string) end($words))] = true;
         }
 
         foreach ($nodes->of(NodeKind::Identifier) as $identifier) {
@@ -80,10 +85,7 @@ final class ClassReferenceNameCasingRule extends AbstractTokenRule
             }
 
             $namespace = $this->namespaceAt($namespaces, $identifier->span->start);
-            // PHP-CS-Fixer sees only an import of its own. An unqualified name may
-            // also be the one a list or a group imports.
-            $imported = $imports[$namespace][$lower] ?? null;
-            if (true === $imported || !$qualified && (false === $imported || ($namespaces[$namespace][1] ?? false))) {
+            if (isset($imports[$namespace][$lower]) || !$qualified && ($namespaces[$namespace][1] ?? false)) {
                 continue;
             }
 

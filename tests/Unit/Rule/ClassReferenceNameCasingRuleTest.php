@@ -65,6 +65,39 @@ final class ClassReferenceNameCasingRuleTest extends AbstractRuleTestCase
         );
     }
 
+    public function testLeavesNamesThatALoneImportTakesAlone(): void
+    {
+        $this->assertAccepts(
+            <<<'PHP'
+                <?php
+
+                use stdclass;
+                use function Foo\exception;
+                use const Foo\datetime;
+
+                new stdclass();
+                new \exception();
+                new datetime();
+
+                PHP,
+        );
+    }
+
+    public function testLeavesNamesWithSeveralSegmentsAlone(): void
+    {
+        $this->assertAccepts(
+            <<<'PHP'
+                <?php
+
+                use random\randomexception as R;
+
+                new \random\randomizer();
+                function f(\random\randomexception $e) {}
+
+                PHP,
+        );
+    }
+
     public function testReadsListedAndGroupedImportsAsPhpCsFixerDoes(): void
     {
         $this->assertFixes(
@@ -73,11 +106,12 @@ final class ClassReferenceNameCasingRuleTest extends AbstractRuleTestCase
 
                 use Foo\{datetime};
                 use A, stdclass;
+                use Exception, B;
 
                 new \DateTime();
                 new \stdClass();
-                new datetime();
-                new stdclass();
+                new DateTime();
+                new stdClass();
 
                 PHP,
             <<<'PHP'
@@ -85,6 +119,7 @@ final class ClassReferenceNameCasingRuleTest extends AbstractRuleTestCase
 
                 use Foo\{datetime};
                 use A, stdclass;
+                use exception, B;
 
                 new \datetime();
                 new \stdclass();

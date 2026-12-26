@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Mago\Sdk\Syntax\Node;
+use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
+use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -33,13 +36,11 @@ final class AttributeBlockNoSpacesRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        foreach ($tokens->all as $index => $token) {
-            if (!$token->is(T_ATTRIBUTE)) {
-                continue;
-            }
-
-            $close = $tokens->blockEnd($index);
-            if (null === $close) {
+        $nodes = new Nodes($tokens, $file);
+        foreach ($nodes->of(NodeKind::AttributeList) as $list) {
+            $index = $nodes->first($list);
+            $close = $nodes->last($list);
+            if (null === $index || null === $close || $this->formatterKeepsBroken($nodes, $tokens, $list, $index, $close)) {
                 continue;
             }
 
@@ -63,5 +64,49 @@ final class AttributeBlockNoSpacesRule extends AbstractTokenRule
                 yield $index => $rewrite;
             }
         }
+    }
+
+    /** Whether Mago's formatter holds the list over several lines, whatever stands just inside it. */
+    private function formatterKeepsBroken(Nodes $nodes, Tokens $tokens, Node $list, int $open, int $close): bool
+    {
+        foreach ($nodes->outsideBrackets($open + 1, $close - 1) as $i) {
+            if (
+                $tokens->is($i, T_COMMENT, T_DOC_COMMENT)
+                && (
+                    $this->isLineBreak($tokens, $i - 1)
+                    || $tokens->previous($i) === $open
+                    && $this->isLineBreak($tokens, $i + 1)
+                )
+            ) {
+                return true;
+            }
+        }
+
+        $attributes = array_filter(
+            $nodes->children($list),
+            static fn (Node $child): bool => NodeKind::Attribute === $child->kind,
+        );
+        if (count($attributes) < 2) {
+            return false;
+        }
+
+        foreach ($attributes as $attribute) {
+            for ($i = $nodes->first($attribute) ?? $close; $i < $nodes->last($attribute); ++$i) {
+                if (
+                    $this->isLineBreak($tokens, $i)
+                    && !$tokens->is($i - 1, ord(','))
+                    && !$tokens->is($i + 1, ord(')'), ord(']'), ord('}'))
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function isLineBreak(Tokens $tokens, int $index): bool
+    {
+        return $tokens->is($index, T_WHITESPACE) && str_contains($tokens->all[$index]->text, "\n");
     }
 }

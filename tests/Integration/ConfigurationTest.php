@@ -168,6 +168,43 @@ final class ConfigurationTest extends TestCase
         self::assertSame('short', self::execute($results[0]));
     }
 
+    /** The two checks of the README's CI: `mago format --check` and `mago lint`. */
+    public function testTheRecipeSettlesGroupedAttributesForBothChecks(): void
+    {
+        $sources = [
+            'Post' => <<<'PHP'
+                <?php
+
+                #[ORM\Entity, ORM\Table(
+                    name: 'post',
+                    indexes: [
+                        new ORM\Index(name: 'title'),
+                    ],
+                )]
+                final class Post
+                {
+                }
+
+                PHP,
+            'show' => <<<'PHP'
+                <?php
+
+                function show(#[MapEntity, Autowire(
+                    service: 'posts',
+                )] object $post): void
+                {
+                }
+
+                PHP,
+        ];
+
+        $mago = new MagoWorkspace();
+        $results = $mago->recipe($sources, '8.5');
+
+        self::assertSame($results, $mago->format($results, '8.5'));
+        self::assertSame([], $mago->issues($results, '8.5'));
+    }
+
     public function testTheExtensionRulesRunWithoutBeingAskedFor(): void
     {
         $code = <<<'PHP'
