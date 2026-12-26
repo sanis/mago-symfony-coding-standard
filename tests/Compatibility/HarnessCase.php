@@ -19,7 +19,7 @@ final class HarnessCase
 
     /**
      * The name to give this case's code in a Mago workspace: `$id` itself, or,
-     * when the upstream test names a file, that file name in a directory `$id`.
+     * when the upstream test names a file, that file below a directory `$id`.
      */
     public function sourceName(string $id): string
     {
