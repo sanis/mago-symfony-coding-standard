@@ -105,6 +105,7 @@ final class FunctionCallRulesTest extends TestCase
         yield 'no_alias_functions to a global function the file declares' => ['no_alias_functions', 'if (!function_exists("implode")) { function implode($a, $b) {} } join(",", $a);'];
         yield 'modernize_strpos in a global polyfill' => ['modernize_strpos', 'if (!function_exists("str_contains")) { function str_contains($h, $n) { return "" === $n || false !== strpos($h, $n) || false !== \strpos($h, $n); } }'];
         yield 'modernize_strpos of a member named false' => ['modernize_strpos', '$x = Flag::FALSE !== strpos($a, $b); $y = Flag::FALSE === strpos($a, $b); $z = $o->false === strpos($a, $b); $w = $o?->false !== strpos($a, $b);'];
+        yield 'modernize_strpos of unpacked arguments' => ['modernize_strpos', '$x = strpos($a, ...$b) === 0; $y = false !== \strpos(...$a, ...$b);'];
     }
 
     #[DataProvider('lookAlikes')]

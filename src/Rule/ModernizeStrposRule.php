@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -38,7 +39,7 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         foreach ($calls->named('strpos') as $call) {
-            if (2 !== count($call->arguments)) {
+            if (2 !== count($call->arguments) || $this->unpacks($tokens, $call)) {
                 continue;
             }
 
@@ -68,6 +69,17 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
 
             yield $call->name => $rewrite;
         }
+    }
+
+    private function unpacks(Tokens $tokens, FunctionCall $call): bool
+    {
+        foreach ($call->arguments as [$start]) {
+            if ($tokens->is($tokens->next($start - 1), T_ELLIPSIS)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
