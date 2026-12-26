@@ -9,7 +9,6 @@ use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Imports\GlobalImports;
 use Sanis\MagoSymfony\Imports\Import;
 use Sanis\MagoSymfony\Imports\Imports;
-use Sanis\MagoSymfony\Imports\Token;
 use Sanis\MagoSymfony\Imports\Usages;
 use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
@@ -88,8 +87,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
                 || isset($global[Import::CLASSLIKE][$lower])
                 && $usages->isClassy($index)
             ) {
-                $tokens->insert($index, new Token(T_NS_SEPARATOR, '\\'));
-                ++$index;
+                $tokens->set($index, '\\'.$tokens->text($index));
             }
         }
 

@@ -61,6 +61,12 @@ abstract class AbstractImportRule implements Rule
         return false;
     }
 
+    /** @return list<Import> */
+    protected function keptImports(Buffer $tokens): array
+    {
+        return [];
+    }
+
     /** Changes the tokens the way the fixer does. */
     protected function apply(Buffer $tokens): void
     {
@@ -79,6 +85,7 @@ abstract class AbstractImportRule implements Rule
     {
         $blocks = self::blocks($tokens);
         $imported = $this->keepsImports() ? self::imported($tokens) : null;
+        $kept = self::signatures($this->keptImports($tokens));
         $otherCode = self::otherCode($tokens);
         $this->apply($tokens);
 
@@ -116,7 +123,7 @@ abstract class AbstractImportRule implements Rule
             }
 
             $result = new Buffer($fixed);
-            if (self::otherCode($result) !== $otherCode || null !== $imported && self::imported($result) !== $imported) {
+            if (self::otherCode($result) !== $otherCode || [] !== array_diff($kept, self::imported($result)) || null !== $imported && self::imported($result) !== $imported) {
                 continue;
             }
 
@@ -127,13 +134,23 @@ abstract class AbstractImportRule implements Rule
     /** @return list<string> the kind, name and alias of every import, in an order of their own */
     private static function imported(Buffer $tokens): array
     {
-        $imported = array_map(
-            static fn (Import $import): string => $import->type.' '.ltrim($import->fullName, '\\').' '.$import->shortName,
-            Imports::declarations($tokens),
-        );
+        $imported = self::signatures(Imports::declarations($tokens));
         sort($imported);
 
         return $imported;
+    }
+
+    /**
+     * @param list<Import> $imports
+     *
+     * @return list<string> the kind, name and alias of each
+     */
+    private static function signatures(array $imports): array
+    {
+        return array_map(
+            static fn (Import $import): string => $import->type.' '.ltrim($import->fullName, '\\').' '.$import->shortName,
+            $imports,
+        );
     }
 
     /** @return list<string> */

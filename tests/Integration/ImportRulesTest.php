@@ -62,6 +62,38 @@ final class ImportRulesTest extends TestCase
         self::assertSame(0, $mago->report(['Post' => $result], '8.1', ['symfony/ordered_imports'])['Post']);
     }
 
+    #[DataProvider('filesForTheShippedConfiguration')]
+    public function testTheShippedConfigurationSettlesAsPhpCsFixerDoes(string $expected, string $input): void
+    {
+        $result = (new MagoWorkspace())->recipe(['A' => $input], '8.1');
+
+        self::assertSame($expected, $result['A']);
+    }
+
+    /** @return iterable<string, array{string, string}> the expected code and the code */
+    public static function filesForTheShippedConfiguration(): iterable
+    {
+        $file = static fn (string $imports, string $signature, string $body): string => "<?php\n\nnamespace N;\n\n$imports\n\nclass A\n{\n    public function f$signature\n    {\n        $body\n    }\n}\n";
+
+        $imports = "use App\\Config;\nuse PDO;";
+        yield 'a condition Mago turns around' => [
+            $file('use App\\Config;', '(): bool', 'return \\PDO::FETCH_ASSOC === Config::$mode;'),
+            $file($imports, '(): bool', 'return Config::$mode === PDO::FETCH_ASSOC;'),
+        ];
+
+        $body = "// trim the name\n        return trim(\$a);";
+        yield 'an imported function a comment names' => [
+            $file('use function trim;', '($a): string', str_replace('trim($a)', '\\trim($a)', $body)),
+            $file('use function trim;', '($a): string', $body),
+        ];
+
+        $body = 'return [array_map(trim(...), $b), trim($a)];';
+        yield 'an imported function that is also passed on' => [
+            $file('use function trim;', '($a, $b): array', str_replace(' trim($a)', ' \\trim($a)', $body)),
+            $file('use function trim;', '($a, $b): array', $body),
+        ];
+    }
+
     /** Mago hands the extension files with syntax errors too. */
     #[DataProvider('unfinishedFiles')]
     public function testAnUnfinishedFileDoesNotStopTheOthers(string $code): void

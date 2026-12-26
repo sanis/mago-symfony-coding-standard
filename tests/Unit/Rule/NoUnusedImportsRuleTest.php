@@ -36,36 +36,32 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         yield 'before another import' => ["<?php use A\\{B} // c ?>\n<?php use A\\C;\nnew C();\n"];
     }
 
-    /**
-     * PHP-CS-Fixer removes the import of the current namespace twice, the
-     * second time with the line break that ends the comment before it.
-     */
+    /** PHP-CS-Fixer takes such an import out twice, and the comment then takes what follows. */
     #[DataProvider('commentsBeforeAnImportOfTheOwnNamespace')]
-    public function testLeavesAnImportWhoseRemovalWouldCommentOutTheNext(string $code): void
+    public function testRemovesAnImportWithoutCommentingOutTheNext(string $expected, string $input): void
     {
-        $this->assertAccepts($code);
+        $this->assertFixes($expected, $input);
     }
 
-    /** @return iterable<string, array{string}> */
+    /** @return iterable<string, array{string, string}> the expected code and the code to fix */
     public static function commentsBeforeAnImportOfTheOwnNamespace(): iterable
     {
-        yield 'a comment on its own line' => [
-            "<?php\nnamespace App\\Entity;\n\n// Entities\nuse App\\Entity\\User;\nuse Doctrine\\ORM\\Mapping as ORM;\n\n#[ORM\\Entity]\nclass Post {}\n",
-        ];
-        yield 'a trailing comment on the import before' => [
-            "<?php\nnamespace N;\n\nuse Y\\A; // a\nuse N\\B;\nuse Y\\C;\n\nnew A(new C());\n",
-        ];
+        $entity = "<?php\nnamespace App\\Entity;\n\n// Entities\n%suse Doctrine\\ORM\\Mapping as ORM;\n\n#[ORM\\Entity]\nclass Post {}\n";
+        yield 'a comment on its own line' => [sprintf($entity, ''), sprintf($entity, "use App\\Entity\\User;\n")];
+
+        $trailing = "<?php\nnamespace N;\n\nuse Y\\A; // a\n%suse Y\\C;\n\nnew A(new C());\n";
+        yield 'a trailing comment on the import before' => [sprintf($trailing, ''), sprintf($trailing, "use N\\B;\n")];
     }
 
     #[DataProvider('importsNextToSuchAnImport')]
     public function testRemovesTheOtherImportsNextToSuchAnImport(string $comment, string $next): void
     {
-        $file = "<?php\nnamespace N;\n\n$comment c\nuse N\\B;\n%suse Y\\C;\n\nnew C();\n";
+        $file = "<?php\nnamespace N;\n\n$comment c\n%suse Y\\C;\n\nnew C();\n";
 
-        $this->assertFixes(sprintf($file, ''), sprintf($file, "$next\n"));
+        $this->assertFixes(sprintf($file, ''), sprintf($file, "use N\\B;\n$next\n"));
     }
 
-    /** @return iterable<string, array{string, string}> the comment's sign and the import after the kept one */
+    /** @return iterable<string, array{string, string}> the comment's sign and the import after the first one */
     public static function importsNextToSuchAnImport(): iterable
     {
         yield 'one of another namespace' => ['//', 'use Y\\Unused;'];
@@ -75,7 +71,7 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
     #[DataProvider('importsFollowedByAComment')]
     public function testRemovesAnImportOfTheOwnNamespaceFollowedByAComment(string $input): void
     {
-        $this->assertFixes("<?php\nnamespace N;\n\n// c// d\nuse Y\\C;\n\nnew C();\n", $input);
+        $this->assertFixes("<?php\nnamespace N;\n\n// c\n// d\nuse Y\\C;\n\nnew C();\n", $input);
     }
 
     /** @return iterable<string, array{string}> */
@@ -86,7 +82,7 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
     }
 
     #[DataProvider('blockCommentsLeftOnTheLine')]
-    public function testKeepsAnImportBehindABlockCommentThatARemovalLeaves(string $expected, string $input): void
+    public function testKeepsWhatFollowsABlockCommentThatARemovalLeaves(string $expected, string $input): void
     {
         $this->assertFixes("<?php\nnamespace N;\n\n$expected", "<?php\nnamespace N;\n\n$input");
     }
@@ -94,8 +90,7 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
     /** @return iterable<string, array{string, string}> the expected code and the code to fix */
     public static function blockCommentsLeftOnTheLine(): iterable
     {
-        $expected = "// c/* x */\nuse N\\B;\nuse Y\\C;\n\nnew C();\n";
-
+        $expected = "// c/* x */\nuse Y\\C;\n\nnew C();\n";
         yield 'from a group' => [$expected, "// c\nuse Y\\{U, /* x */ V};\nuse N\\B;\nuse Y\\C;\n\nnew C();\n"];
         yield 'from before a `;`' => [$expected, "// c\nuse Y\\U /* x */;\nuse N\\B;\nuse Y\\C;\n\nnew C();\n"];
         yield 'from an import of the own namespace' => [
@@ -103,9 +98,25 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
             "// c\nuse /* m */ N\\B;\n\nuse N\\E;\nuse Y\\C;\n\nnew C();\n",
         ];
         yield 'before a docblock' => [
-            "// c/* x */\nuse N\\B;\n/** doc */\nfunction f() {}\n",
+            "// c/* x */\n/** doc */\nfunction f() {}\n",
             "// c\nuse Y\\U /* x */;\nuse N\\B;\n/** doc */\nfunction f() {}\n",
         ];
+    }
+
+    #[DataProvider('unusedImportsOfTheOwnNamespaceInAStatement')]
+    public function testRemovesAnUnusedImportOfTheOwnNamespaceOnce(string $expected, string $input): void
+    {
+        $file = "<?php\nnamespace App;\n\n%s\n\nnew C(new D());\n";
+
+        $this->assertFixes(sprintf($file, $expected), sprintf($file, $input));
+    }
+
+    /** @return iterable<string, array{string, string}> the expected statement and the statement */
+    public static function unusedImportsOfTheOwnNamespaceInAStatement(): iterable
+    {
+        yield 'in a list' => ['use App\\Sub\\C,Lib\\D;', 'use App\\Sub\\C,App\\Unused,Lib\\D;'];
+        yield 'in a group' => ['use App\\{Sub\\C,Sub\\D};', 'use App\\{Sub\\C,Unused,Sub\\D};'];
+        yield 'in a list with spaces' => ['use App\\Sub\\C, Lib\\D;', 'use App\\Sub\\C, App\\Unused, Lib\\D;'];
     }
 
     public function testRemovesAnImportWhoseCommentKeepsItsLineBreak(): void

@@ -35,75 +35,58 @@ final class NoUnusedImportsRule extends AbstractImportRule
         return 'Remove the unused import.';
     }
 
+    protected function keptImports(Buffer $tokens): array
+    {
+        return array_values(array_diff_key(Imports::declarations($tokens), $this->unneeded($tokens)));
+    }
+
     protected function apply(Buffer $tokens): void
     {
-        $imports = Imports::declarations($tokens);
-        if ([] === $imports) {
-            return;
-        }
+        foreach ($this->unneeded($tokens) as [$import, $unusedAndOwn]) {
+            $this->remove($tokens, $import);
 
-        $usages = new Usages($tokens);
-        // Both are worked out before anything is removed, which moves no token.
-        $namespaces = Imports::namespaces($tokens);
-        foreach ($namespaces as $namespace) {
-            $own = [];
-            $ranges = [];
-            foreach ($imports as $import) {
-                if ($import->start >= $namespace->start && $import->end <= $namespace->end) {
-                    $own[] = $import;
-                    $ranges[$import->start] = $import->end;
-                }
-            }
-
-            foreach ($own as $import) {
-                if (!$this->isUsed($tokens, $usages, $namespace, $import, $ranges)) {
-                    $this->remove($tokens, $import);
-                }
-            }
-
-            foreach ($own as $import) {
-                $name = ltrim($import->fullName, '\\');
-                if (!$import->aliased && str_starts_with($name, $namespace->name.'\\') && !str_contains(substr($name, strlen($namespace->name) + 1), '\\')) {
-                    $this->remove($tokens, $import);
-                    $this->restoreIfCommentedOut($tokens, $import);
-                }
+            if ($unusedAndOwn && !$import->multi) {
+                $this->removeEmptyLine($tokens, $import);
             }
         }
     }
 
-    private function restoreIfCommentedOut(Buffer $tokens, Import $import): void
+    /** @return array<int, array{Import, bool}> the imports to remove and whether for both reasons, by their number, in the order of removal */
+    private function unneeded(Buffer $tokens): array
     {
-        $comment = $tokens->nonEmptySibling($import->start, -1);
-        while (null !== $comment && 1 === preg_match('#^(?:/\*|[ \t]+\z)#', $tokens->text($comment))) {
-            $comment = $tokens->nonEmptySibling($comment, -1);
+        $imports = Imports::declarations($tokens);
+        if ([] === $imports) {
+            return [];
         }
 
-        if (null === $comment || !$tokens->isComment($comment)) {
-            return;
-        }
+        $unneeded = [];
+        $usages = new Usages($tokens);
+        $namespaces = Imports::namespaces($tokens);
+        foreach ($namespaces as $namespace) {
+            $own = [];
+            $ranges = [];
+            foreach ($imports as $number => $import) {
+                if ($import->start >= $namespace->start && $import->end <= $namespace->end) {
+                    $own[$number] = $import;
+                    $ranges[$import->start] = $import->end;
+                }
+            }
 
-        $following = $tokens->nonEmptySibling($import->end - 1, 1);
-        if (null === $following || $tokens->is($following, T_CLOSE_TAG) || $tokens->isComment($following) && !str_starts_with($tokens->text($following), '/*')) {
-            return;
-        }
+            foreach ($own as $number => $import) {
+                if (!$this->isUsed($tokens, $usages, $namespace, $import, $ranges)) {
+                    $unneeded[$number] = [$import, false];
+                }
+            }
 
-        if ('' === trim($tokens->text($following)) && false !== strpbrk($tokens->text($following), "\r\n")) {
-            return;
-        }
-
-        $from = $import->start - 1;
-        while (false === strpbrk((string) $tokens->at($from)->original, "\r\n")) {
-            --$from;
-        }
-
-        for ($index = $from; $index <= $import->end + 1 && $index < $tokens->count(); ++$index) {
-            $original = (string) $tokens->at($index)->original;
-            if ('' === trim($original)) {
-                $tokens->set($index, $original, T_WHITESPACE);
-            } elseif ($index <= $import->end) {
-                $tokens->set($index, $original);
+            foreach ($own as $number => $import) {
+                $name = ltrim($import->fullName, '\\');
+                if (!$import->aliased && str_starts_with($name, $namespace->name.'\\') && !str_contains(substr($name, strlen($namespace->name) + 1), '\\')) {
+                    $unneeded[$number] = [$import, isset($unneeded[$number])];
+                }
             }
         }
+
+        return $unneeded;
     }
 
     /** @param array<int, int> $ranges the import statements, by their first token */
@@ -209,6 +192,14 @@ final class NoUnusedImportsRule extends AbstractImportRule
         }
 
         $this->tidyLines($tokens, $import);
+    }
+
+    private function removeEmptyLine(Buffer $tokens, Import $import): void
+    {
+        $next = $tokens->nonEmptySibling($import->end, 1);
+        if (null !== $next && $tokens->isWhitespace($next) && substr_count($tokens->text($next), "\n") > 1) {
+            $this->tidyLines($tokens, $import);
+        }
     }
 
     /** Removes the empty line a removed statement leaves. */
