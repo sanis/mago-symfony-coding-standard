@@ -177,6 +177,14 @@ final class ImportRulesTest extends TestCase
             $global('PDO', "/** @return (\$a is int ? int|PDO: int) */\nfunction f(\$a) {}"),
             $global('PDO', "/** @return (\$a is int ? int|\\PDO: int) */\nfunction f(\$a) {}"),
         ];
+        yield 'an import a class called `Resource` still needs' => [
+            $global('Resource', 'new Resource();'),
+            $global('Resource', 'new \\Resource();'),
+        ];
+        yield 'and one only a `@see` of it needs' => [
+            $global('Resource', "/** @see Resource */\n\$a = 1;"),
+            $global('Resource', "/** @see \\Resource */\n\$a = 1;"),
+        ];
         yield 'an aliased global import is used to shorten' => [
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew DT();\n",
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew \\DateTime();\n",

@@ -263,6 +263,8 @@ final class Shortener
         $parts = explode('\\', $name, 2);
         $first = strtolower($parts[0]);
         if (isset($this->aliases[$first])) {
+            $this->used[$first] = true;
+
             return $this->aliases[$first].(isset($parts[1]) ? '\\'.$parts[1] : '');
         }
 
