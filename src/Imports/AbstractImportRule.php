@@ -79,6 +79,7 @@ abstract class AbstractImportRule implements Rule
     {
         $blocks = self::blocks($tokens);
         $imported = $this->keepsImports() ? self::imported($tokens) : null;
+        $otherCode = self::otherCode($tokens);
         $this->apply($tokens);
 
         $changed = [];
@@ -114,7 +115,8 @@ abstract class AbstractImportRule implements Rule
                 continue;
             }
 
-            if (null !== $imported && self::imported(new Buffer($fixed)) !== $imported) {
+            $result = new Buffer($fixed);
+            if (self::otherCode($result) !== $otherCode || null !== $imported && self::imported($result) !== $imported) {
                 continue;
             }
 
@@ -132,6 +134,21 @@ abstract class AbstractImportRule implements Rule
         sort($imported);
 
         return $imported;
+    }
+
+    /** @return list<string> */
+    private static function otherCode(Buffer $tokens): array
+    {
+        $code = [];
+        for ($index = 0; $index < $tokens->count(); ++$index) {
+            if ($tokens->is($index, T_USE) && $tokens->hasRole($index, 'import')) {
+                $index = $tokens->nextOf($index, ';', T_CLOSE_TAG) ?? $index;
+            } elseif (!$tokens->is($index, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_CLOSE_TAG)) {
+                $code[] = $tokens->text($index);
+            }
+        }
+
+        return $code;
     }
 
     /** @return list<array{int, int}> where each run of adjacent import statements starts and ends */

@@ -54,6 +54,12 @@ final class OrderedImportsRuleTest extends AbstractRuleTestCase
         yield 'a line comment' => ["<?php\nuse A\\{C, B} // c\n;\n"];
     }
 
+    /** The comment would move in front of the code on the line of the other import. */
+    public function testLeavesImportsWhoseCommentWouldHideCode(): void
+    {
+        $this->assertAccepts("<?php use B // c ?>\n<?php use A; echo 1 ?>\n");
+    }
+
     public function testSortsAcrossAClosingTag(): void
     {
         $this->assertFixes("<?php\nuse A?>\n<?php\nuse B;\n", "<?php\nuse B?>\n<?php\nuse A;\n");

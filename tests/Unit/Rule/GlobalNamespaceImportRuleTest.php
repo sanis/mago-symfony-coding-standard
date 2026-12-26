@@ -43,6 +43,48 @@ final class GlobalNamespaceImportRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<?php\nnamespace N;\nuse Exception;\n/** @var self::Exception \$x */\n");
     }
 
+    /** PHP-CS-Fixer writes a backslash before every word that reads like the class. */
+    #[DataProvider('docblockTypes')]
+    public function testQualifiesOnlyTheClassNamesOfADocblock(string $expected, string $input): void
+    {
+        $file = "<?php\nnamespace N;\nuse Exception;\n/** %s */\n";
+
+        $this->assertFixes(sprintf($file, $expected), sprintf($file, $input));
+    }
+
+    /** @return iterable<string, array{string, string}> the expected docblock tag and the tag */
+    public static function docblockTypes(): iterable
+    {
+        yield 'the name of a parameter' => [
+            '@param callable(\Exception $exception): void $x',
+            '@param callable(Exception $exception): void $x',
+        ];
+        yield 'the variable of a condition' => [
+            '@return ($exception is \Exception ? int : string)',
+            '@return ($exception is Exception ? int : string)',
+        ];
+        yield 'a class before the `:` of a condition' => [
+            '@return ($x is A ? \Exception : int)',
+            '@return ($x is A ? Exception : int)',
+        ];
+        yield 'an optional array key' => [
+            '@var array{exception?: \Exception} $x',
+            '@var array{exception?: Exception} $x',
+        ];
+        yield 'an optional object key' => [
+            '@var object{exception?: \Exception} $x',
+            '@var object{exception?: Exception} $x',
+        ];
+        yield 'a key with a hyphen' => [
+            '@var array{exception-code: \Exception} $x',
+            '@var array{exception-code: Exception} $x',
+        ];
+        yield 'strings' => [
+            '@var \'exception\'|"an exception"|array{\'the exception\': \Exception} $x',
+            '@var \'exception\'|"an exception"|array{\'the exception\': Exception} $x',
+        ];
+    }
+
     #[DataProvider('listsOfImports')]
     public function testLeavesTheNamesOfAnImportStatement(string $code): void
     {

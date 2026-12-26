@@ -20,6 +20,22 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<?php\nuse A\\{ function b, C };\nb(new C());\n");
     }
 
+    /** PHP-CS-Fixer removes the closing tag, and the comment takes what follows. */
+    #[DataProvider('importsWhoseCommentWouldHideCode')]
+    public function testLeavesImportsWhoseCommentWouldHideCode(string $code): void
+    {
+        $this->assertAccepts($code);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function importsWhoseCommentWouldHideCode(): iterable
+    {
+        yield 'a group' => ["<?php use A\\{B} // c ?>\n<?php echo 1;\n"];
+        yield 'a list' => ["<?php use A\\B, A\\C // c ?>\n<?php echo 1;\n"];
+        yield 'before inline HTML' => ["<?php use A\\{B} # c ?>\n<p></p>\n"];
+        yield 'before another import' => ["<?php use A\\{B} // c ?>\n<?php use A\\C;\nnew C();\n"];
+    }
+
     /** The `}` of `"$x}"` is a part of the string, not the end of the namespace. */
     public function testReadsABracketInAStringAsText(): void
     {

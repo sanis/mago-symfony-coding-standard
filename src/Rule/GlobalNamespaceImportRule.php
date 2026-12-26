@@ -113,7 +113,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
             }
 
             $qualified = (string) preg_replace_callback(
-                '/(?<!::)(?<![\\\\\w])[\\\\\w]+(?![\\\\\w:])/',
+                '/(?:\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*")(*SKIP)(*F)|(?<!::)(?<![\\\\\w$-])[\\\\\w-]++(?!\??:)/',
                 static fn (array $match): string => isset($classes[strtolower($match[0])]) ? '\\'.$match[0] : $match[0],
                 $types,
             );
