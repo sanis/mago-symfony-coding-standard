@@ -105,7 +105,6 @@ final class ClassElements
             $keyword,
             $tokens->all[$keyword]->id,
             null === $nameIndex ? null : $tokens->all[$nameIndex]->text,
-            $nameIndex,
             $modifiers,
             $extends,
             $from,
@@ -308,7 +307,7 @@ final class ClassElements
                 }
 
                 // A closure's body does not end the statement; property hooks do.
-                if ($tokens->is($i, ord('{')) && !$closure) {
+                if ($tokens->is($i, ord('{')) && !$closure && !$tokens->is($tokens->previous($i), T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
                     return $end;
                 }
 

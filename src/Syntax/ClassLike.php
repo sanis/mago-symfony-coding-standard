@@ -16,7 +16,6 @@ final class ClassLike
         public readonly int $keyword,
         public readonly int $kind,
         public readonly ?string $name,
-        public readonly ?int $nameIndex,
         public readonly array $modifiers,
         public readonly ?int $extends,
         public readonly int $open,
