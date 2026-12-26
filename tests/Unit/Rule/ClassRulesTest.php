@@ -55,6 +55,16 @@ final class ClassRulesTest extends TestCase
         yield 'more than the one call' => ['no_php4_constructor', '<?php class A { function A($a) { if ($a) { $this->__construct($a); } } function __construct($a) {} }'];
         yield 'own method named like the parent' => ['no_php4_constructor', '<?php class A extends B { function f() { $this->B(); } function B() {} }'];
         yield 'constant named like the class' => ['self_accessor', '<?php class A { const A = 1; function f($x = [A]) {} }'];
+        yield 'constants in a default' => ['self_accessor', '<?php class Flags { function f(int $o = A | FLAGS | B) {} }'];
+        yield 'constant in a promoted default' => ['self_accessor', '<?php class Flags { function __construct(public int $o = A | FLAGS | B) {} }'];
+        yield 'constant behind the colon of a ternary' => ['self_accessor', '<?php class Flags { function f($o = X ? Y : FLAGS | B) {} }'];
+        yield 'constant inside a ternary' => ['self_accessor', '<?php class Flags { function f($o = X ? FLAGS | B : 1) {} }'];
+        yield 'constant behind a short ternary' => ['self_accessor', '<?php class Flags { function f($a = A ?: FLAGS | B) {} }'];
+        yield 'constant in an attribute argument' => ['self_accessor', '<?php class Flags { function f(#[Attr(A | FLAGS | B)] $a) {} }'];
+        yield 'constant in parentheses' => ['self_accessor', '<?php class Flags { function f($o = (FLAGS | B)) {} }'];
+        yield 'constant in an array' => ['self_accessor', '<?php class Flags { function f($o = [1, FLAGS | B]) {} }'];
+        yield 'name behind ::' => ['self_accessor', '<?php class Draft { const X = Status::Draft::Y; function f() { return [Status::Draft::X, Status::Draft::class]; } }'];
+        yield 'attributes on a wrapping constructor' => ['no_php4_constructor', '<?php class A { #[B] public function __construct($a) { $this->A($a); } function A($a) {} }'];
         yield 'function inside a method' => ['self_accessor', '<?php class A { function f() { function g() { return new A(); } } }'];
     }
 
@@ -197,6 +207,15 @@ final class ClassRulesTest extends TestCase
     public function testFixesWhatStaysValid(string $rule, string $code, string $expected): void
     {
         self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/'.$rule])['Case']);
+    }
+
+    public function testATypeNextToADefaultOrAnAttributeStillUsesSelf(): void
+    {
+        $code = '<?php class Flags { function f(int|Flags|null $a = A | B, Flags $b = Flags::X, #[Attr(Flags::X)] $c = [1, 2], Flags $d = null): Flags|int {} }';
+
+        $fixed = (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/self_accessor']);
+
+        self::assertSame('<?php class Flags { function f(int|self|null $a = A | B, self $b = self::X, #[Attr(self::X)] $c = [1, 2], self $d = null): self|int {} }', $fixed['Case']);
     }
 
     /** @return iterable<string, array{string, string, string}> rule, code and fixed code */

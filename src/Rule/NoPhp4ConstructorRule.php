@@ -119,7 +119,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         $arguments = $this->arguments($tokens, $old);
         if ($this->onlyCalls($tokens, $old, '__construct', $arguments)) {
             yield [$old->nameIndex, [$this->removal($tokens, $old)]];
-        } elseif (!$typed && $this->onlyCalls($tokens, $new, $name, $arguments) && $this->takesTheSame($tokens, $old, $new)) {
+        } elseif (!$typed && !$tokens->is($new->first, T_ATTRIBUTE) && $this->onlyCalls($tokens, $new, $name, $arguments) && $this->takesTheSame($tokens, $old, $new)) {
             yield [$old->nameIndex, [$this->removal($tokens, $new), $rename]];
         }
     }

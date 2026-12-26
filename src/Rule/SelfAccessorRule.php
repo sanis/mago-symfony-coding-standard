@@ -83,6 +83,7 @@ final class SelfAccessorRule extends AbstractCodeRule
         $name = (string) $class->name;
         $qualified = '\\'.(null === $namespace ? '' : $namespace.'\\').$name;
         $signatureEnd = -1;
+        $valueEnd = -1;
 
         for ($i = $class->open + 1; $i < $class->close; ++$i) {
             $token = $tokens->all[$i];
@@ -103,6 +104,14 @@ final class SelfAccessorRule extends AbstractCodeRule
                 continue;
             }
 
+            if ($i < $signatureEnd) {
+                if ('#[' === $token->text) {
+                    $valueEnd = max($valueEnd, (int) $tokens->blockEnd($i));
+                } elseif ('=' === $token->text) {
+                    $valueEnd = max($valueEnd, $this->defaultEnd($tokens, $i));
+                }
+            }
+
             $matches =
                 $token->is(T_STRING) && 0 === strcasecmp($token->text, $name)
                 || $token->is(T_NAME_FULLY_QUALIFIED) && 0 === strcasecmp($token->text, $qualified);
@@ -112,7 +121,7 @@ final class SelfAccessorRule extends AbstractCodeRule
                 continue;
             }
 
-            if ($tokens->is($previous, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
+            if ($tokens->is($previous, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON)) {
                 continue;
             }
 
@@ -120,6 +129,7 @@ final class SelfAccessorRule extends AbstractCodeRule
             // type does, not where a constant of the same name would.
             $isType =
                 $i < $signatureEnd
+                && $i > $valueEnd
                 && in_array($tokens->all[$previous]->text, ['(', ',', '?', '|', ':'], true)
                 && ($tokens->is($next, T_VARIABLE) || in_array($tokens->all[$next]->text, ['&', '...', '|', '{', ';'], true));
             if (!$isType && !$tokens->is($previous, T_INSTANCEOF, T_NEW) && !$tokens->is($next, T_DOUBLE_COLON)) {
@@ -128,6 +138,23 @@ final class SelfAccessorRule extends AbstractCodeRule
 
             yield [$i, [[$i, $i, 'self']]];
         }
+    }
+
+    /** The `,` or `)` that ends a parameter's default value. */
+    private function defaultEnd(Tokens $tokens, int $equals): int
+    {
+        for ($i = $equals + 1, $count = count($tokens->all); $i < $count; ++$i) {
+            $text = $tokens->all[$i]->text;
+            if (',' === $text || ')' === $text) {
+                return $i;
+            }
+
+            if (in_array($text, ['(', '[', '#[', '{'], true)) {
+                $i = $tokens->blockEnd($i) ?? $count;
+            }
+        }
+
+        return $equals;
     }
 
     /** The `{` or `;` after the parameters and return type. */
