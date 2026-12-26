@@ -13,9 +13,12 @@ final class TranslationFormatCheck implements CheckInterface
 {
     /**
      * `domain.locale.format`, the name under which Symfony loads a file, with a
-     * format other than XLIFF. Anything else in the directory is no translation.
+     * format other than XLIFF.
      */
     private const OTHER_FORMAT = '~^[^/]+\.[a-z]{2,3}([_-][A-Za-z0-9]+)*\.(yaml|yml|php|po|mo|json|csv|ini|res|dat|ts)$~';
+
+    /** A translation format after a single dot: Symfony only loads names with two. */
+    private const NO_LOCALE = '~^[^./]+\.(xlf|xliff|yaml|yml|php|po|mo|json|csv|ini|res|dat|ts)$~';
 
     public function id(): string
     {
@@ -27,6 +30,8 @@ final class TranslationFormatCheck implements CheckInterface
         foreach ($project->files('translations') as $file) {
             if (1 === preg_match(self::OTHER_FORMAT, basename($file))) {
                 yield Finding::problem($file, 'Write translation files in XLIFF.');
+            } elseif (1 === preg_match(self::NO_LOCALE, basename($file))) {
+                yield Finding::note($file, 'Symfony does not load this file: its name has no locale, as in "messages.en.xlf".');
             }
         }
     }

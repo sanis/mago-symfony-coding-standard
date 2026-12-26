@@ -109,6 +109,13 @@ final class ChecksTest extends TestCase
             ],
             [],
         ];
+        yield 'translations without a locale' => [
+            ['translations/messages.xlf' => '', 'translations/admin/messages.yaml' => ''],
+            [
+                'translations/admin/messages.yaml note translation-format',
+                'translations/messages.xlf note translation-format',
+            ],
+        ];
         yield 'translations in other formats' => [
             ['translations/messages.en.yaml' => '', 'translations/admin/validators.de.po' => ''],
             [
@@ -129,25 +136,52 @@ final class ChecksTest extends TestCase
             ['config/services.yaml' => "imports:\n    - { resource: services.php }\nservices:\n    App\\Mailer:\n        arguments: ['@mailer']\n"],
             [],
         ];
+        yield 'autowiring switched off on two resources' => [
+            ['config/services.yaml' => "services:\n    _defaults:\n        autowire: true\n        autoconfigure: true\n    App\\Controller\\:\n        resource: '../src/Controller/'\n        autowire: false\n    App\\Domain\\:\n        resource: '../src/Domain/'\n        autowire: false\n"],
+            ['config/services.yaml:7 problem service-autowiring', 'config/services.yaml:10 problem service-autowiring'],
+        ];
         yield 'classes of a library' => [
-            ['config/services.yaml' => "services:\n    Acme\\Lib\\:\n        resource: '../vendor/acme/lib/src/'\n"],
+            ['config/services.yaml' => <<<'YAML'
+                services:
+                    Acme\Lib\:
+                        resource: '../vendor/acme/lib/src/'
+                    Acme\Local\:
+                        resource: '../packages/acme/src/'
+                    Acme\Other\:
+                        resource: '%kernel.project_dir%/lib/acme/src/'
+                YAML],
             [],
+        ];
+        yield 'no autowiring from the project directory' => [
+            ['config/services.yaml' => "services:\n    _defaults:\n        autowire: true\n    App\\:\n        resource: '%kernel.project_dir%/src/'\n"],
+            ['config/services.yaml:2 problem service-autowiring'],
+        ];
+        yield 'autowiring switched off on the resource' => [
+            ['config/services.yaml' => "services:\n    _defaults:\n        autowire: true\n        autoconfigure: true\n    App\\:\n        resource: '../src/'\n        autowire: false\n"],
+            ['config/services.yaml:7 problem service-autowiring'],
         ];
         yield 'no autowiring' => [
             ['config/services.yaml' => "services:\n    _defaults:\n        autoconfigure: true\n    App\\:\n        resource: '../src/'\n"],
             ['config/services.yaml:2 problem service-autowiring'],
         ];
 
-        yield 'public services of tests' => [
+        yield 'public services of other environments' => [
             [
                 'config/services.yaml' => "when@test:\n    services:\n        App\\Mailer:\n            public: true\nwhen@dev:\n    services:\n        App\\Mailer:\n            public: true\n",
                 'config/services_test.yaml' => "services:\n    _defaults:\n        public: true\n",
+                'config/services_staging.yaml' => "services:\n    _defaults:\n        public: true\n",
+                'config/routes_staging.yaml' => "blog:\n    path: /blog\n    controller: App\\Controller\\BlogController::index\n",
             ],
             [],
         ];
         yield 'public services' => [
             ['config/services.yaml' => "services:\n    _defaults:\n        public: true\n    App\\Mailer:\n        public: true\n"],
             ['config/services.yaml:3 note public-service', 'config/services.yaml:5 note public-service'],
+        ];
+
+        yield 'public services by interface' => [
+            ['config/services.yaml' => "services:\n    _instanceof:\n        App\\Handler:\n            public: true\n"],
+            ['config/services.yaml:4 note public-service'],
         ];
 
         yield 'parameters' => [
@@ -236,6 +270,16 @@ final class ChecksTest extends TestCase
             ['config/routes.yaml:1 problem route-attribute', 'config/routes/blog.yaml:1 problem route-attribute'],
         ];
 
+        foreach (['first' => '["src/Controller/", "src/Domain/"]', 'last' => '["src/Domain/", "src/Controller/"]'] as $position => $directories) {
+            yield 'a controller in the '.$position.' directory of its namespace' => [
+                [
+                    'composer.json' => '{"require": {"symfony/framework-bundle": "^7.0"}, "autoload": {"psr-4": {"App\\\\": '.$directories.'}}}',
+                    'config/routes.yaml' => "blog:\n    path: /blog\n    controller: App\\BlogController::index\n",
+                ],
+                ['config/routes.yaml:1 problem route-attribute'],
+            ];
+        }
+
         yield 'Doctrine mappings' => [
             [
                 'config/packages/doctrine.yaml' => <<<'YAML'
@@ -289,6 +333,25 @@ final class ChecksTest extends TestCase
         }
 
         self::assertStringContainsString('4 problems, 0 notes.', $output);
+    }
+
+    public function testAnUnreadableDirectoryExitsWithTwo(): void
+    {
+        $root = $this->create([...self::APPLICATION, 'config/jwt/private.pem' => '']);
+        chmod($root.'/config/jwt', 0);
+        try {
+            if (is_readable($root.'/config/jwt')) {
+                self::markTestSkipped('Permissions do not bind this user.');
+            }
+
+            [$status, $output, $errors] = $this->command($root);
+        } finally {
+            chmod($root.'/config/jwt', 0o700);
+        }
+
+        self::assertSame(2, $status);
+        self::assertSame('', $output);
+        self::assertStringContainsString('Cannot read config', $errors);
     }
 
     public function testACheckCanBeSwitchedOff(): void
@@ -355,6 +418,12 @@ final class ChecksTest extends TestCase
      */
     private function check(array $files, array $arguments = []): array
     {
+        return $this->command($this->create($files), $arguments);
+    }
+
+    /** @param array<string, string> $files */
+    private function create(array $files): string
+    {
         $this->root = sys_get_temp_dir().'/mago-symfony-project-'.bin2hex(random_bytes(6));
         mkdir($this->root);
         foreach ($files as $path => $content) {
@@ -365,11 +434,21 @@ final class ChecksTest extends TestCase
             file_put_contents($this->root.'/'.$path, $content);
         }
 
+        return $this->root;
+    }
+
+    /**
+     * @param list<string> $arguments
+     *
+     * @return array{int, string, string}
+     */
+    private function command(string $root, array $arguments = []): array
+    {
         $output = fopen('php://memory', 'w+');
         $errors = fopen('php://memory', 'w+');
         self::assertNotFalse($output);
         self::assertNotFalse($errors);
-        $status = (new Command($output, $errors))->run([...$arguments, $this->root]);
+        $status = (new Command($output, $errors))->run([...$arguments, $root]);
         rewind($output);
         rewind($errors);
 

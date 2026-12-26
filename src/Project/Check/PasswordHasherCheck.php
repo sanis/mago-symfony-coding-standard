@@ -28,13 +28,10 @@ final class PasswordHasherCheck implements CheckInterface
         $migratedFrom = [];
         foreach ($project->packageFiles() as $file) {
             foreach ($project->sections($file) as [$keys, $section]) {
-                // `encoders` is what Symfony 5 called them.
-                foreach (['password_hashers', 'encoders'] as $option) {
-                    foreach (Project::map(Project::map($section['security'] ?? null)[$option] ?? null) as $name => $config) {
-                        $hashers[] = [$file, [...$keys, 'security', $option, (string) $name], (string) $name, $config];
-                        foreach ((array) (Project::map($config)['migrate_from'] ?? []) as $old) {
-                            $migratedFrom[] = $old;
-                        }
+                foreach (Project::map(Project::map($section['security'] ?? null)['password_hashers'] ?? null) as $name => $config) {
+                    $hashers[] = [$file, [...$keys, 'security', 'password_hashers', (string) $name], (string) $name, $config];
+                    foreach ((array) (Project::map($config)['migrate_from'] ?? []) as $old) {
+                        $migratedFrom[] = $old;
                     }
                 }
             }

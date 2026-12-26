@@ -209,6 +209,17 @@ whether a file or directory exists. `symfony-project-check` reads those.
 [docs/symfony-best-practices.md](docs/symfony-best-practices.md) has every
 section of the page and every directory, with what is checked and why not.
 
+The `symfony-app/*-class` rules only report a class that has no parent, and
+where an interface or attribute would do, none of those either. A project's own
+base classes therefore never set them off.
+
+`symfony-app/class-name-suffix` goes by what a class declares: its direct parent,
+`#[AsCommand]` on the class and on none of its methods, or
+`EventSubscriberInterface` in `EventSubscriber`.
+It leaves abstract classes and Symfony UX autocomplete fields alone. A base class
+of your own that is not abstract and extends `AbstractType` or another of those
+parents needs the suffix too.
+
 ### Project files
 
 ```sh
@@ -223,32 +234,22 @@ no `mago.toml`.
 | --- | --- |
 | `layout` | a missing `bin/console`, `config/`, `public/index.php` or `src/Kernel.php` |
 | `template-name` | names under `templates/` that are not snake_case |
-| `translation-format` | translation files that are not XLIFF |
+| `translation-format` | translation files that are not XLIFF; note: names without a locale, which Symfony does not load |
 | `service-autowiring` | `config/services.yaml` without `autowire` or `autoconfigure` |
 | `public-service` | note: `public: true` services |
-| `parameter-prefix` | note: parameters without a prefix such as `app.` |
+| `parameter-prefix` | note: parameter names without any prefix; any dotted name is accepted |
 | `single-firewall` | note: more than one firewall besides `dev` |
 | `password-hasher` | a password hasher other than `auto` |
 | `route-attribute` | YAML routes to controllers of the application |
 | `doctrine-attribute` | Doctrine mappings of the application that are not attributes |
 
-Only YAML is read of the configuration, not what it imports, and not the files
-and `when@` sections of `dev` and `test`.
+Of the configuration, only the YAML that applies in production is read: not what
+a file imports, and not the files and `when@` sections of other environments.
 
 A problem makes it exit with 1. A note is advice and does not. It exits with 2
-when it cannot run: outside a Symfony application, or on YAML it cannot read.
+when it cannot run: outside a Symfony application, or on a file or directory it
+cannot read.
 `--skip` switches a check off and may be repeated.
-
-The `symfony-app/*-class` rules only report a class that has no parent, and
-where an interface or attribute would do, none of those either. A project's own
-base classes therefore never set them off.
-
-`symfony-app/class-name-suffix` goes by what a class declares: its direct parent,
-`#[AsCommand]` on the class and on none of its methods, or
-`EventSubscriberInterface` in `EventSubscriber`.
-It leaves abstract classes and Symfony UX autocomplete fields alone. A base class
-of your own that is not abstract and extends `AbstractType` or another of those
-parents needs the suffix too.
 
 ### Change or drop a rule
 

@@ -32,30 +32,58 @@ final class ServiceAutowiringCheck implements CheckInterface
         $services = Project::map($project->sections($file)[0][1]['services'] ?? null);
         $defaults = Project::map($services['_defaults'] ?? null);
         foreach (['autowire', 'autoconfigure'] as $option) {
-            if (true === ($defaults[$option] ?? null)) {
-                continue;
-            }
-
+            $leftToDefaults = false;
             foreach ($services as $id => $definition) {
                 $definition = Project::map($definition);
                 $resource = $definition['resource'] ?? null;
                 if (
-                    '_instanceof' !== $id
-                    && is_string($resource)
-                    // A library's own `src/` is not the application's.
-                    && 1 !== preg_match('~(^|/)vendor/~', $resource)
-                    && 1 === preg_match('~(^|/)'.preg_quote($project->dir('src'), '~').'(/|$)~', $resource)
-                    && true !== ($definition[$option] ?? null)
+                    !is_string($resource)
+                    || !self::isInSource($project, $resource)
+                    || true === ($definition[$option] ?? $defaults[$option] ?? null)
                 ) {
-                    yield Finding::problem(
-                        $file,
-                        sprintf('Set "%s: true" under "services._defaults".', $option),
-                        $project->line($file, ['services', '_defaults']),
-                    );
-
-                    break;
+                    continue;
                 }
+
+                if (!isset($definition[$option])) {
+                    $leftToDefaults = true;
+
+                    continue;
+                }
+
+                yield Finding::problem(
+                    $file,
+                    sprintf('Set "%s: true" for "%s".', $option, $id),
+                    $project->line($file, ['services', (string) $id, $option]),
+                );
+            }
+
+            if ($leftToDefaults) {
+                yield Finding::problem(
+                    $file,
+                    sprintf('Set "%s: true" under "services._defaults".', $option),
+                    $project->line($file, ['services', '_defaults']),
+                );
             }
         }
+    }
+
+    /** A resource is relative to the directory of its file, unless it names the project's. */
+    private static function isInSource(Project $project, string $resource): bool
+    {
+        $root = '%kernel.project_dir%/';
+        $path = str_starts_with($resource, $root)
+            ? substr($resource, strlen($root))
+            : $project->dir('config').'/'.$resource;
+
+        $names = [];
+        foreach (explode('/', $path) as $name) {
+            if ('..' === $name && [] !== $names && '..' !== $names[count($names) - 1]) {
+                array_pop($names);
+            } elseif ('' !== $name && '.' !== $name) {
+                $names[] = $name;
+            }
+        }
+
+        return str_starts_with(implode('/', $names).'/', $project->dir('src').'/');
     }
 }

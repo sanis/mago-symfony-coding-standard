@@ -20,13 +20,20 @@ final class PublicServiceCheck implements CheckInterface
     {
         foreach ($project->serviceFiles() as $file) {
             foreach ($project->sections($file) as [$keys, $section]) {
-                foreach (Project::map($section['services'] ?? null) as $id => $definition) {
-                    if (true === (Project::map($definition)['public'] ?? null)) {
-                        yield Finding::note(
-                            $file,
-                            sprintf('Keep services private whenever possible: "%s" is public.', $id),
-                            $project->line($file, [...$keys, 'services', (string) $id, 'public']),
-                        );
+                $services = Project::map($section['services'] ?? null);
+                $groups = [
+                    [[...$keys, 'services'], $services],
+                    [[...$keys, 'services', '_instanceof'], Project::map($services['_instanceof'] ?? null)],
+                ];
+                foreach ($groups as [$path, $definitions]) {
+                    foreach ($definitions as $id => $definition) {
+                        if (true === (Project::map($definition)['public'] ?? null)) {
+                            yield Finding::note(
+                                $file,
+                                sprintf('Keep services private whenever possible: "%s" is public.', $id),
+                                $project->line($file, [...$path, (string) $id, 'public']),
+                            );
+                        }
                     }
                 }
             }

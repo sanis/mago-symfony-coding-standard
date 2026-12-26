@@ -70,13 +70,17 @@ final class Project
         }
 
         $files = [];
-        $entries = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($this->root.'/'.$directory, \FilesystemIterator::SKIP_DOTS),
-        );
-        foreach ($entries as $entry) {
-            if ($entry instanceof \SplFileInfo && $entry->isFile()) {
-                $files[] = substr(str_replace('\\', '/', $entry->getPathname()), strlen($this->root) + 1);
+        try {
+            $entries = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($this->root.'/'.$directory, \FilesystemIterator::SKIP_DOTS),
+            );
+            foreach ($entries as $entry) {
+                if ($entry instanceof \SplFileInfo && $entry->isFile()) {
+                    $files[] = substr(str_replace('\\', '/', $entry->getPathname()), strlen($this->root) + 1);
+                }
             }
+        } catch (\UnexpectedValueException $exception) {
+            throw new CannotRun(sprintf('Cannot read %s: %s', $directory, $exception->getMessage()), 0, $exception);
         }
 
         sort($files);
@@ -94,12 +98,12 @@ final class Project
         return $content;
     }
 
-    /** @return list<string> `services.yaml` and what belongs to it, but for `dev` and `test` */
+    /** @return list<string> `services.yaml` and what belongs to it in production */
     public function serviceFiles(): array
     {
         $config = $this->dir('config');
 
-        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(services(_(?!dev\.|test\.)[^/]+)?\.yaml|services/(?!dev/|test/).+\.yaml)$~');
+        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(services(_prod)?\.yaml|services/(prod/)?[^/]+\.yaml)$~');
     }
 
     /** @return list<string> the files of `config/packages/` that apply in production */
@@ -113,7 +117,7 @@ final class Project
     {
         $config = $this->dir('config');
 
-        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(routes(_(?!dev\.|test\.)[^/]+)?\.yaml|routes/(prod/)?[^/]+\.yaml)$~');
+        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(routes(_prod)?\.yaml|routes/(prod/)?[^/]+\.yaml)$~');
     }
 
     /**
@@ -180,11 +184,13 @@ final class Project
      */
     public function classFile(string $class): ?string
     {
-        foreach ($this->namespaces() as $namespace => $directory) {
+        foreach ($this->namespaces() as $namespace => $directories) {
             if (str_starts_with($class, $namespace)) {
-                $file = $directory.str_replace('\\', '/', substr($class, strlen($namespace))).'.php';
-                if ($this->isFile($file)) {
-                    return $file;
+                foreach ($directories as $directory) {
+                    $file = $directory.str_replace('\\', '/', substr($class, strlen($namespace))).'.php';
+                    if ($this->isFile($file)) {
+                        return $file;
+                    }
                 }
             }
         }
@@ -195,9 +201,13 @@ final class Project
     public function isApplicationNamespace(string $namespace): bool
     {
         $namespace = trim($namespace, '\\').'\\';
-        foreach ($this->namespaces() as $root => $directory) {
-            if (str_starts_with($namespace, $root) && $this->isDirectory($directory.str_replace('\\', '/', substr($namespace, strlen($root))))) {
-                return true;
+        foreach ($this->namespaces() as $root => $directories) {
+            if (str_starts_with($namespace, $root)) {
+                foreach ($directories as $directory) {
+                    if ($this->isDirectory($directory.str_replace('\\', '/', substr($namespace, strlen($root))))) {
+                        return true;
+                    }
+                }
             }
         }
 
@@ -214,7 +224,7 @@ final class Project
         return is_array($value) ? $value : [];
     }
 
-    /** @return array<string, string> the directory, ending in `/`, of each namespace under `src/` */
+    /** @return array<string, list<string>> the directories, ending in `/`, of each namespace under `src/` */
     private function namespaces(): array
     {
         $source = $this->dir('src').'/';
@@ -222,12 +232,12 @@ final class Project
         foreach (self::map(self::map($this->composer()['autoload'] ?? null)['psr-4'] ?? null) as $namespace => $directories) {
             foreach ((array) $directories as $directory) {
                 if (is_string($directory) && '' !== $namespace && str_starts_with(rtrim($directory, '/').'/', $source)) {
-                    $namespaces[(string) $namespace] = rtrim($directory, '/').'/';
+                    $namespaces[(string) $namespace][] = rtrim($directory, '/').'/';
                 }
             }
         }
 
-        return [] === $namespaces ? ['App\\' => $source] : $namespaces;
+        return [] === $namespaces ? ['App\\' => [$source]] : $namespaces;
     }
 
     /** @return list<string> */

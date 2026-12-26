@@ -25,20 +25,20 @@ return [
             ->needing('scan `.env*` and `config/` for committed credentials, as a secret scanner does.'),
         Practice::notPossible('Use parameters for application configuration', 'Parameters are defined in YAML.')
             ->needing('read `config/services*.yaml` and compare its parameters with the `%env()%` values.'),
-        Practice::inPart('Use short and prefixed parameter names', 'A note, as the page says "consider": a parameter whose name has no dot. One with a dot has a prefix, or sets a parameter of the framework or a bundle. How short a name is stays a judgement.', 'project/parameter-prefix'),
+        Practice::inPart('Use short and prefixed parameter names', 'A note, as the page says "consider": for a parameter name without any prefix. Any dotted name is accepted, as it may set a parameter of the framework or a bundle. How short a name is stays a judgement.', 'project/parameter-prefix'),
         Practice::notPossible('Use constants to define options that rarely change', 'Which option rarely changes is a judgement.'),
     ],
     'Business Logic' => [
         Practice::inPart('Don\'t create any bundle to organize your application logic', 'Reports a class that extends `Bundle` or `AbstractBundle`, or implements `BundleInterface`, but not one that extends a bundle of another package.', 'symfony-app/application-bundle'),
         Practice::inPart('Use autowiring to automate the configuration of application services', 'Reports a `config/services.yaml` that registers classes of `src/` without `autowire` or `autoconfigure`, under `_defaults` or on that resource. Services registered in PHP are not read.', 'project/service-autowiring'),
-        Practice::inPart('Services should be private whenever possible', 'A note, as the page says "whenever possible": `public: true` in `config/services*.yaml` and `config/services/`. `symfony-app/controller-container-get` covers what private services are for.', 'project/public-service'),
+        Practice::inPart('Services should be private whenever possible', 'A note, as the page says "whenever possible": `public: true` in `config/services.yaml`, `config/services_prod.yaml` and `config/services/` (and its `prod/`), under `_instanceof` too. `symfony-app/controller-container-get` covers what private services are for.', 'project/public-service'),
         Practice::notPossible('Configure your own services with minimal configuration', 'It is about the content and the format of `config/services.yaml`.'),
         Practice::inPart('Use attributes to define the Doctrine entity mapping', 'Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml`, `*.orm.yaml` or `*.dcm.*` files in `config/` or `src/` that map a class of the application. Mapping a vendor\'s class is accepted, as it cannot have attributes.', 'symfony-app/doctrine-annotation', 'project/doctrine-attribute')
             ->needing('read PHP mapping files and mappings configured in PHP or XML.'),
     ],
     'Controllers' => [
         Practice::inPart('Make your controller extend the `AbstractController` base controller', 'Reports a controller with no parent: a class with a `#[Route]`, or named `*Controller` in `Controller`. One with another parent passes, as that one may extend it, and so does `#[AsController]`.', 'symfony-app/controller-base-class'),
-        Practice::inPart('Use attributes to configure routing, caching and security', 'Reports annotations, and a route in `config/routes*` YAML whose controller is a class of the application. Imports, template and redirect routes and controllers of bundles are accepted.', 'symfony-app/controller-annotation', 'project/route-attribute')
+        Practice::inPart('Use attributes to configure routing, caching and security', 'Reports annotations, and a route in `config/routes.yaml`, `config/routes_prod.yaml` or `config/routes/` (and its `prod/`) whose controller is a class of the application. Imports, template and redirect routes and controllers of bundles are accepted.', 'symfony-app/controller-annotation', 'project/route-attribute')
             ->needing('read access rules in `security.yaml`, and routes written in PHP or XML.'),
         Practice::inPart('Use dependency injection to get services', 'Reports `$this->container->get()` in a controller that neither declares `getSubscribedServices()` nor uses `ServiceMethodsSubscriberTrait` or the older `ServiceSubscriberTrait`. One that gets that method from a base class or another trait of its own is still reported.', 'symfony-app/controller-container-get'),
         Practice::leftOut('Use entity value resolvers if they are convenient', 'The page calls it optional.'),
@@ -56,7 +56,7 @@ return [
         Practice::notPossible('Use a single action to render and process the form', 'Whether two actions split one form is not told by either. Symfony Demo renders its embedded comment form in one action and processes it in another.'),
     ],
     'Internationalization' => [
-        Practice::inPart('Use the XLIFF format for your translation files', 'Reports a file under `translations/` named `domain.locale.format` with another format Symfony loads, gettext\'s `.po` and `.mo` among them. The files of bundles and of other directories are not read.', 'project/translation-format'),
+        Practice::inPart('Use the XLIFF format for your translation files', 'Reports a file under `translations/` named `domain.locale.format` with another format Symfony loads, gettext\'s `.po` and `.mo` among them. A file with a translation extension and no locale in its name, such as `messages.xlf`, gets a note, as Symfony does not load it. The files of bundles and of other directories are not read.', 'project/translation-format'),
         Practice::inPart('Use keys for translations instead of content strings', 'Reports a text with a space passed to `trans()`, `t()` or `TranslatableMessage`. A single word cannot be told from a key, and templates and form labels are not read.', 'symfony-app/translation-key')
             ->needing('read the message ids of `translations/` and of the `trans` filter in templates.'),
     ],
@@ -92,7 +92,7 @@ return [
         Practice::inPart('`src/Twig/`', 'An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig, unless it is a Twig or Live Component. Services with `#[AsTwigFunction]` elsewhere are accepted.'.$suffix, 'structure/twig.toml', 'symfony-app/twig-extension-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`templates/`', '`mago twig:lint templates` checks the variables templates set, and the names of files and directories are checked. The directory is not required, and that templates live here is not checked.', 'twig-variable-name', 'twig-macro-argument-name', 'project/template-name'),
         Practice::inPart('`tests/`', 'Only the URLs of functional tests are checked, not where a test lives.', 'symfony-app/test-generated-url'),
-        Practice::inPart('`translations/`', 'The format of its files is checked. The directory is not required.', 'project/translation-format'),
+        Practice::inPart('`translations/`', 'The format of its files is checked, and a name without a locale is noted. The directory is not required.', 'project/translation-format'),
         Practice::notPossible('`var/cache/`, `var/log/`', 'Generated while the application runs.'),
         Practice::notPossible('`vendor/`', 'Installed by Composer.'),
     ],

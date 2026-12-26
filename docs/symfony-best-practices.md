@@ -26,7 +26,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | Use environment variables for infrastructure configuration | not possible |  | They are set in `.env` files and read in YAML. |
 | Use secrets for sensitive information | left out |  | The practice is about where secrets are stored, which is not in the PHP code. Mago's `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is. |
 | Use parameters for application configuration | not possible |  | Parameters are defined in YAML. |
-| Use short and prefixed parameter names | checked in part | `project/parameter-prefix` | A note, as the page says "consider": a parameter whose name has no dot. One with a dot has a prefix, or sets a parameter of the framework or a bundle. How short a name is stays a judgement. |
+| Use short and prefixed parameter names | checked in part | `project/parameter-prefix` | A note, as the page says "consider": for a parameter name without any prefix. Any dotted name is accepted, as it may set a parameter of the framework or a bundle. How short a name is stays a judgement. |
 | Use constants to define options that rarely change | not possible |  | Which option rarely changes is a judgement. |
 
 ## Business Logic
@@ -35,7 +35,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | --- | --- | --- | --- |
 | Don't create any bundle to organize your application logic | checked in part | `symfony-app/application-bundle` | Reports a class that extends `Bundle` or `AbstractBundle`, or implements `BundleInterface`, but not one that extends a bundle of another package. |
 | Use autowiring to automate the configuration of application services | checked in part | `project/service-autowiring` | Reports a `config/services.yaml` that registers classes of `src/` without `autowire` or `autoconfigure`, under `_defaults` or on that resource. Services registered in PHP are not read. |
-| Services should be private whenever possible | checked in part | `project/public-service` | A note, as the page says "whenever possible": `public: true` in `config/services*.yaml` and `config/services/`. `symfony-app/controller-container-get` covers what private services are for. |
+| Services should be private whenever possible | checked in part | `project/public-service` | A note, as the page says "whenever possible": `public: true` in `config/services.yaml`, `config/services_prod.yaml` and `config/services/` (and its `prod/`), under `_instanceof` too. `symfony-app/controller-container-get` covers what private services are for. |
 | Configure your own services with minimal configuration | not possible |  | It is about the content and the format of `config/services.yaml`. |
 | Use attributes to define the Doctrine entity mapping | checked in part | `symfony-app/doctrine-annotation`, `project/doctrine-attribute` | Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml`, `*.orm.yaml` or `*.dcm.*` files in `config/` or `src/` that map a class of the application. Mapping a vendor's class is accepted, as it cannot have attributes. |
 
@@ -44,7 +44,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
 | Make your controller extend the `AbstractController` base controller | checked in part | `symfony-app/controller-base-class` | Reports a controller with no parent: a class with a `#[Route]`, or named `*Controller` in `Controller`. One with another parent passes, as that one may extend it, and so does `#[AsController]`. |
-| Use attributes to configure routing, caching and security | checked in part | `symfony-app/controller-annotation`, `project/route-attribute` | Reports annotations, and a route in `config/routes*` YAML whose controller is a class of the application. Imports, template and redirect routes and controllers of bundles are accepted. |
+| Use attributes to configure routing, caching and security | checked in part | `symfony-app/controller-annotation`, `project/route-attribute` | Reports annotations, and a route in `config/routes.yaml`, `config/routes_prod.yaml` or `config/routes/` (and its `prod/`) whose controller is a class of the application. Imports, template and redirect routes and controllers of bundles are accepted. |
 | Use dependency injection to get services | checked in part | `symfony-app/controller-container-get` | Reports `$this->container->get()` in a controller that neither declares `getSubscribedServices()` nor uses `ServiceMethodsSubscriberTrait` or the older `ServiceSubscriberTrait`. One that gets that method from a base class or another trait of its own is still reported. |
 | Use entity value resolvers if they are convenient | left out |  | The page calls it optional. |
 
@@ -68,7 +68,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Use the XLIFF format for your translation files | checked in part | `project/translation-format` | Reports a file under `translations/` named `domain.locale.format` with another format Symfony loads, gettext's `.po` and `.mo` among them. The files of bundles and of other directories are not read. |
+| Use the XLIFF format for your translation files | checked in part | `project/translation-format` | Reports a file under `translations/` named `domain.locale.format` with another format Symfony loads, gettext's `.po` and `.mo` among them. A file with a translation extension and no locale in its name, such as `messages.xlf`, gets a note, as Symfony does not load it. The files of bundles and of other directories are not read. |
 | Use keys for translations instead of content strings | checked in part | `symfony-app/translation-key` | Reports a text with a space passed to `trans()`, `t()` or `TranslatableMessage`. A single word cannot be told from a key, and templates and form labels are not read. |
 
 ## Security
@@ -113,7 +113,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | `src/Twig/` | checked in part | `structure/twig.toml`, `symfony-app/twig-extension-class`, `symfony-app/class-name-suffix` | An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig, unless it is a Twig or Live Component. Services with `#[AsTwigFunction]` elsewhere are accepted. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `templates/` | checked in part | `twig-variable-name`, `twig-macro-argument-name`, `project/template-name` | `mago twig:lint templates` checks the variables templates set, and the names of files and directories are checked. The directory is not required, and that templates live here is not checked. |
 | `tests/` | checked in part | `symfony-app/test-generated-url` | Only the URLs of functional tests are checked, not where a test lives. |
-| `translations/` | checked in part | `project/translation-format` | The format of its files is checked. The directory is not required. |
+| `translations/` | checked in part | `project/translation-format` | The format of its files is checked, and a name without a locale is noted. The directory is not required. |
 | `var/cache/`, `var/log/` | not possible |  | Generated while the application runs. |
 | `vendor/` | not possible |  | Installed by Composer. |
 
