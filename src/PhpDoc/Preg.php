@@ -47,6 +47,20 @@ final class Preg
         );
     }
 
+    /**
+     * Leaves the subject as it is when the pattern cannot be run.
+     *
+     * @param callable(array<array-key, string>): string $callback
+     */
+    public static function replaceCallback(string $pattern, callable $callback, string $subject, int $limit = -1): string
+    {
+        return (
+            preg_replace_callback($pattern.'u', $callback, $subject, $limit)
+                ?? preg_replace_callback($pattern, $callback, $subject, $limit)
+                ?? $subject
+        );
+    }
+
     /** @return list<string> the parts, with what the first group matched between them */
     public static function split(string $pattern, string $subject): array
     {

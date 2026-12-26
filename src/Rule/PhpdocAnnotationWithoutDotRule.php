@@ -74,15 +74,8 @@ final class PhpdocAnnotationWithoutDotRule extends AbstractDocBlockRule
             ? '(?:'.preg_quote(implode('|', $annotation->getTypes()), '/').'\s+(?:\$\w+\s+)?)'
             : '';
         $pattern = '/^(\s*\*\s*@\w+\s+'.$type.')(\p{Lu}?(?=\p{Ll}|\p{Zs}))(.*)$/';
-        $lower = static fn (array $matches): string => (
-            $matches[1]
-            .(function_exists('mb_strtolower') ? mb_strtolower($matches[2]) : strtolower($matches[2]))
-            .$matches[3]
-        );
+        $lower = static fn (array $matches): string => $matches[1].mb_strtolower($matches[2]).$matches[3];
 
-        $startLine->content =
-            preg_replace_callback($pattern.'u', $lower, $startLine->content, 1)
-                ?? preg_replace_callback($pattern, $lower, $startLine->content, 1)
-                ?? $startLine->content;
+        $startLine->content = Preg::replaceCallback($pattern, $lower, $startLine->content, 1);
     }
 }

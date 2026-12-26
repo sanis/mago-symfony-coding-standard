@@ -15,8 +15,8 @@ use Mago\Sdk\Syntax\NodeKind;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * A rule about docblocks whose fix also touches the code around them, such as
- * the whitespace next to a comment it removes.
+ * A rule about docblocks that reports each range of the file it replaces, which
+ * may reach the code around a comment, such as the whitespace next to it.
  */
 abstract class AbstractEditRule implements Rule
 {
@@ -34,8 +34,13 @@ abstract class AbstractEditRule implements Rule
 
     final public function lint(LintContext $context): void
     {
-        foreach ($this->edits(new Tokens($context->file->contents)) as [$start, $end, $replacement]) {
+        $code = $context->file->contents;
+        foreach ($this->edits(new Tokens($code)) as [$start, $end, $replacement]) {
             $context->cancellation->throwIfCancelled();
+
+            if (substr($code, $start, $end - $start) === $replacement) {
+                continue;
+            }
 
             $span = new Span($start, $end);
             $context->report(
@@ -51,7 +56,10 @@ abstract class AbstractEditRule implements Rule
 
     abstract protected function message(): string;
 
-    /** @return iterable<array{int, int, string}> the start and end offset to replace, and with what */
+    /**
+     * @return iterable<array{int, int, string}> the start and end offset to replace, and with what;
+     *                                           one that changes nothing is not reported
+     */
     abstract protected function edits(Tokens $tokens): iterable;
 
     /**

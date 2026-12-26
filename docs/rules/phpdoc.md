@@ -18,12 +18,12 @@ does.
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |
 | `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |
 | `phpdoc_inline_tag_normalizer` |  | done | this extension | 58 of 58 |  |  |
-| `phpdoc_no_access` |  | done | this extension | 2 of 2 |  |  |
+| `phpdoc_no_access` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
 | `phpdoc_no_alias_tag` | `{"replacements":{"const":"var","link":"see","property-read":"property","property-write":"property","type":"var"}}` | done | this extension | 9 of 9 |  |  |
-| `phpdoc_no_package` |  | done | this extension | 3 of 3 |  |  |
+| `phpdoc_no_package` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
 | `phpdoc_no_useless_inheritdoc` |  | done | this extension | 13 of 13 |  |  |
 | `phpdoc_order` | `{"order":["param","return","throws"]}` | done | this extension | 9 of 9 |  |  |
-| `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  |  |
+| `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. |
 | `phpdoc_scalar` | `{"types":["boolean","callback","double","integer","never-return","never-returns","no-return","real","str"]}` | needs an extension rule |  | 19 |  |  |
 | `phpdoc_separation` | `{"groups":[["Annotation","NamedArgumentConstructor","Target"],["author","copyright","license"],["category","package","subpackage"],["property","property-read","property-write"],["deprecated","link","see","since"]],"skip_unlisted_annotations":false}` | done | this extension | 21 of 21 |  |  |
 | `phpdoc_single_line_var_spacing` |  | needs an extension rule | formatter | 1 of 2 |  |  |

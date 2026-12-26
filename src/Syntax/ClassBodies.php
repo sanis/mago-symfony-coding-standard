@@ -47,12 +47,13 @@ final class ClassBodies
             return null;
         }
 
-        $index = $tokens->next($keyword);
+        $from = $keyword;
         // The arguments of an anonymous class may hold braces of their own.
-        if (null !== $index && '(' === $tokens->all[$index]->text) {
-            $index = $tokens->blockEnd($index);
+        $next = $tokens->next($keyword);
+        if (null !== $next && '(' === $tokens->all[$next]->text) {
+            $from = $tokens->blockEnd($next);
         }
 
-        return null === $index ? null : $tokens->nextOf($index, '{');
+        return null === $from ? null : $tokens->nextOf($from, '{');
     }
 }

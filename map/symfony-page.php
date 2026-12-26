@@ -87,7 +87,7 @@ return [
     ],
     'Documentation' => [
         PageItem::checkedBy('PHPDoc only where it adds to the name, the native type and the context.', 'no_superfluous_phpdoc_tags', 'phpdoc_no_useless_inheritdoc')
-            ->noting('Whether a description adds anything takes a reader.'),
+            ->noting('Whether a description adds anything takes a reader.', inPart: true),
         PageItem::notChecked('Only the annotations and types of the PHPDoc reference.', Entry::planned()),
         PageItem::checkedBy('Annotations grouped by type, with a blank line between groups.', 'phpdoc_separation')
             ->noting('Annotations of one type that start out apart, such as two `@see`, are not moved together.', inPart: true),

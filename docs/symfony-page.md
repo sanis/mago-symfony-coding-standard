@@ -64,7 +64,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 
 | Requirement | Coverage | Done by | Notes |
 | --- | --- | --- | --- |
-| PHPDoc only where it adds to the name, the native type and the context. | done | `no_superfluous_phpdoc_tags` (done), `phpdoc_no_useless_inheritdoc` (done) | Whether a description adds anything takes a reader. |
+| PHPDoc only where it adds to the name, the native type and the context. | partial | `no_superfluous_phpdoc_tags` (done), `phpdoc_no_useless_inheritdoc` (done) | Whether a description adds anything takes a reader. |
 | Only the annotations and types of the PHPDoc reference. | needs an extension rule |  |  |
 | Annotations grouped by type, with a blank line between groups. | partial | `phpdoc_separation` (done) | Annotations of one type that start out apart, such as two `@see`, are not moved together. |
 | No `@return` when a method returns nothing. | needs an extension rule |  | `no_superfluous_phpdoc_tags` covers `@return void` next to a native `void`. |

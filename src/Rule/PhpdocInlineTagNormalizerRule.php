@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -39,10 +40,6 @@ final class PhpdocInlineTagNormalizerRule extends AbstractDocBlockRule
             return '{@'.$matches[1].('' === $text ? '' : ' '.$text).'}';
         };
 
-        return (
-            preg_replace_callback(self::PATTERN.'u', $normalize, $docBlock)
-                ?? preg_replace_callback(self::PATTERN, $normalize, $docBlock)
-                ?? $docBlock
-        );
+        return Preg::replaceCallback(self::PATTERN, $normalize, $docBlock);
     }
 }

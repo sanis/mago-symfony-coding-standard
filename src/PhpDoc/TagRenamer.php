@@ -29,10 +29,6 @@ final class TagRenamer
             ?? $matches['tag']
         );
 
-        return (
-            preg_replace_callback($pattern.'u', $replace, $docBlock)
-                ?? preg_replace_callback($pattern, $replace, $docBlock)
-                ?? $docBlock
-        );
+        return Preg::replaceCallback($pattern, $replace, $docBlock);
     }
 }
