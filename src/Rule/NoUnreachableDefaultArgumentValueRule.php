@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Rule;
+
+use Mago\Sdk\Reporting\Safety;
+use Mago\Sdk\Syntax\Node;
+use Mago\Sdk\Syntax\NodeKind;
+use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
+use Sanis\MagoSymfony\Syntax\Nodes;
+use Sanis\MagoSymfony\Syntax\Rewrite;
+use Sanis\MagoSymfony\Syntax\Tokens;
+
+/**
+ * PHP-CS-Fixer `no_unreachable_default_argument_value`: a parameter before one
+ * that is required loses its default value, unless a `null` default is what
+ * makes its type accept `null`.
+ *
+ * Ported from `NoUnreachableDefaultArgumentValueFixer` (MIT, see
+ * THIRD_PARTY_NOTICES.md).
+ */
+final class NoUnreachableDefaultArgumentValueRule extends AbstractTokenRule
+{
+    protected function fixerName(): string
+    {
+        return 'no_unreachable_default_argument_value';
+    }
+
+    protected function name(): string
+    {
+        return 'No unreachable default argument value';
+    }
+
+    protected function message(): string
+    {
+        return 'A parameter before a required one cannot use its default value.';
+    }
+
+    protected function safety(): Safety
+    {
+        return Safety::PotentiallyUnsafe;
+    }
+
+    protected function fixes(Tokens $tokens, SourceFile $file): iterable
+    {
+        $nodes = new Nodes($tokens, $file);
+        foreach ($nodes->of(NodeKind::FunctionLikeParameterList) as $list) {
+            $required = false;
+            foreach (array_reverse($nodes->children($list)) as $parameter) {
+                if (NodeKind::FunctionLikeParameter !== $parameter->kind || $this->isVariadic($tokens, $nodes, $parameter)) {
+                    continue;
+                }
+
+                $default = $nodes->child($parameter, NodeKind::FunctionLikeParameterDefaultValue);
+                if (null === $default) {
+                    $required = true;
+
+                    continue;
+                }
+
+                if (!$required || $this->givesNull($nodes, $parameter, $default)) {
+                    continue;
+                }
+
+                $first = $nodes->first($default);
+                $last = $nodes->last($default);
+                if (null === $first || null === $last) {
+                    continue;
+                }
+
+                $rewrite = new Rewrite($tokens);
+                for ($i = $first; $i <= $last; ++$i) {
+                    if ($tokens->all[$i]->isIgnorable()) {
+                        continue;
+                    }
+
+                    // The whitespace before it goes too, unless it follows a comment.
+                    if ($tokens->is($i - 1, T_WHITESPACE) && !$tokens->is($i - 2, T_COMMENT, T_DOC_COMMENT)) {
+                        $rewrite->delete($i - 1);
+                    }
+
+                    $rewrite->delete($i);
+                }
+
+                yield $first => $rewrite;
+            }
+        }
+    }
+
+    private function isVariadic(Tokens $tokens, Nodes $nodes, Node $parameter): bool
+    {
+        for ($i = $nodes->first($parameter) ?? 0, $last = $nodes->last($parameter) ?? -1; $i <= $last; ++$i) {
+            if ($tokens->is($i, T_ELLIPSIS)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether the default `null` makes a type accept `null` that does not say so. */
+    private function givesNull(Nodes $nodes, Node $parameter, Node $default): bool
+    {
+        $type = $nodes->child($parameter, NodeKind::Hint);
+        if (null === $type || 'null' !== strtolower(ltrim($nodes->text($default), "= \t\r\n"))) {
+            return false;
+        }
+
+        $name = strtolower($nodes->text($type));
+
+        return !str_starts_with($name, '?') && !in_array('null', array_map('trim', explode('|', $name)), true);
+    }
+}
