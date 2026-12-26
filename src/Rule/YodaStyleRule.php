@@ -93,6 +93,10 @@ final class YodaStyleRule extends AbstractCodeRule
             $right = [(int) $code->next($i), $this->comparisonEnd($code, $i)];
             $left = [$this->comparisonStart($code, $i), (int) $code->previous($i)];
 
+            if ($right[1] < $right[0]) {
+                continue;
+            }
+
             if ($this->isListStatement($code, ...$left) || $this->isListStatement($code, ...$right)) {
                 continue;
             }

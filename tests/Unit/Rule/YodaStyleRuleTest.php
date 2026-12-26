@@ -134,6 +134,26 @@ final class YodaStyleRuleTest extends AbstractRuleTestCase
         );
     }
 
+    public function testLeavesAComparisonWithAKeywordOnTheRight(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                $x = $a === include 'x';
+                $z = 1 === $b;
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                $x = $a === include 'x';
+                $z = $b === 1;
+
+                PHP,
+        );
+    }
+
     public function testComparesWhatIsSpread(): void
     {
         $this->assertFixes(
