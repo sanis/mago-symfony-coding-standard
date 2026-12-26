@@ -99,7 +99,7 @@ final class TypeNode
      */
     public function sortTypes(\Closure $compareCallback): self
     {
-        return $this->mapTypes(function (self $type) use ($compareCallback): self {
+        return $this->mapTypes(static function (self $type) use ($compareCallback): self {
             if (!$type->isCompositeType) {
                 return $type;
             }
