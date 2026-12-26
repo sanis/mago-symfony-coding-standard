@@ -168,15 +168,17 @@ includes = ["vendor"]
 It does not need the first line. Without it, Mago's own default lint rules run
 alongside this preset's.
 
-The checks are split over three commands:
+The checks are split over four commands:
 
 ```sh
 vendor/bin/mago lint --minimum-fail-level note
 vendor/bin/mago guard
 vendor/bin/mago twig:lint templates --minimum-fail-level note
+vendor/bin/symfony-project-check
 ```
 
-Mago's default Twig rules run alongside the two the preset enables.
+Mago's default Twig rules run alongside the two the preset enables. The last
+command is described [below](#project-files).
 
 `mago guard` warns that structural checks were skipped. That is expected: the
 preset holds only dependency restrictions.
@@ -202,8 +204,8 @@ preset holds only dependency restrictions.
   `Twig`, as Live Components do.
 - `mago twig:lint`: the variables templates set are snake_case.
 
-**Not checked:** anything in YAML or translation files, template file names, and
-whether a file or directory exists.
+**Not checked** by these: YAML and translation files, template file names, and
+whether a file or directory exists. `symfony-project-check` reads those.
 [docs/symfony-best-practices.md](docs/symfony-best-practices.md) has every
 section of the page and every directory, with what is checked and why not.
 
@@ -217,6 +219,37 @@ base classes therefore never set them off.
 It leaves abstract classes and Symfony UX autocomplete fields alone. A base class
 of your own that is not abstract and extends `AbstractType` or another of those
 parents needs the suffix too.
+
+### Project files
+
+```sh
+vendor/bin/symfony-project-check [--skip=<check>]... [<path>]
+```
+
+It reads the files of the application in the current directory, or in `<path>`.
+It does not boot the application, run its code or change anything, and it needs
+no `mago.toml`.
+
+| Check | Reports |
+| --- | --- |
+| `layout` | a missing `bin/console`, `config/`, `public/index.php` or `src/Kernel.php` |
+| `template-name` | names under `templates/` that are not snake_case |
+| `translation-format` | translation files that are not XLIFF; note: names without a locale, which Symfony does not load |
+| `service-autowiring` | resources of `src/` classes in `config/services.yaml` that leave `autowire` or `autoconfigure` unset while `_defaults` does not turn it on |
+| `public-service` | note: `public: true` services |
+| `parameter-prefix` | note: parameter names without any prefix; any dotted name is accepted |
+| `single-firewall` | note: more than one firewall, not counting `dev` and those with `security: false` |
+| `password-hasher` | a password hasher other than `auto` |
+| `route-attribute` | YAML routes to controllers of the application |
+| `doctrine-attribute` | Doctrine mappings of the application that are not attributes |
+
+Of the configuration, only the YAML that applies in production is read: not what
+a file imports, and not the files and `when@` sections of other environments.
+
+A problem makes it exit with 1. A note is advice and does not. It exits with 2
+when it cannot run: outside a Symfony application, or on a file or directory it
+cannot read.
+`--skip` switches a check off and may be repeated.
 
 ### Change or drop a rule
 
