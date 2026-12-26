@@ -16,9 +16,10 @@ use Mago\Sdk\Syntax\NodeKind;
 /**
  * A rule that rewrites calls of global functions.
  *
- * Each call is one issue, reported only when the rule can fix it. Every fix
- * changes the name of the function, so that no two rules rewrite one call in the
- * same pass, and `mago lint --fix` has to be repeated until nothing changes.
+ * A call is reported only when the rule can fix it, as one issue of its own or,
+ * in a nest of calls, one with the calls around it. Every fix changes the name of
+ * the function, so that no two rules rewrite one call in the same pass, and
+ * `mago lint --fix` has to be repeated until nothing changes.
  */
 abstract class AbstractFunctionCallRule implements Rule
 {
