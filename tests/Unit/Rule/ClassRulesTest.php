@@ -218,6 +218,46 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php class Flags { function f(int|self|null $a = A | B, self $b = self::X, #[Attr(self::X)] $c = [1, 2], self $d = null): self|int {} }', $fixed['Case']);
     }
 
+    /** @return iterable<string, array{string, string}> code and fixed code */
+    public static function commentsAroundTraitImports(): iterable
+    {
+        yield 'behind the member in front' => [
+            "<?php class A {\n    public \$a; // a\n    // z\n    use Z;\n    use B;\n}",
+            "<?php class A {\n    public \$a; // a\n    use B;\n    // z\n    use Z;\n}",
+        ];
+        yield 'behind the brace of the class' => [
+            "<?php class A { // z\n    use Z;\n    use B;\n}",
+            "<?php class A { use B;\n    // z\n    use Z;\n}",
+        ];
+    }
+
+    #[DataProvider('commentsAroundTraitImports')]
+    public function testSortedTraitImportsLeaveTheCommentOfTheMemberInFront(string $code, string $expected): void
+    {
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/ordered_traits'])['Case']);
+    }
+
+    /** @return iterable<string, array{string, string}> code and what PHP-CS-Fixer makes of it with all three rules */
+    public static function fixedTogether(): iterable
+    {
+        yield 'a comment behind a property' => [
+            "<?php class A {\n    public \$a; // about a\n    use Z;\n    use B;\n    function f() {}\n}",
+            "<?php class A {\n    use B;\n    use Z;\n    public \$a; // about a\n    public function f() {}\n}",
+        ];
+        yield 'imports with doc comments' => [
+            "<?php class A {\n    public \$a; // about a\n    /** z */\n    use Z;\n    /** b */\n    use B;\n    function f() {}\n}",
+            "<?php class A {\n    /** b */\n    use B;\n    /** z */\n    use Z;\n    public \$a; // about a\n    public function f() {}\n}",
+        ];
+    }
+
+    #[DataProvider('fixedTogether')]
+    public function testClassRulesRunTogetherKeepCommentsWithTheirMembers(string $code, string $expected): void
+    {
+        $rules = ['symfony/modifier_keywords', 'symfony/ordered_class_elements', 'symfony/ordered_traits'];
+
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', $rules)['Case']);
+    }
+
     /** @return iterable<string, array{string, string, string}> rule, code and fixed code */
     public static function computedNames(): iterable
     {

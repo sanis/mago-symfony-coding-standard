@@ -79,16 +79,7 @@ final class OrderedClassElementsRule extends AbstractCodeRule
                 continue;
             }
 
-            $end = $member->end + 1;
-            while ($tokens->is($end, T_COMMENT, T_DOC_COMMENT) || $tokens->is($end, T_WHITESPACE) && '' === trim($tokens->all[$end]->text, " \t")) {
-                ++$end;
-            }
-
-            --$end;
-            if ($tokens->is($end, T_WHITESPACE)) {
-                --$end;
-            }
-
+            $end = $tokens->lineEnd($member->end);
             $chunks[] = [$start, $end, ClassMember::TRAIT_USE === $member->kind];
             $start = $end + 1;
         }

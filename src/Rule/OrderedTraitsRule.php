@@ -50,7 +50,7 @@ final class OrderedTraitsRule extends AbstractCodeRule
                 }
 
                 if ([] !== $group) {
-                    yield from $this->sorted($tokens, $group);
+                    yield from $this->sorted($tokens, $class->open, $group);
                     $group = [];
                 }
             }
@@ -58,17 +58,19 @@ final class OrderedTraitsRule extends AbstractCodeRule
     }
 
     /**
+     * @param int                         $open  the `{` of the class
      * @param non-empty-list<ClassMember> $group
      *
      * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
      */
-    private function sorted(Tokens $tokens, array $group): iterable
+    private function sorted(Tokens $tokens, int $open, array $group): iterable
     {
         $places = [];
         $statements = [];
-        foreach ($group as $member) {
+        foreach ($group as $position => $member) {
             // A comment above the import moves with it.
-            $first = (int) $tokens->previous($member->keyword) + 1;
+            $previous = (int) $tokens->previous($member->keyword);
+            $first = (0 === $position && $previous !== $open ? $tokens->lineEnd($previous) : $previous) + 1;
             while ($tokens->is($first, T_WHITESPACE)) {
                 ++$first;
             }
