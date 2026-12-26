@@ -39,6 +39,12 @@ abstract class AbstractFixerTestCase extends TestCase
         $this->recorded = [];
     }
 
+    /** Removes the error handler `expectDeprecation()` installs, as nothing else tears a method down here. */
+    public function stopRecording(): void
+    {
+        $this->tearDown();
+    }
+
     /** @return RecordingFixer */
     protected function createFixer()
     {

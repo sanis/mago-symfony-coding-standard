@@ -16,7 +16,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
 use Sanis\MagoSymfony\Tests\Compatibility\SymfonyRuleSet;
 
 /** All PHPDoc rules of the extension at once, where their order matters. */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class PhpdocRulesTest extends TestCase
 {
     public function testThePrioritiesArePhpCsFixers(): void

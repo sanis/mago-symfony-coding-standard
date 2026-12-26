@@ -9,8 +9,9 @@ covered only in part or not at all; the numbers are under [Coverage](#coverage).
 
 ## Install
 
-Needs PHP 8.1 or later and Mago 1.69.1 or a later 1.x release. The package is
-not on Packagist yet:
+Needs PHP 8.3 or later and Mago 1.69.1 or a later 1.x release. Code written for
+an older PHP version can still be checked: set `php-version` to it and run Mago
+with PHP 8.3 or later. The package is not on Packagist yet:
 
 ```sh
 composer config repositories.mago-symfony vcs https://github.com/sanis/mago-symfony-coding-standard

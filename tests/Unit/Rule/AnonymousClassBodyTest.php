@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 use Sanis\MagoSymfony\Tests\Compatibility\PhpCsFixerOracle;
@@ -20,9 +19,7 @@ final class AnonymousClassBodyTest extends TestCase
         $this->assertWritesWhatPhpCsFixerWrites($rule, "<?php\n\$a = new class {\n$body};\n", '8.1');
     }
 
-    /** The oracle parses with the running PHP, and `new readonly class` came with 8.3. */
     #[DataProvider('members')]
-    #[RequiresPhp('>= 8.3')]
     public function testReadsTheBodyOfAReadonlyClassAsPhpCsFixerDoes(string $rule, string $body): void
     {
         $this->assertWritesWhatPhpCsFixerWrites($rule, "<?php\n\$a = new readonly class {\n$body};\n", '8.3');

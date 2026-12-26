@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 
 /** The map cannot fall behind PHP-CS-Fixer, the extension or the harness results. */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class RuleMapTest extends TestCase
 {
     /**

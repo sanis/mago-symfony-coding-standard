@@ -7,7 +7,7 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class DocumentationTest extends TestCase
 {
     public function testTheGeneratedFilesAreUpToDate(): void

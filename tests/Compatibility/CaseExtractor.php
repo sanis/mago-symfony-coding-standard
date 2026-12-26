@@ -75,6 +75,8 @@ final class CaseExtractor
                     $problems[$name] = $error::class;
 
                     continue;
+                } finally {
+                    $test->stopRecording();
                 }
 
                 foreach ($test->recorded as $record) {
