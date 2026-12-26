@@ -274,4 +274,79 @@ final class NoBreakCommentRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testLeavesACaseThatDeclaresAnEnumAlone(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                switch ($a) {
+                    case 1:
+                        enum E
+                        {
+                            case A;
+                        }
+                        break;
+                    case 2:
+                        g();
+                        // no break
+                    case 3:
+                        h();
+                }
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                switch ($a) {
+                    case 1:
+                        enum E
+                        {
+                            case A;
+                        }
+                        break;
+                    case 2:
+                        g();
+                    case 3:
+                        h();
+                }
+
+                PHP,
+        );
+    }
+
+    public function testLeavesACaseThatDeclaresAMethodWithoutABodyAlone(): void
+    {
+        $this->assertAccepts(<<<'PHP'
+            <?php
+
+            switch ($a) {
+                case 1:
+                    interface I
+                    {
+                        public function foo();
+                    }
+                    break;
+                case 2:
+                    g();
+            }
+
+            PHP);
+        $this->assertAccepts(<<<'PHP'
+            <?php
+
+            switch ($a) {
+                case 1:
+                    trait T
+                    {
+                        abstract public function foo();
+                    }
+                    break;
+                case 2:
+                    g();
+            }
+
+            PHP);
+    }
 }

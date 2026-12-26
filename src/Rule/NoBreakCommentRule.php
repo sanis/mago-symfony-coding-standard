@@ -115,6 +115,8 @@ final class NoBreakCommentRule extends AbstractCodeRule
                 if (null === $i) {
                     return;
                 }
+            } elseif ($code->is($i, T_ENUM, T_INTERFACE, T_TRAIT)) {
+                return;
             } elseif ($code->is($i, T_BREAK, T_CONTINUE, T_RETURN, T_GOTO)) {
                 $fallsThrough = false;
             } elseif ($code->is($i, T_EXIT, T_THROW)) {
@@ -288,6 +290,8 @@ final class NoBreakCommentRule extends AbstractCodeRule
             $position = $code->blockEnd($open);
         }
 
-        return $code->blockEnd((int) $code->nextOf($position, '{'));
+        $body = $code->nextOf($position, '{');
+
+        return null === $body ? null : $code->blockEnd($body);
     }
 }
