@@ -16,7 +16,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | A blank line before `return`, unless it is alone in its block. | partial | `blank_line_before_statement` (partial) |  |
 | `return null;` for a nullable value, `return;` in a `void` function. | needs an extension rule |  |  |
 | No `void` return type on methods in tests. | needs an extension rule |  |  |
-| Braces around every control structure body. | partial | `control_structure_braces` (done) | No braces and no report for a labelled statement, a body that starts with `(` after `else` or `do`, or one that ends in `?>` before `else`, `elseif` or the `while` of a `do`. |
+| Braces around every control structure body. | partial | `control_structure_braces` (done) | No braces and no report for a labelled statement, a body that starts with `(` after `else` or `do`, one that ends in `?>` before `else`, `elseif` or the `while` of a `do`, or one with no `;` whose line comment runs up to `?>`. |
 | One class per file, private helper classes aside. | reported | `single-class-per-file` (no exact fix) | Mago reports helper classes too. |
 | Parent class and interfaces on the line of the class name. | partial | `class_definition` (partial) |  |
 | Properties before methods. | needs an extension rule |  | PHP-CS-Fixer's `ordered_class_elements` only orders trait imports in Symfony's set. |

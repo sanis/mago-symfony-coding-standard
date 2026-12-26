@@ -27,7 +27,8 @@ $unit = match (strtoupper(substr($limit, -1))) {
 };
 $bytes = (int) $limit * $unit;
 if ($bytes > 0 && $bytes < (1 << 30)) {
-    ini_set('memory_limit', '1G');
+    // Above `max_memory_limit`, PHP warns on stdout, which is the channel to Mago.
+    @ini_set('memory_limit', '1G');
 }
 
 (new Worker(SymfonyExtension::create()))->run();

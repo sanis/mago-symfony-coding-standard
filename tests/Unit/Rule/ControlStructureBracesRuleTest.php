@@ -74,6 +74,35 @@ final class ControlStructureBracesRuleTest extends AbstractRuleTestCase
             PHP);
     }
 
+    public function testKeepsTheNextStatementOutOfABodyAroundAParenthesis(): void
+    {
+        $this->assertKeepsBehaviour('always ', <<<'PHP'
+            <?php
+
+            function f($a, $b, $o)
+            {
+                if ($a) if ($b) echo 'f'; else ($o)->g();
+                echo 'always ';
+            }
+
+            f(false, false, null);
+
+            PHP);
+        $this->assertKeepsBehaviour('ww', <<<'PHP'
+            <?php
+
+            function f($o)
+            {
+                $n = 0;
+                if (false) do ($o)->g(); while (false);
+                while ($n++ < 2 && print 'w');
+            }
+
+            f(null);
+
+            PHP);
+    }
+
     public function testEnclosesAWholeAlternativeIf(): void
     {
         $program = <<<'PHP'

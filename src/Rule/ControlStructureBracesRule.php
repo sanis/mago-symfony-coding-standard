@@ -57,6 +57,10 @@ final class ControlStructureBracesRule extends AbstractCodeRule
                 continue;
             }
 
+            if ($code->is($index, T_DO, T_ELSE) && $code->is($code->next($index), '(')) {
+                continue;
+            }
+
             $parenthesisEnd = $this->parenthesisEnd($code, $index);
             $body = $code->next($parenthesisEnd);
             if (null === $body || $code->is($body, ';', '{', ':', T_CLOSE_TAG)) {

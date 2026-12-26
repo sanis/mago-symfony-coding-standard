@@ -26,7 +26,7 @@ return [
         PageItem::notChecked('`return null;` for a nullable value, `return;` in a `void` function.', Entry::planned()),
         PageItem::notChecked('No `void` return type on methods in tests.', Entry::planned()),
         PageItem::checkedBy('Braces around every control structure body.', 'control_structure_braces')
-            ->noting('No braces and no report for a labelled statement, a body that starts with `(` after `else` or `do`, or one that ends in `?>` before `else`, `elseif` or the `while` of a `do`.', inPart: true),
+            ->noting('No braces and no report for a labelled statement, a body that starts with `(` after `else` or `do`, one that ends in `?>` before `else`, `elseif` or the `while` of a `do`, or one with no `;` whose line comment runs up to `?>`.', inPart: true),
         PageItem::notChecked('One class per file, private helper classes aside.', Entry::reports('single-class-per-file'))
             ->proven('<?php final class A {}', '<?php final class A {} final class B {}')
             ->noting('Mago reports helper classes too.'),
