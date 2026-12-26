@@ -4,8 +4,9 @@ The [Symfony coding standard](https://symfony.com/doc/current/contributing/code/
 for [Mago](https://mago.carthage.software): a formatter and linter configuration,
 and an extension with the rules Mago does not have.
 
-**It does not replace PHP-CS-Fixer yet.** Most of the rules in Symfony's set are
-covered only in part or not at all; the numbers are under [Coverage](#coverage).
+**It does not replace PHP-CS-Fixer yet.** Some of the rules in Symfony's set are
+still covered only in part or not at all; the numbers are under
+[Coverage](#coverage).
 
 ## Install
 
