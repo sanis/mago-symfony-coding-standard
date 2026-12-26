@@ -21,8 +21,9 @@ final class ClassElements
     /** @var list<ClassLike> */
     public readonly array $all;
 
-    public function __construct(private readonly Tokens $tokens)
-    {
+    public function __construct(
+        private readonly Tokens $tokens,
+    ) {
         $classes = [];
         foreach ($tokens->all as $index => $token) {
             if ($token->is([T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM]) && !$tokens->is($tokens->previous($index), T_DOUBLE_COLON)) {
@@ -149,7 +150,7 @@ final class ClassElements
         if ($token->is([T_CONST, T_CASE])) {
             $end = $this->statementEnd($current);
 
-            return null === $end ? null : [new ClassMember($token->is(T_CONST) ? ClassMember::CONSTANT : ClassMember::CASE_, $first, $current, $end, $modifiers)];
+            return null === $end ? null : [new ClassMember($token->is(T_CONST) ? ClassMember::CONSTANT : ClassMember::ENUM_CASE, $first, $current, $end, $modifiers)];
         }
 
         if ($token->is(T_USE)) {
@@ -306,11 +307,11 @@ final class ClassElements
                 }
 
                 // A closure's body does not end the statement; property hooks do.
-                if ('{' === $text && !$closure) {
+                if ($tokens->is($i, ord('{')) && !$closure) {
                     return $end;
                 }
 
-                $closure = $closure && '{' !== $text;
+                $closure = $closure && !$tokens->is($i, ord('{'));
                 $i = $end;
             } elseif ('}' === $text || ')' === $text || ']' === $text) {
                 return null;

@@ -14,7 +14,7 @@ final class ClassMember
     public const PROPERTY = 'property';
     public const PROMOTED_PROPERTY = 'promoted_property';
     public const CONSTANT = 'const';
-    public const CASE_ = 'case';
+    public const ENUM_CASE = 'case';
     public const TRAIT_USE = 'use';
 
     /**

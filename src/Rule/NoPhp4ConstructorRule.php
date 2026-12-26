@@ -130,7 +130,11 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         return null !== $method && $tokens->next($method->keyword) === $method->nameIndex ? $method : null;
     }
 
-    /** The calls `$scope->name(` or, when static, `scope::name(`, in any case. */
+    /**
+     * The calls `$scope->name(` or, when static, `scope::name(`, in any case.
+     *
+     * @return iterable<array{int, int, int}> the scope, the operator and the name
+     */
     private function calls(Tokens $tokens, int $from, int $to, string $scope, string $name, bool $static = false): iterable
     {
         for ($i = $from; $i < $to; ++$i) {
@@ -201,7 +205,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
             array_push($list, ',', $argument);
         }
 
-        return $code === ['{', '$this', '->', $name, '(', ...array_slice($list, 1), ')', ';', '}'];
+        return ['{', '$this', '->', $name, '(', ...array_slice($list, 1), ')', ';', '}'] === $code;
     }
 
     /**

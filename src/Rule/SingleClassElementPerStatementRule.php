@@ -33,7 +33,6 @@ final class SingleClassElementPerStatementRule extends AbstractCodeRule
         return 'Declare one constant or property per statement.';
     }
 
-
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
         foreach ((new ClassElements($tokens))->all as $class) {
