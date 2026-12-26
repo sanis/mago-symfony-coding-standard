@@ -14,8 +14,8 @@ use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * PHP-CS-Fixer `class_reference_name_casing`: `new \\exception()` becomes
- * `new \\Exception()`. The classes of PHP are those of the PHP that runs the
+ * PHP-CS-Fixer `class_reference_name_casing`: `new \exception()` becomes
+ * `new \Exception()`. The classes of PHP are those of the PHP that runs the
  * extension.
  *
  * Only names that Mago reads as a class are changed, so constants, labels and
