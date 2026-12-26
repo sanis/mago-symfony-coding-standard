@@ -94,7 +94,7 @@ final class MagoWorkspace
             );
             // Parse errors are listed the same way, so only the asked rules are counted.
             $codes = implode('|', array_map(static fn (string $rule): string => preg_quote($rule, '~'), $rules));
-            preg_match_all(sprintf('~(?:^|/)src/([\w-]+)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
+            preg_match_all(sprintf('~(?:^|/)src/([^:\n]*?)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
             foreach ($matches[1] as $match => $name) {
                 $lines[$name][] = (int) $matches[2][$match];
             }
@@ -171,7 +171,7 @@ final class MagoWorkspace
     }
 
     /**
-     * @param array<array-key, string> $sources keys must be usable as file names
+     * @param array<array-key, string> $sources keys must be usable as file names, or as a directory and a file name
      *
      * @return array<array-key, string>
      */
@@ -186,7 +186,12 @@ final class MagoWorkspace
 
         try {
             foreach ($sources as $name => $source) {
-                file_put_contents($directory.'/src/'.$name.'.php', $source);
+                $file = $directory.'/src/'.$name.'.php';
+                if (!is_dir(dirname($file))) {
+                    mkdir(dirname($file));
+                }
+
+                file_put_contents($file, $source);
             }
 
             file_put_contents($directory.'/mago.toml', $this->configuration($php));
@@ -199,8 +204,12 @@ final class MagoWorkspace
 
             return $results;
         } finally {
-            foreach (glob($directory.'/src/*.php') ?: [] as $file) {
-                unlink($file);
+            foreach (array_keys($sources) as $name) {
+                $file = $directory.'/src/'.$name.'.php';
+                @unlink($file);
+                if (dirname($file) !== $directory.'/src') {
+                    @rmdir(dirname($file));
+                }
             }
 
             @unlink($directory.'/mago.toml');
@@ -257,8 +266,11 @@ final class MagoWorkspace
     private function fingerprint(string $directory): string
     {
         $hashes = [];
-        foreach (glob($directory.'/src/*.php') ?: [] as $file) {
-            $hashes[] = md5_file($file);
+        // `GLOB_BRACE` is not available everywhere, and a name may start with a dot.
+        foreach (['/src/*.php', '/src/*/*.php', '/src/*/.php'] as $pattern) {
+            foreach (glob($directory.$pattern) ?: [] as $file) {
+                $hashes[] = md5_file($file);
+            }
         }
 
         return implode('', $hashes);

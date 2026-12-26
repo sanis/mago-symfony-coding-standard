@@ -13,7 +13,17 @@ final class HarnessCase
         public readonly string $expected,
         public readonly string $php,
         public readonly bool $computed,
+        public readonly ?string $file = null,
     ) {
+    }
+
+    /**
+     * The name to give this case's code in a Mago workspace: `$id` itself, or,
+     * when the upstream test names a file, that file name in a directory `$id`.
+     */
+    public function sourceName(string $id): string
+    {
+        return null === $this->file ? $id : $id.'/'.substr($this->file, 0, -strlen('.php'));
     }
 
     public function changes(): bool
