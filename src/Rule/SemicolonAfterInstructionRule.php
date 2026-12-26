@@ -41,7 +41,7 @@ final class SemicolonAfterInstructionRule extends AbstractTokenRule
             }
 
             $last = self::before($tokens, $index);
-            if (null === $last || $tokens->is($last, ord(';'), ord('{'), ord('}'), ord(':'), T_OPEN_TAG)) {
+            if (null === $last || $tokens->is($last, ord(';'), ord('{'), ord(':'), T_OPEN_TAG) || $this->closesBlock($tokens, $last)) {
                 continue;
             }
 
@@ -50,5 +50,16 @@ final class SemicolonAfterInstructionRule extends AbstractTokenRule
 
             yield $index => $rewrite;
         }
+    }
+
+    private function closesBlock(Tokens $tokens, int $index): bool
+    {
+        if (!$tokens->is($index, ord('}'))) {
+            return false;
+        }
+
+        $open = $tokens->blockStart($index);
+
+        return null === $open || !$tokens->isNameBrace($open);
     }
 }

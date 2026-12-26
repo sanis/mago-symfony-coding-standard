@@ -68,6 +68,26 @@ final class Tokens
         return null;
     }
 
+    /** Whether the `{` at `$open` and its `}` are those of a dynamic name or a group import to PHP-CS-Fixer. */
+    public function isNameBrace(int $open): bool
+    {
+        $before = $this->previous($open);
+        if ($this->is($open - 1, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR) || $this->is($before, ord('$'), T_NS_SEPARATOR)) {
+            return true;
+        }
+
+        return $this->is($before, T_DOUBLE_COLON) && $this->is($this->next((int) $this->blockEnd($open)), ord(';'), T_CLOSE_TAG, T_DOUBLE_COLON);
+    }
+
+    /** Whether the `(` at `$open` is one around `new`, a token of its own kind to PHP-CS-Fixer. */
+    public function isInstantiationParenthesis(int $open): bool
+    {
+        return (
+            $this->is($this->next($open), T_NEW)
+                && !$this->is($this->previous($open), ord(')'), ord(']'), T_ARRAY, T_CLASS, T_ELSEIF, T_FOR, T_FOREACH, T_IF, T_STATIC, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE, T_SWITCH, T_VARIABLE, T_WHILE)
+        );
+    }
+
     /** The index of the bracket opening the `)`, `]` or `}` at `$close`. */
     public function blockStart(int $close): ?int
     {

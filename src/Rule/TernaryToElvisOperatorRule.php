@@ -92,19 +92,11 @@ final class TernaryToElvisOperatorRule extends AbstractTokenRule
             return isset($offsets[(int) $tokens->blockEnd($index)]);
         }
 
-        if (!$tokens->is($index, ord('{'))) {
-            return true;
+        if ($tokens->is($index, ord('('))) {
+            return !$tokens->isInstantiationParenthesis($index);
         }
 
-        $opener = $tokens->previous($index);
-        if ($tokens->is($opener, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, ord('$'))) {
-            return false;
-        }
-
-        return (
-            !$tokens->is($opener, T_DOUBLE_COLON)
-                || !$tokens->is($tokens->next((int) $tokens->blockEnd($index)), ord(';'), T_CLOSE_TAG, T_DOUBLE_COLON)
-        );
+        return !$tokens->is($index, ord('{')) || !$tokens->isNameBrace($index);
     }
 
     /** Whether the condition changes a variable, so that running it twice counts. */

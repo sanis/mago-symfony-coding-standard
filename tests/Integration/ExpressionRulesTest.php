@@ -338,6 +338,84 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
+    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    public function testTheyKnowTheBracesAndNamesThatPhpCsFixerSetsApart(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            $row->{$p = $p . '_id'};
+            $x->{$a = 2 * $a} = 1;
+            $x?->{$a = $a . 'x'};
+            ${$a = $a . 'x'} = 1;
+            $y = Foo::{$a = $a . 'x'};
+            Foo::{$a = $a . 'x'}();
+            Foo::{$a = $a . 'x'} . 'y';
+            if ($b) { $a = $a . 'x'; }
+
+            $x = (new Foo ? new Foo : 1);
+            foo(new Foo ? new Foo : 1);
+            if (new Foo ? new Foo : 1) {}
+
+            $f = fn () => new App\Parent\Child();
+            $f = fn () => \Parent\Child::x();
+            $f = fn () => Foo\Parent::class;
+            $f = fn () => new App\Parents\Child();
+
+            PHP;
+        $expected = <<<'PHP'
+            <?php
+
+            $row->{$p = $p . '_id'};
+            $x->{$a = 2 * $a} = 1;
+            $x?->{$a = $a . 'x'};
+            ${$a = $a . 'x'} = 1;
+            $y = Foo::{$a = $a . 'x'};
+            Foo::{$a .= 'x'}();
+            Foo::{$a .= 'x'} . 'y';
+            if ($b) { $a .= 'x'; }
+
+            $x = (new Foo ? new Foo : 1);
+            foo(new Foo ?   : 1);
+            if (new Foo ?   : 1) {}
+
+            $f = fn () => new App\Parent\Child();
+            $f = fn () => \Parent\Child::x();
+            $f = fn () => Foo\Parent::class;
+            $f = static fn () => new App\Parents\Child();
+
+            PHP;
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
+    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    public function testTheyEndAnInstructionWithABraceOfADynamicNameOrAGroupImport(): void
+    {
+        $source = <<<'PHP'
+            <?= $row->{'x'} ?>
+            <?php echo $this->{$name} ?>
+            <?= $x?->{'a-b'} ?>
+            <?= ${'a'} ?>
+            <?= Foo::{'A'} ?>
+            <?php use A\{B, C} ?>
+            <?php if ($a) { ?>x<?php } ?>
+
+            PHP;
+        $expected = <<<'PHP'
+            <?= $row->{'x'}; ?>
+            <?php echo $this->{$name}; ?>
+            <?= $x?->{'a-b'}; ?>
+            <?= ${'a'}; ?>
+            <?= Foo::{'A'}; ?>
+            <?php use A\{B, C}; ?>
+            <?php if ($a) { ?>x<?php } ?>
+
+            PHP;
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
     public function testAHomoglyphParameterIsRenamedWithTheArgumentThatNamesIt(): void
     {
         $source = <<<'PHP'

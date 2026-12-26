@@ -107,8 +107,8 @@ final class StaticLambdaRule extends AbstractTokenRule
             if (
                 $token->is(T_VARIABLE)
                 && '$this' === strtolower($token->text)
-                || $token->is(T_STRING)
-                && 'parent' === strtolower($token->text)
+                || $token->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE])
+                && in_array('parent', explode('\\', strtolower($token->text)), true)
                 && !$this->namesArgument($tokens, $i)
                 || FunctionBodies::isIndirect($tokens, $i)
             ) {

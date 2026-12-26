@@ -146,8 +146,12 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
     private function startsStatement(Tokens $tokens, Nodes $nodes, Node $assignment, int $start): bool
     {
         $before = self::before($tokens, $start);
-        if (null === $before || $tokens->is($before, ord(';'), ord('{'), ord('}'), ord('('), ord(')'), ord(','), T_OPEN_TAG, T_RETURN)) {
+        if (null === $before || $tokens->is($before, ord(';'), ord('}'), ord('('), ord(')'), ord(','), T_OPEN_TAG, T_RETURN)) {
             return true;
+        }
+
+        if ($tokens->is($before, ord('{'))) {
+            return !$tokens->isNameBrace($before);
         }
 
         // The `:` of a ternary or of a named argument starts no statement.
@@ -253,11 +257,7 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
             return $tokens->is($before, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, ord('$'));
         }
 
-        // The brackets of `(new A())` are of their own kind there.
-        return (
-            !$tokens->is($tokens->next($open), T_NEW)
-                || $tokens->is($before, ord(')'), ord(']'), T_ARRAY, T_CLASS, T_ELSEIF, T_FOR, T_FOREACH, T_IF, T_STATIC, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE, T_SWITCH, T_VARIABLE, T_WHILE)
-        );
+        return !$tokens->isInstantiationParenthesis($open);
     }
 
     /** @return array<int, true> the tokens of the operators that take two operands */
