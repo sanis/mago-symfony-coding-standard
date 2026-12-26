@@ -57,6 +57,17 @@ final class Buffer
         (new TypePositions($this))->mark();
     }
 
+    public static function parses(string $code): bool
+    {
+        try {
+            \PhpToken::tokenize($code, \TOKEN_PARSE);
+
+            return true;
+        } catch (\ParseError) {
+            return false;
+        }
+    }
+
     public function count(): int
     {
         return count($this->tokens);
@@ -346,6 +357,17 @@ final class Buffer
                 continue;
             }
 
+            $keyword = (int) $this->next($index);
+            if ($this->is($keyword, T_FUNCTION, T_CONST)) {
+                $this->tokens[$keyword]->role = T_FUNCTION === $this->tokens[$keyword]->id ? 'function-import' : 'const-import';
+            }
+
+            if (!$this->isStatement($index)) {
+                $token->role = null;
+
+                continue;
+            }
+
             $grouped = false;
             for ($i = $this->next($index); null !== $i && !$this->is($i, ';', T_CLOSE_TAG); $i = $this->next($i)) {
                 if ($this->is($i, T_FUNCTION, T_CONST)) {
@@ -358,5 +380,12 @@ final class Buffer
                 }
             }
         }
+    }
+
+    private function isStatement(int $use): bool
+    {
+        $end = $this->nextOf($use, ';', T_CLOSE_TAG);
+
+        return null !== $end && self::parses('<?php '.$this->partialCode($use, $end));
     }
 }

@@ -80,6 +80,26 @@ final class ImportRulesTest extends TestCase
         yield 'a namespace that ends with the file' => ["<?php\nuse A\\B;\nnamespace B\n"];
     }
 
+    /** An import without its `;` must not take the code after it along. */
+    #[DataProvider('unfinishedImports')]
+    public function testAnUnfinishedImportKeepsItsCode(string $code): void
+    {
+        $result = (new MagoWorkspace())->fix(['Case' => $code], '8.1', self::RULES, safety: []);
+
+        self::assertSame($code, $result['Case']);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function unfinishedImports(): iterable
+    {
+        yield 'before a `return`' => ["<?php\nuse A\\B\n\nreturn [B::class => ['all' => true]];\n"];
+        yield 'before a `require_once`' => ["<?php\nuse App\\Kernel\n\nrequire_once 'autoload.php';\n"];
+        yield 'before an assignment' => ["<?php\nuse A\\B\n\n\$x = new B();\n"];
+        yield 'a group' => ["<?php\nuse A\\{B, C}\n\nreturn [1];\n"];
+        yield 'before a constant' => ["<?php\nuse A\\B\nFOO;\n"];
+        yield 'before a finished import' => ["<?php\nuse A\\B\nuse A\\C;\n\nnew B();\n"];
+    }
+
     /** @return iterable<string, array{string, string}> the expected code and the code */
     public static function files(): iterable
     {

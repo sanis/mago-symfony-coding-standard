@@ -110,7 +110,7 @@ abstract class AbstractImportRule implements Rule
             // Some comments leave PHP-CS-Fixer's way of rewriting nothing that parses.
             // A file this PHP cannot parse to begin with says nothing about the fix.
             $fixed = substr_replace($tokens->code, $text, $start, $end - $start);
-            if (!self::parses($fixed) && self::parses($tokens->code)) {
+            if (!Buffer::parses($fixed) && Buffer::parses($tokens->code)) {
                 continue;
             }
 
@@ -132,17 +132,6 @@ abstract class AbstractImportRule implements Rule
         sort($imported);
 
         return $imported;
-    }
-
-    private static function parses(string $code): bool
-    {
-        try {
-            \PhpToken::tokenize($code, \TOKEN_PARSE);
-
-            return true;
-        } catch (\ParseError) {
-            return false;
-        }
     }
 
     /** @return list<array{int, int}> where each run of adjacent import statements starts and ends */

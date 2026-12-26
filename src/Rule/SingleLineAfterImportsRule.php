@@ -43,7 +43,7 @@ final class SingleLineAfterImportsRule extends AbstractImportRule
                 $indent = $tokens->text($index - 1);
             } elseif ($tokens->isWhitespace($index - 1)) {
                 $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $tokens->text($index - 1)));
-                $indent = (string) end($lines);
+                $indent = count($lines) > 1 ? (string) end($lines) : '';
             }
 
             $semicolon = $tokens->nextOf($index, ';', T_CLOSE_TAG);
@@ -54,6 +54,11 @@ final class SingleLineAfterImportsRule extends AbstractImportRule
             $insert = $semicolon;
             // With a `;` before the closing tag, the import ends as any other does.
             if ($tokens->is($semicolon, T_CLOSE_TAG)) {
+                $last = (int) $tokens->previousNonWhitespace($semicolon);
+                if ($tokens->isComment($last) && !str_starts_with($tokens->text($last), '/*')) {
+                    continue;
+                }
+
                 if ($tokens->isWhitespace($insert - 1)) {
                     --$insert;
                 }

@@ -19,6 +19,12 @@ final class FullyQualifiedStrictTypesRuleTest extends AbstractRuleTestCase
         );
     }
 
+    /** PHP-CS-Fixer shortens this one, which then names another constant. */
+    public function testLeavesTheNameOfAMemberBeforeADoubleColon(): void
+    {
+        $this->assertAccepts("<?php\nnamespace App;\nuse App\\Status as S;\necho Order::Status::LABEL;\n");
+    }
+
     /** `B` names the template all through the class, also after `"$x}"`. */
     public function testReadsABracketInAStringAsText(): void
     {

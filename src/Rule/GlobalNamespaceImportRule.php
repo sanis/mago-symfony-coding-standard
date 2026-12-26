@@ -62,6 +62,12 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
 
         $usages = new Usages($tokens);
         for ($index = 0; $index < $tokens->count(); ++$index) {
+            if ($tokens->is($index, T_USE) && $tokens->hasRole($index, 'import')) {
+                $index = $tokens->nextOf($index, ';', T_CLOSE_TAG) ?? $index;
+
+                continue;
+            }
+
             if ($tokens->is($index, T_DOC_COMMENT)) {
                 $this->qualifyDocBlock($tokens, $index, $global[Import::CLASSLIKE]);
 
@@ -107,7 +113,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
             }
 
             $qualified = (string) preg_replace_callback(
-                '/[\\\\\w]+(?![\\\\\w:])/',
+                '/(?<!::)(?<![\\\\\w])[\\\\\w]+(?![\\\\\w:])/',
                 static fn (array $match): string => isset($classes[strtolower($match[0])]) ? '\\'.$match[0] : $match[0],
                 $types,
             );

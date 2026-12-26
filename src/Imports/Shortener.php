@@ -116,7 +116,7 @@ final class Shortener
         $previous = $tokens->previous($index);
         $next = $tokens->next($this->nameEnd($index));
         // `$a->b::C` is a property.
-        if ($tokens->is($next, T_DOUBLE_COLON, T_VARIABLE) && !$tokens->is($previous, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
+        if ($tokens->is($next, T_DOUBLE_COLON, T_VARIABLE) && !$tokens->is($previous, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON)) {
             return true;
         }
 

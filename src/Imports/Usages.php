@@ -36,7 +36,7 @@ final class Usages
 
     private const CLASSY = [T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM];
 
-    private const OBJECT_OPERATORS = [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR];
+    private const MEMBER_OPERATORS = [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON];
 
     private const NAME_PARTS = [T_STRING, T_NS_SEPARATOR, Token::NAMESPACE_OPERATOR];
 
@@ -79,7 +79,7 @@ final class Usages
         }
 
         if (
-            $tokens->is($previous, T_AS, T_CONST, T_DOUBLE_COLON, T_FUNCTION, T_GOTO, ...self::CLASSY, ...self::OBJECT_OPERATORS)
+            $tokens->is($previous, T_AS, T_CONST, T_FUNCTION, T_GOTO, ...self::CLASSY, ...self::MEMBER_OPERATORS)
             || $tokens->hasRole($previous, 'group-open', 'type-colon')
             || $this->isTypePunctuation($previous, '|', '&')
         ) {
@@ -147,7 +147,7 @@ final class Usages
         }
 
         $next = $tokens->next($index);
-        if ($tokens->is($next, T_NS_SEPARATOR)) {
+        if ($tokens->is($next, T_NS_SEPARATOR) || $tokens->is($tokens->previous($index), ...self::MEMBER_OPERATORS)) {
             return false;
         }
 
