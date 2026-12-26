@@ -109,30 +109,80 @@ final class FunctionToConstantRule extends AbstractFunctionCallRule
         return $first === $last && '$this' === strtolower($tokens->all[$first]->text);
     }
 
-    /** Whether the innermost named function around a token is no method. */
+    /**
+     * Whether the innermost closure, function or class body around a token is a
+     * named function outside classes.
+     */
     private function isInPlainFunction(Tokens $tokens, int $index): bool
     {
         $classes = new ClassBodies($tokens);
         $plain = false;
         for ($i = 0; $i < $index; ++$i) {
-            if (!$tokens->is($i, T_FUNCTION)) {
+            if ($tokens->is($i, T_FN)) {
+                $plain = $plain && !$this->isInArrowFunction($tokens, $i, $index);
+            }
+
+            // `Foo::class` is not a declaration.
+            if (!$tokens->is($i, T_FUNCTION, T_CLASS, T_TRAIT, T_ENUM) || $tokens->is($tokens->previous($i), T_DOUBLE_COLON)) {
                 continue;
             }
 
-            $name = (int) $tokens->next($i);
-            if ('&' === $tokens->all[$name]->text) {
-                $name = (int) $tokens->next($name);
+            $next = (int) $tokens->next($i);
+            if ('&' === $tokens->all[$next]->text) {
+                $next = (int) $tokens->next($next);
             }
 
-            // Closures keep the scope around them.
-            $parameters = '(' === $tokens->all[$name]->text ? null : $tokens->next($name);
-            $close = null === $parameters ? null : $tokens->blockEnd($parameters);
-            $open = null === $close ? null : $tokens->nextOf($close, '{');
+            $named = false;
+            // The arguments of an anonymous class may hold braces of their own.
+            $from = '(' === $tokens->all[$next]->text ? $tokens->blockEnd($next) : $i;
+            if ($tokens->is($i, T_FUNCTION) && '(' !== $tokens->all[$next]->text) {
+                $parameters = $tokens->next($next);
+                // Not so in `use function name;`.
+                $named = null !== $parameters && '(' === $tokens->all[$parameters]->text;
+                $from = $named ? $tokens->blockEnd($parameters) : null;
+            }
+
+            $open = null === $from ? null : $tokens->nextOf($from, '{');
             if (null !== $open && $open < $index && $index < $tokens->blockEnd($open)) {
-                $plain = !$classes->isMember($i);
+                $plain = $named && !$classes->isMember($i);
             }
         }
 
         return $plain;
+    }
+
+    /** Whether a token is in the body of the arrow function at `$fn`, which no brace closes. */
+    private function isInArrowFunction(Tokens $tokens, int $fn, int $index): bool
+    {
+        $parameters = $tokens->nextOf($fn, '(');
+        $arrow = null === $parameters ? null : $tokens->blockEnd($parameters);
+        while (null !== $arrow && !$tokens->is($arrow, T_DOUBLE_ARROW)) {
+            $arrow = $tokens->next($arrow);
+        }
+
+        if (null === $arrow || $arrow >= $index) {
+            return false;
+        }
+
+        $ternaries = 0;
+        for ($i = $arrow + 1; $i < $index; ++$i) {
+            if ($tokens->is($i, ord('('), ord('['), ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES, T_ATTRIBUTE)) {
+                $end = $tokens->blockEnd($i);
+                if (null === $end || $end > $index) {
+                    return true;
+                }
+
+                $i = $end;
+            } elseif ($tokens->is($i, ord('?'))) {
+                ++$ternaries;
+            } elseif (
+                $tokens->is($i, ord(')'), ord(']'), ord('}'), ord(','), ord(';'), T_CLOSE_TAG)
+                || $tokens->is($i, ord(':')) && 0 === $ternaries--
+            ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

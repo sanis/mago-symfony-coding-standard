@@ -30,6 +30,8 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'function_to_constant right before a keyword' => ['function_to_constant', '$x = pi()or die();', '$x = M_PI or die();'];
         yield 'function_to_constant in a class' => ['function_to_constant', 'class A { function f() { return [\get_class(), get_class(($this)), get_called_class()]; } }', 'class A { function f() { return [self::class, static::class, static::class]; } }'];
         yield 'get_class in an anonymous class in a function' => ['function_to_constant', 'function f() { return new class { function g() { return get_class(); } }; }', 'function f() { return new class { function g() { return self::class; } }; }'];
+        yield 'get_class in a bound closure in a function' => ['function_to_constant', 'function f($o) { return \\Closure::bind(function () { return get_class($this); }, $o, $o)(); }', 'function f($o) { return \\Closure::bind(function () { return static::class; }, $o, $o)(); }'];
+        yield 'get_class in other scopes in a function' => ['function_to_constant', 'function f() { $a = static function () { return get_called_class(); }; $b = fn (): string => $c ? trim(get_class()) : get_class($this); return new class { public $p { get => get_class($this); } }; }', 'function f() { $a = static function () { return static::class; }; $b = fn (): string => $c ? trim(self::class) : static::class; return new class { public $p { get => static::class; } }; }'];
         yield 'get_class_to_class_keyword' => ['get_class_to_class_keyword', 'return(\get_class((($a))));', 'return($a::class);'];
         yield 'implode_call' => ['implode_call', '$x = implode($a->b(1, \'c\'), \', \');', '$x = implode(\', \', $a->b(1, \'c\'));'];
         yield 'implode_call of one argument' => ['implode_call', '$x = \implode(array_keys($a));', '$x = \implode(\'\', array_keys($a));'];
@@ -86,6 +88,7 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'function_to_constant where the constant is declared' => ['function_to_constant', 'namespace N; const M_PI = 3; use const Foo\VERSION as PHP_VERSION; $x = pi().phpversion();'];
         yield 'function_to_constant before a member or a call' => ['function_to_constant', 'class A { function f() { return [phpversion()(), get_class()::X, pi()::X]; } }'];
         yield 'get_class in a function outside classes' => ['function_to_constant', 'function f() { return [get_class(), get_called_class()]; }'];
+        yield 'get_class in a function after a closure or an arrow function' => ['function_to_constant', 'function f($c) { g(function () {}, fn () => 1, get_class()); $a = $c ? fn () => 1 : get_class(); return [fn () => 1, get_called_class()]; }'];
         yield 'get_class_to_class_keyword before a call' => ['get_class_to_class_keyword', '$x = get_class($a)(); $y = get_class($a)::make(); $z = get_class(object: $a); $w = get_class($a,);'];
         yield 'implode_call of no single string' => ['implode_call', 'implode($a, \',\'.$b); implode(\'a\'.$c, \',\'); implode(...$d); implode(pieces: $e); implode($f, glue: \',\');'];
         yield 'sprintf of a percent sign' => ['no_useless_sprintf', '$x = sprintf(\'100%%\'); $y = sprintf("$a %s"); $z = sprintf("\x25%"); $w = sprintf($b.\'%%\'); $v = sprintf("\\045\\045");'];
