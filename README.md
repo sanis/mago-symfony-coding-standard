@@ -89,7 +89,7 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 5 done, 11 partial, 9 reported without a fix, 16 needing an extension rule (16 with nothing yet, 0 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 4 done, 12 partial, 9 reported without a fix, 16 needing an extension rule (16 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -148,6 +148,9 @@ Elsewhere:
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
+- The extension's worker uses up to 1 GB for very large files, and Mago ends
+  the run when a single file takes longer than its request limit, so exclude
+  very large generated files.
 
 Nine built-in rules stay off because their fixes damage code:
 

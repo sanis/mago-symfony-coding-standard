@@ -6,7 +6,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
     'braces_position' => Entry::formatter(),
-    'control_structure_braces' => Entry::extension('control_structure_braces', 'Unlike PHP-CS-Fixer, leaves a statement with a label in place of a body, such as `if ($a) l: f();`, where `f()` always runs, and does not take a loop after `do ... while (...);` into the body around it. A body that starts with `(` after `else` or `do`, as in `else ($b)->run();` or `else (g());`, gets no braces and no report, although Symfony wants them.'),
+    'control_structure_braces' => Entry::extension('control_structure_braces', 'Unlike PHP-CS-Fixer, leaves a statement with a label in place of a body, such as `if ($a) l: f();`, where `f()` always runs, and does not take a loop after `do ... while (...);` into the body around it. A body that starts with `(` after `else` or `do`, as in `else ($b)->run();` or `else (g());`, gets no braces and no report, although Symfony wants them. The same goes for one that ends in `?>` before `else`, `elseif` or the `while` of a `do`.'),
     'control_structure_continuation_position' => Entry::formatter(),
     'elseif' => Entry::extension('elseif', 'Unlike PHP-CS-Fixer, keeps an `else if` with a comment right after the `else`, which it would delete.'),
     'empty_loop_body' => Entry::extension('empty_loop_body', 'Unlike PHP-CS-Fixer, keeps the `;` of a `do` without braces, which it would turn into a parse error.'),
@@ -22,5 +22,5 @@ return [
     'switch_case_semicolon_to_colon' => Entry::builtin('deprecated-switch-semicolon', '', '8.5'),
     'switch_case_space' => Entry::formatter(),
     'switch_continue_to_break' => Entry::builtin('switch-continue-to-break'),
-    'yoda_style' => Entry::extension('yoda_style', 'Unlike PHP-CS-Fixer, leaves a comparison alone when its right side is an expression such as `$a[0] + 1` or `$o->$name`, since swapping would change the order of evaluation.'),
+    'yoda_style' => Entry::extension('yoda_style', 'Unlike PHP-CS-Fixer, leaves a comparison alone when its right side is an expression such as `$a[0] + 1` or `$o->$name`, since swapping would change the order of evaluation, and adds a space where swapping would join two words, as in `return$a===null;`.'),
 ];

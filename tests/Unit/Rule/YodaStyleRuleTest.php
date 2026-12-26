@@ -104,6 +104,36 @@ final class YodaStyleRuleTest extends AbstractRuleTestCase
         $this->assertAccepts($program);
     }
 
+    public function testKeepsAKeywordApartFromTheValueSwappedNextToIt(): void
+    {
+        $this->assertKeepsBehaviour('truetrue', <<<'PHP'
+            <?php
+
+            const FOO = null;
+
+            function isNull($a){return$a===null;}
+            function isFoo($a){return$a===\FOO;}
+
+            var_export(isNull(null));
+            var_export(isFoo(null));
+
+            PHP);
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                $x = 1===$a or f();
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                $x = $a===1or f();
+
+                PHP,
+        );
+    }
+
     public function testComparesWhatIsSpread(): void
     {
         $this->assertFixes(

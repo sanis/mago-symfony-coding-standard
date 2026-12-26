@@ -18,4 +18,16 @@ foreach ([__DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php'] a
     }
 }
 
+$limit = trim((string) ini_get('memory_limit'));
+$unit = match (strtoupper(substr($limit, -1))) {
+    'K' => 1 << 10,
+    'M' => 1 << 20,
+    'G' => 1 << 30,
+    default => 1,
+};
+$bytes = (int) $limit * $unit;
+if ($bytes > 0 && $bytes < (1 << 30)) {
+    ini_set('memory_limit', '1G');
+}
+
 (new Worker(SymfonyExtension::create()))->run();

@@ -129,8 +129,23 @@ final class YodaStyleRule extends AbstractCodeRule
             }
         }
 
+        $before = $code->previousNonEmpty($left[0]);
+        if (null !== $before && $this->joins($code->token($before)->text, $newLeft[0]->text)) {
+            array_unshift($newLeft, Token::of(' ', T_WHITESPACE));
+        }
+
+        $after = $code->nextNonEmpty($right[1]);
+        if (null !== $after && $this->joins($newRight[count($newRight) - 1]->text, $code->token($after)->text)) {
+            $newRight[] = Token::of(' ', T_WHITESPACE);
+        }
+
         $code->insert($right[0], ...$newRight);
         $code->insert($left[0], ...$newLeft);
+    }
+
+    private function joins(string $first, string $second): bool
+    {
+        return 1 === preg_match('~[\w\x80-\xff]$~D', $first) && 1 === preg_match('~^[\\\\\w\x80-\xff]~', $second);
     }
 
     /** @return list<Token> the tokens of one operand, with the comparisons in it fixed too */

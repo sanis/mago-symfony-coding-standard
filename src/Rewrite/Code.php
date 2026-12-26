@@ -428,7 +428,9 @@ final class Code
         }
 
         $tokens = [];
-        foreach ($phpTokens as $phpToken) {
+        for ($i = 0, $count = count($phpTokens); $i < $count; ++$i) {
+            $phpToken = $phpTokens[$i];
+            unset($phpTokens[$i]);
             if (!in_array($phpToken->id, [T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE], true)) {
                 $tokens[] = new Token($phpToken->id, $phpToken->text, $phpToken->pos);
 
