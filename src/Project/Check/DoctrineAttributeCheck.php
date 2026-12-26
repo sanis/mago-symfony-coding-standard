@@ -64,7 +64,7 @@ final class DoctrineAttributeCheck implements CheckInterface
     private function mappingFiles(Project $project): iterable
     {
         foreach ([...$project->files($project->dir('config')), ...$project->files($project->dir('src'))] as $file) {
-            if (1 !== preg_match('~\.(?:orm|dcm)\.(xml|yaml|yml)$~', $file, $match)) {
+            if (1 !== preg_match('~\.orm\.(xml|yml)$~', $file, $match)) {
                 continue;
             }
 

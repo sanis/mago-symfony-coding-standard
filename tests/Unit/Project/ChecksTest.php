@@ -337,6 +337,15 @@ final class ChecksTest extends TestCase
             ],
         ];
 
+        yield 'mapping files Doctrine does not load by default' => [
+            [
+                'config/doctrine/User.dcm.xml' => '<doctrine-mapping><entity name="App\Domain\User"/></doctrine-mapping>',
+                'config/doctrine/User.dcm.yml' => "App\\Domain\\User:\n    type: entity\n",
+                'config/doctrine/User.orm.yaml' => "App\\Domain\\User:\n    type: entity\n",
+            ],
+            [],
+        ];
+
         yield 'tags and constants of the service container' => [
             [
                 'config/packages/flow.yaml' => "framework:\n    places: { !php/const App\\Kernel::DRAFT: ~, !php/enum App\\Kernel::DONE: ~ }\n",

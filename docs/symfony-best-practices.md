@@ -37,7 +37,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | Use autowiring to automate the configuration of application services | checked in part | `project/service-autowiring` | Reports a `config/services.yaml` with a resource of classes in `src/` that leaves `autowire` or `autoconfigure` unset while `_defaults` does not turn it on. A resource that switches one off itself is accepted. Services registered in PHP are not read. |
 | Services should be private whenever possible | checked in part | `project/public-service` | A note, as the page says "whenever possible": `public: true` in `config/services.yaml` and `config/services_prod.yaml`, under `_instanceof` too. `symfony-app/controller-container-get` covers what private services are for. |
 | Configure your own services with minimal configuration | not possible |  | It is about the content and the format of `config/services.yaml`. |
-| Use attributes to define the Doctrine entity mapping | checked in part | `symfony-app/doctrine-annotation`, `project/doctrine-attribute` | Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml`, `*.orm.yaml` or `*.dcm.*` files in `config/` or `src/` that map a class of the application. Mapping a vendor's class is accepted, as it cannot have attributes. |
+| Use attributes to define the Doctrine entity mapping | checked in part | `symfony-app/doctrine-annotation`, `project/doctrine-attribute` | Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml` or `*.orm.yml` files in `config/` or `src/` that map a class of the application. Mapping a vendor's class is accepted, as it cannot have attributes. |
 
 ## Controllers
 
