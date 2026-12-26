@@ -8,6 +8,7 @@ use Mago\Sdk\Linter\LintContext;
 use Mago\Sdk\Syntax\CallExpression;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
+use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Application\Syntax\Calls;
 
 /**
@@ -36,12 +37,7 @@ final class TranslationKeyRule extends AbstractApplicationRule
                     && null !== $list
                     && 'Symfony\Component\Translation\TranslatableMessage' === ltrim($file->getResolvedName($class)->name ?? '', '\\')
                 ) {
-                    $first = $file->getDescendants($list, NodeKind::LiteralString)[0] ?? null;
-                    $argument = $file->getChildren($list)[0] ?? null;
-                    // The literal has to be the whole first argument.
-                    if (null !== $first && null !== $argument && $file->getText($argument) === $file->getText($first)) {
-                        $this->check($context, $first);
-                    }
+                    $this->check($context, $this->messageArgument($file, $list));
                 }
             } elseif (NodeKind::FunctionCall === $node->kind) {
                 $call = CallExpression::fromNode($file, $node);
@@ -66,6 +62,23 @@ final class TranslationKeyRule extends AbstractApplicationRule
     protected function message(): string
     {
         return 'Translate a key such as `label.username`, not the text itself.';
+    }
+
+    private function messageArgument(SourceFile $file, Node $arguments): ?Node
+    {
+        foreach ($file->getChildren($arguments) as $position => $argument) {
+            $variant = $file->getChildren($argument)[0] ?? null;
+            $parts = null === $variant ? [] : $file->getChildren($variant);
+            if (0 === $position && NodeKind::PositionalArgument === $variant?->kind) {
+                return $parts[0] ?? null;
+            }
+
+            if (NodeKind::NamedArgument === $variant?->kind && isset($parts[0]) && 'message' === $file->getText($parts[0])) {
+                return $parts[1] ?? null;
+            }
+        }
+
+        return null;
     }
 
     private function check(LintContext $context, ?Node $message): void

@@ -13,6 +13,8 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
  */
 final class CommandClassRule extends AbstractDirectoryRule
 {
+    public const SUFFIXES = ['Command'];
+
     protected function code(): string
     {
         return 'command-class';
@@ -35,7 +37,7 @@ final class CommandClassRule extends AbstractDirectoryRule
 
     protected function suffixes(): array
     {
-        return ['Command'];
+        return self::SUFFIXES;
     }
 
     protected function isAccepted(ClassDeclaration $class): bool

@@ -7,6 +7,8 @@ namespace Sanis\MagoSymfony\Application\Rule;
 /** `App\\Form\\*Type` classes are form types. */
 final class FormTypeClassRule extends AbstractDirectoryRule
 {
+    public const SUFFIXES = ['Type'];
+
     protected function code(): string
     {
         return 'form-type-class';
@@ -29,6 +31,6 @@ final class FormTypeClassRule extends AbstractDirectoryRule
 
     protected function suffixes(): array
     {
-        return ['Type'];
+        return self::SUFFIXES;
     }
 }

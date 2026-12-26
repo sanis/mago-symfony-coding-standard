@@ -7,6 +7,8 @@ namespace Sanis\MagoSymfony\Application\Rule;
 /** `App\\Security\\*Voter` classes are security voters. */
 final class VoterClassRule extends AbstractDirectoryRule
 {
+    public const SUFFIXES = ['Voter'];
+
     protected function code(): string
     {
         return 'voter-class';
@@ -29,6 +31,6 @@ final class VoterClassRule extends AbstractDirectoryRule
 
     protected function suffixes(): array
     {
-        return ['Voter'];
+        return self::SUFFIXES;
     }
 }

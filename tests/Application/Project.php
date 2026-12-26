@@ -64,7 +64,7 @@ final class Project
      */
     public function issues(string ...$command): array
     {
-        $output = $this->mago(...[...$command, '--reporting-format', 'emacs']);
+        $output = implode('', $this->mago(...[...$command, '--reporting-format', 'emacs']));
         preg_match_all('~^(?:.*?/)?((?:src|tests|templates)/[^:\n]+):\d+:\d+:\w+ - ([\w/-]+):~m', $output, $matches, PREG_SET_ORDER);
         $issues = array_map(static fn (array $match): string => $match[1].' '.$match[2], $matches);
         sort($issues);
@@ -72,7 +72,14 @@ final class Project
         return $issues;
     }
 
-    private function mago(string ...$arguments): string
+    /** @return array<string, mixed> the configuration Mago resolves for the project */
+    public function config(): array
+    {
+        return json_decode($this->mago('config')[0], true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @return array{string, string} what Mago writes to its output and error streams */
+    private function mago(string ...$arguments): array
     {
         // A file, not a second pipe, so neither stream can block the other.
         $errors = $this->root.'/stderr';
@@ -89,14 +96,14 @@ final class Project
         $output = (string) stream_get_contents($pipes[1]);
         fclose($pipes[1]);
         $status = proc_close($process);
-        $output .= (string) file_get_contents($errors);
+        $messages = (string) file_get_contents($errors);
         unlink($errors);
 
         // 0 is a clean run and 1 means issues. Anything else is a broken configuration or worker.
-        if ($status > 1 || $status < 0 || str_contains($output, 'No rules found')) {
-            throw new \RuntimeException(sprintf("mago %s exited with %d:\n%s", implode(' ', $arguments), $status, $output));
+        if ($status > 1 || $status < 0 || str_contains($output.$messages, 'No rules found')) {
+            throw new \RuntimeException(sprintf("mago %s exited with %d:\n%s", implode(' ', $arguments), $status, $output.$messages));
         }
 
-        return $output;
+        return [$output, $messages];
     }
 }

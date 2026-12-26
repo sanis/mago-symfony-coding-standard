@@ -84,6 +84,7 @@ final class RulesTest extends TestCase
             ],
             [
                 $controller.'final class A extends AbstractController { public function a() { $this->container->get("twig"); } }',
+                $controller.'final class A extends AbstractController { public function a() { $this'."\n".'    ->container'."\n".'    ->get("twig"); } }',
                 'namespace App\Controller; final class PostController extends BaseController { public function a() { $this->container->get("x"); } }',
             ],
         ];
@@ -96,6 +97,7 @@ final class RulesTest extends TestCase
             ],
             [
                 $controller.'final class A extends AbstractController { public function a() { $this->createFormBuilder()->add("title")->getForm(); } }',
+                $controller.'final class A extends AbstractController { public function a() { $this->createFormFlowBuilder(new Signup()); } }',
             ],
         ];
 
@@ -181,6 +183,7 @@ final class RulesTest extends TestCase
             [
                 $render.'$this->render("Product/edit_form.html.twig"); } }',
                 $render.'$this->renderView("product/editForm.html.twig"); } }',
+                $render.'$this->stream("product/editForm.html.twig"); } }',
                 'namespace App\Mail; final class A { public function a() { $email->htmlTemplate("emails/sign-up.html.twig"); } }',
             ],
         ];
@@ -194,6 +197,7 @@ final class RulesTest extends TestCase
                 $render.'$this->render("a.html.twig", ["userName" => $name]); } }',
                 $render.'$this->render("blog/index.".$_format.".twig", ["tagName" => $tag]); } }',
                 $render.'$this->renderBlock("a.html.twig", "body", ["userName" => $name]); } }',
+                $render.'$this->stream("a.html.twig", ["userName" => $name]); } }',
             ],
         ];
 
@@ -201,10 +205,12 @@ final class RulesTest extends TestCase
             'translation-key',
             [
                 'namespace App; final class A { public function a() { $t->trans("label.username"); $t->trans($text); $log->info("Not translated here"); $t->trans("Hello $name ok"); } }',
+                'namespace App; use Symfony\Component\Translation\TranslatableMessage; final class A { public function a() { new TranslatableMessage(message: "post.saved", domain: "Not a message"); new TranslatableMessage(domain: "Not a message", message: $key); new TranslatableMessage($key, [], "Not a message"); } }',
             ],
             [
                 'namespace App; final class A { public function a() { $t->trans("Your user name"); } }',
                 'namespace App; use Symfony\Component\Translation\TranslatableMessage; final class A { public function a() { return new TranslatableMessage("Post was saved"); } }',
+                'namespace App; use Symfony\Component\Translation\TranslatableMessage; final class A { public function a() { return new TranslatableMessage(domain: "admin", message: "Post was saved"); } }',
                 'namespace App; use function Symfony\Component\Translation\t; final class A { public function a() { return t("Post was saved"); } }',
             ],
         ];
@@ -220,6 +226,7 @@ final class RulesTest extends TestCase
             [
                 $test.'$client->request("GET", $router->generate("blog_index")); } }',
                 $test.'$client->request("POST", $this->generateUrl("blog_index")); } }',
+                $test.'$client->request(Request::METHOD_GET, $router->generate("blog_index")); } }',
             ],
         ];
 
@@ -273,6 +280,7 @@ final class RulesTest extends TestCase
                 'namespace App\Entity; final class Subscriber {}',
                 'namespace App\EventSubscriber; use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener; #[AsDoctrineListener("postPersist")] final class ASubscriber {}',
                 'namespace App\EventSubscriber; use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener; #[AsEntityListener] final class ASubscriber {}',
+                'namespace App\EventSubscriber; use Symfony\Component\Workflow\Attribute\AsGuardListener; final class ASubscriber { #[AsGuardListener("post")] public function on() {} }',
             ],
             [
                 'namespace App\EventSubscriber; final class ASubscriber {}',

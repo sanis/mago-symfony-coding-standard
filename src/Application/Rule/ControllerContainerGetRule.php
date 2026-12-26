@@ -38,7 +38,8 @@ final class ControllerContainerGetRule extends AbstractClassRule
         }
 
         foreach (Calls::methods($context->file, $class->node, 'get') as [, $call]) {
-            if (null !== $call->receiver && '$this->container' === $context->file->getText($call->receiver)) {
+            $receiver = null === $call->receiver ? '' : $context->file->getText($call->receiver);
+            if ('$this->container' === preg_replace('~\s+~', '', $receiver)) {
                 $this->report($context, $call->node->span);
             }
         }

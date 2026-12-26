@@ -32,7 +32,7 @@ final class FormInControllerRule extends AbstractClassRule
             return;
         }
 
-        foreach (Calls::methods($context->file, $class->node, 'createFormBuilder') as [, $call]) {
+        foreach (Calls::methods($context->file, $class->node, 'createFormBuilder', 'createFormFlowBuilder') as [, $call]) {
             $this->report($context, $call->node->span);
         }
     }

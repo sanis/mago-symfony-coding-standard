@@ -192,6 +192,9 @@ preset holds only dependency restrictions.
   and `Twig`, a class named like the directory's kind is one (in `Command`, one
   with `__invoke` or `execute`). Form types, repositories, voters, fixtures,
   commands, subscribers and Twig extensions have a name that says which they are.
+  Those names are the convention of MakerBundle and Symfony Demo, not a
+  statement of the best practices page; `symfony-app/class-name-suffix` can be
+  switched off as shown below.
 - `mago guard`: controllers, commands, entities, repositories, form types,
   event subscribers, voters, fixtures, migrations and Twig extensions live in
   their own directory. A class that uses `AbstractController` may also live in
@@ -214,6 +217,7 @@ Switch off a lint rule, or leave paths out of it, in your `mago.toml`:
 ```toml
 [linter.rules]
 "symfony-app/translation-key" = { enabled = false }
+"symfony-app/class-name-suffix" = { enabled = false }
 "symfony-app/repository-class" = { exclude = ["src/GitHub/"] }
 ```
 

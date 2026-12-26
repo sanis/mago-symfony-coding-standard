@@ -29,11 +29,6 @@ final class Practice
     ) {
     }
 
-    public static function checked(string $title, string $note, string ...$checks): self
-    {
-        return new self($title, Coverage::Checked, array_values($checks), $note);
-    }
-
     public static function inPart(string $title, string $note, string ...$checks): self
     {
         return new self($title, Coverage::InPart, array_values($checks), $note);

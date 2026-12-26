@@ -7,6 +7,8 @@ namespace Sanis\MagoSymfony\Application\Rule;
 /** `App\\Repository\\*Repository` classes are Doctrine repositories. */
 final class RepositoryClassRule extends AbstractDirectoryRule
 {
+    public const SUFFIXES = ['Repository'];
+
     protected function code(): string
     {
         return 'repository-class';
@@ -29,6 +31,6 @@ final class RepositoryClassRule extends AbstractDirectoryRule
 
     protected function suffixes(): array
     {
-        return ['Repository'];
+        return self::SUFFIXES;
     }
 }

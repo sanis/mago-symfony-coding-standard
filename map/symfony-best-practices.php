@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Sanis\MagoSymfony\Tests\Application\Practice;
 
 $fileExists = 'list the files and directories of the project.';
+$suffix = ' That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off.';
 
 return [
     'Creating the Project' => [
@@ -45,14 +46,14 @@ return [
         Practice::leftOut('Use entity value resolvers if they are convenient', 'The page calls it optional.'),
     ],
     'Templates' => [
-        Practice::inPart('Use snake case for template names and variables', 'Checks the names and variables PHP passes to `render()` and the like, and the variables templates set themselves. The names of template files and directories, and names in YAML or `include()`, are not read.', 'symfony-app/template-name', 'symfony-app/template-variable-name', 'twig-variable-name', 'twig-macro-argument-name')
+        Practice::inPart('Use snake case for template names and variables', 'Checks the names and variables PHP passes to `render()` and the like, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables an email takes through `context()` are not read.', 'symfony-app/template-name', 'symfony-app/template-variable-name', 'twig-variable-name', 'twig-macro-argument-name')
             ->needing('list the files under `templates/` and check each path.')
             ->foundInDemo('src/Controller/BlogController.php symfony-app/template-variable-name', 'it passes `tagName` to a template.'),
         Practice::notPossible('Prefix template fragments with an underscore', 'A fragment is one because another template includes it, and `mago twig:lint` reads one template at a time.')
             ->needing('read every template\'s `include`, `embed` and `include()` and check the names they point at.'),
     ],
     'Forms' => [
-        Practice::inPart('Define your forms as PHP classes', 'Reports `createFormBuilder()` in a controller, not a builder taken from the form factory.', 'symfony-app/form-in-controller'),
+        Practice::inPart('Define your forms as PHP classes', 'Reports `createFormBuilder()` and `createFormFlowBuilder()` in a controller, not a builder taken from the form factory.', 'symfony-app/form-in-controller'),
         Practice::inPart('Add form buttons in templates', 'Reports buttons added in a form type. Buttons added in a controller are accepted, as the page asks for that when a form has several.', 'symfony-app/form-type-button'),
         Practice::inPart('Define validation constraints on the underlying object', 'Reports `constraints` on a mapped field of a form type that sets `data_class`. Without an object there is nowhere else to put them.', 'symfony-app/form-field-constraint'),
         Practice::notPossible('Use a single action to render and process the form', 'Whether two actions split one form is not told by either. Symfony Demo renders its embedded comment form in one action and processes it in another.'),
@@ -85,16 +86,16 @@ return [
         Practice::notPossible('`config/packages/`, `config/routes/`, `config/services.yaml`', 'YAML files.')->needing($fileExists),
         Practice::notPossible('`public/build/`, `public/index.php`', 'Built files and the front controller of the recipe.')->needing($fileExists),
         Practice::notPossible('`src/Kernel.php`', 'Mago cannot require that a file exists.')->needing($fileExists),
-        Practice::inPart('`src/Command/`', 'A class with `#[AsCommand]` lives in `Command` and is named `*Command`, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message.', 'structure/command.toml', 'symfony-app/command-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Command/`', 'A class with `#[AsCommand]` lives in `Command` and is named `*Command`, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message.'.$suffix, 'structure/command.toml', 'symfony-app/command-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Controller/`', 'A class that uses `AbstractController` lives in `Controller`, or in `Twig`, where Symfony UX puts Live Components. Its name is not checked: invokable controllers often have no suffix.', 'structure/controller.toml', 'symfony-app/controller-base-class'),
-        Practice::inPart('`src/DataFixtures/`', 'A `Fixture` lives in `DataFixtures` and is named `*Fixtures` or `*Fixture`, and a class so named there is one.', 'structure/data-fixtures.toml', 'symfony-app/fixtures-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/DataFixtures/`', 'A `Fixture` lives in `DataFixtures` and is named `*Fixtures` (`*Fixture` is accepted too), and a class so named there is one.'.$suffix, 'structure/data-fixtures.toml', 'symfony-app/fixtures-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Entity/`', 'A class mapped by a Doctrine attribute lives in `Entity`. What else `Entity` holds is free: enums, value objects and interfaces are common.', 'structure/entity.toml'),
-        Practice::inPart('`src/EventSubscriber/`', 'An event subscriber lives in `EventSubscriber`, or in `Form` for a form\'s events. Listeners with `#[AsEventListener]` may live anywhere. A subscriber in `EventSubscriber` is named `*Subscriber`.', 'structure/event-subscriber.toml', 'symfony-app/event-subscriber-class', 'symfony-app/class-name-suffix'),
-        Practice::inPart('`src/Form/`', 'A form type lives in `Form` and is named `*Type`, and a `*Type` there is one.', 'structure/form.toml', 'symfony-app/form-type-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/EventSubscriber/`', 'An event subscriber lives in `EventSubscriber`, or in `Form` for a form\'s events. Listeners with `#[AsEventListener]` may live anywhere. A subscriber in `EventSubscriber` is named `*Subscriber`.'.$suffix, 'structure/event-subscriber.toml', 'symfony-app/event-subscriber-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Form/`', 'A form type lives in `Form` and is named `*Type`, and a `*Type` there is one.'.$suffix, 'structure/form.toml', 'symfony-app/form-type-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Migrations/`', 'A migration lives in `Migrations` or `DoctrineMigrations`. It needs the directory among your source paths.', 'structure/migrations.toml'),
-        Practice::inPart('`src/Repository/`', 'A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`, and a `*Repository` there extends a class or implements an interface.', 'structure/repository.toml', 'symfony-app/repository-class', 'symfony-app/class-name-suffix'),
-        Practice::inPart('`src/Security/`', 'A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one.', 'structure/security.toml', 'symfony-app/voter-class', 'symfony-app/class-name-suffix'),
-        Practice::inPart('`src/Twig/`', 'An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig. Services with `#[AsTwigFunction]` elsewhere are accepted.', 'structure/twig.toml', 'symfony-app/twig-extension-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Repository/`', 'A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`, and a `*Repository` there extends a class or implements an interface.'.$suffix, 'structure/repository.toml', 'symfony-app/repository-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Security/`', 'A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one.'.$suffix, 'structure/security.toml', 'symfony-app/voter-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Twig/`', 'An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig. Services with `#[AsTwigFunction]` elsewhere are accepted.'.$suffix, 'structure/twig.toml', 'symfony-app/twig-extension-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`templates/`', '`mago twig:lint templates` checks the variables templates set. That templates live here is not checked.', 'twig-variable-name', 'twig-macro-argument-name'),
         Practice::inPart('`tests/`', 'Only the URLs of functional tests are checked, not where a test lives.', 'symfony-app/test-generated-url'),
         Practice::notPossible('`translations/`', 'Translation files.')->needing($fileExists),

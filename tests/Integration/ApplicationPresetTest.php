@@ -135,11 +135,19 @@ final class ApplicationPresetTest extends TestCase
     public function testTwigLintChecksTheVariablesATemplateSets(): void
     {
         $project = new Project(
-            ['templates/good.html.twig' => "{% set user_name = 1 %}\n", 'templates/bad.html.twig' => "{% set userName = 1 %}\n"],
+            [
+                'templates/good.html.twig' => "{% set user_name = 1 %}\n",
+                'templates/bad.html.twig' => "{% set userName = 1 %}\n",
+                'templates/good_macro.html.twig' => "{% macro field(user_name) %}{{ user_name }}{% endmacro %}\n",
+                'templates/bad_macro.html.twig' => "{% macro field(userName) %}{{ userName }}{% endmacro %}\n",
+            ],
             ['symfony-app.toml'],
         );
 
-        self::assertSame(['templates/bad.html.twig twig-variable-name'], $project->issues('twig:lint', 'templates'));
+        self::assertSame(
+            ['templates/bad.html.twig twig-variable-name', 'templates/bad_macro.html.twig twig-macro-argument-name'],
+            $project->issues('twig:lint', 'templates'),
+        );
     }
 
     /** Symfony Demo follows the best practices, so what is reported there has to be explained. */

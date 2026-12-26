@@ -9,6 +9,8 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
 /** `App\\Twig\\*Extension` classes add to Twig. */
 final class TwigExtensionClassRule extends AbstractDirectoryRule
 {
+    public const SUFFIXES = ['Extension'];
+
     protected function code(): string
     {
         return 'twig-extension-class';
@@ -31,7 +33,7 @@ final class TwigExtensionClassRule extends AbstractDirectoryRule
 
     protected function suffixes(): array
     {
-        return ['Extension'];
+        return self::SUFFIXES;
     }
 
     protected function isAccepted(ClassDeclaration $class): bool

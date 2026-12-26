@@ -40,9 +40,8 @@ final class TestGeneratedUrlRule extends AbstractClassRule
 
         $file = $context->file;
         foreach (Calls::methods($file, $class->node, 'request') as [, $call]) {
-            $method = Calls::string($file, $call->getArgument(0, 'method')?->value);
             $url = $call->getArgument(1, 'uri')?->value;
-            if (null === $method || null === $url || 1 !== preg_match('~^(GET|POST|PUT|PATCH|DELETE|HEAD)$~', $method)) {
+            if (null === $url) {
                 continue;
             }
 

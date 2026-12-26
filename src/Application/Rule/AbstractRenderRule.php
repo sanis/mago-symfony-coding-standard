@@ -22,6 +22,7 @@ abstract class AbstractRenderRule extends AbstractApplicationRule
         'renderView' => 1,
         'renderBlock' => 2,
         'renderBlockView' => 2,
+        'stream' => 1,
         'htmlTemplate' => null,
         'textTemplate' => null,
     ];

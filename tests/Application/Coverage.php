@@ -7,7 +7,6 @@ namespace Sanis\MagoSymfony\Tests\Application;
 /** How much of one practice or directory the preset checks. */
 enum Coverage: string
 {
-    case Checked = 'checked';
     case InPart = 'checked in part';
     case NotPossible = 'not possible';
 

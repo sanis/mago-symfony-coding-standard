@@ -15,11 +15,11 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
 final class ClassNameSuffixRule extends AbstractClassRule
 {
     private const PARENTS = [
-        'Symfony\Component\Form\AbstractType' => ['Type'],
-        'Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository' => ['Repository'],
-        'Symfony\Component\Security\Core\Authorization\Voter\Voter' => ['Voter'],
-        'Doctrine\Bundle\FixturesBundle\Fixture' => ['Fixtures', 'Fixture'],
-        'Twig\Extension\AbstractExtension' => ['Extension'],
+        'Symfony\Component\Form\AbstractType' => FormTypeClassRule::SUFFIXES,
+        'Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository' => RepositoryClassRule::SUFFIXES,
+        'Symfony\Component\Security\Core\Authorization\Voter\Voter' => VoterClassRule::SUFFIXES,
+        'Doctrine\Bundle\FixturesBundle\Fixture' => FixturesClassRule::SUFFIXES,
+        'Twig\Extension\AbstractExtension' => TwigExtensionClassRule::SUFFIXES,
     ];
 
     protected function code(): string
@@ -66,11 +66,11 @@ final class ClassNameSuffixRule extends AbstractClassRule
 
         // On a method, `#[AsCommand]` says nothing about the name of the class.
         if (in_array('Symfony\Component\Console\Attribute\AsCommand', $class->attributes, true)) {
-            return ['Command'];
+            return CommandClassRule::SUFFIXES;
         }
 
         if ($class->isIn('EventSubscriber') && $class->implements('Symfony\Component\EventDispatcher\EventSubscriberInterface')) {
-            return ['Subscriber'];
+            return EventSubscriberClassRule::SUFFIXES;
         }
 
         return [];

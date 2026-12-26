@@ -7,6 +7,8 @@ namespace Sanis\MagoSymfony\Application\Rule;
 /** `App\\DataFixtures\\*Fixtures` classes load fixtures. */
 final class FixturesClassRule extends AbstractDirectoryRule
 {
+    public const SUFFIXES = ['Fixtures', 'Fixture'];
+
     protected function code(): string
     {
         return 'fixtures-class';
@@ -29,6 +31,6 @@ final class FixturesClassRule extends AbstractDirectoryRule
 
     protected function suffixes(): array
     {
-        return ['Fixtures', 'Fixture'];
+        return self::SUFFIXES;
     }
 }

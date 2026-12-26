@@ -7,7 +7,7 @@ Written by `composer docs` from `map/symfony-best-practices.php`.
 Checks named `symfony-app/...` are lint rules, `structure/...` files hold
 `mago guard` rules, and `twig-...` are rules of `mago twig:lint`.
 
-Of 50 entries: 0 checked, 24 checked in part, 21 not possible, 5 left out.
+Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 
 ## Creating the Project
 
@@ -49,14 +49,14 @@ Of 50 entries: 0 checked, 24 checked in part, 21 not possible, 5 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Use snake case for template names and variables | checked in part | `symfony-app/template-name`, `symfony-app/template-variable-name`, `twig-variable-name`, `twig-macro-argument-name` | Checks the names and variables PHP passes to `render()` and the like, and the variables templates set themselves. The names of template files and directories, and names in YAML or `include()`, are not read. |
+| Use snake case for template names and variables | checked in part | `symfony-app/template-name`, `symfony-app/template-variable-name`, `twig-variable-name`, `twig-macro-argument-name` | Checks the names and variables PHP passes to `render()` and the like, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables an email takes through `context()` are not read. |
 | Prefix template fragments with an underscore | not possible |  | A fragment is one because another template includes it, and `mago twig:lint` reads one template at a time. |
 
 ## Forms
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Define your forms as PHP classes | checked in part | `symfony-app/form-in-controller` | Reports `createFormBuilder()` in a controller, not a builder taken from the form factory. |
+| Define your forms as PHP classes | checked in part | `symfony-app/form-in-controller` | Reports `createFormBuilder()` and `createFormFlowBuilder()` in a controller, not a builder taken from the form factory. |
 | Add form buttons in templates | checked in part | `symfony-app/form-type-button` | Reports buttons added in a form type. Buttons added in a controller are accepted, as the page asks for that when a form has several. |
 | Define validation constraints on the underlying object | checked in part | `symfony-app/form-field-constraint` | Reports `constraints` on a mapped field of a form type that sets `data_class`. Without an object there is nowhere else to put them. |
 | Use a single action to render and process the form | not possible |  | Whether two actions split one form is not told by either. Symfony Demo renders its embedded comment form in one action and processes it in another. |
@@ -98,16 +98,16 @@ Of 50 entries: 0 checked, 24 checked in part, 21 not possible, 5 left out.
 | `config/packages/`, `config/routes/`, `config/services.yaml` | not possible |  | YAML files. |
 | `public/build/`, `public/index.php` | not possible |  | Built files and the front controller of the recipe. |
 | `src/Kernel.php` | not possible |  | Mago cannot require that a file exists. |
-| `src/Command/` | checked in part | `structure/command.toml`, `symfony-app/command-class`, `symfony-app/class-name-suffix` | A class with `#[AsCommand]` lives in `Command` and is named `*Command`, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message. |
+| `src/Command/` | checked in part | `structure/command.toml`, `symfony-app/command-class`, `symfony-app/class-name-suffix` | A class with `#[AsCommand]` lives in `Command` and is named `*Command`, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `src/Controller/` | checked in part | `structure/controller.toml`, `symfony-app/controller-base-class` | A class that uses `AbstractController` lives in `Controller`, or in `Twig`, where Symfony UX puts Live Components. Its name is not checked: invokable controllers often have no suffix. |
-| `src/DataFixtures/` | checked in part | `structure/data-fixtures.toml`, `symfony-app/fixtures-class`, `symfony-app/class-name-suffix` | A `Fixture` lives in `DataFixtures` and is named `*Fixtures` or `*Fixture`, and a class so named there is one. |
+| `src/DataFixtures/` | checked in part | `structure/data-fixtures.toml`, `symfony-app/fixtures-class`, `symfony-app/class-name-suffix` | A `Fixture` lives in `DataFixtures` and is named `*Fixtures` (`*Fixture` is accepted too), and a class so named there is one. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `src/Entity/` | checked in part | `structure/entity.toml` | A class mapped by a Doctrine attribute lives in `Entity`. What else `Entity` holds is free: enums, value objects and interfaces are common. |
-| `src/EventSubscriber/` | checked in part | `structure/event-subscriber.toml`, `symfony-app/event-subscriber-class`, `symfony-app/class-name-suffix` | An event subscriber lives in `EventSubscriber`, or in `Form` for a form's events. Listeners with `#[AsEventListener]` may live anywhere. A subscriber in `EventSubscriber` is named `*Subscriber`. |
-| `src/Form/` | checked in part | `structure/form.toml`, `symfony-app/form-type-class`, `symfony-app/class-name-suffix` | A form type lives in `Form` and is named `*Type`, and a `*Type` there is one. |
+| `src/EventSubscriber/` | checked in part | `structure/event-subscriber.toml`, `symfony-app/event-subscriber-class`, `symfony-app/class-name-suffix` | An event subscriber lives in `EventSubscriber`, or in `Form` for a form's events. Listeners with `#[AsEventListener]` may live anywhere. A subscriber in `EventSubscriber` is named `*Subscriber`. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
+| `src/Form/` | checked in part | `structure/form.toml`, `symfony-app/form-type-class`, `symfony-app/class-name-suffix` | A form type lives in `Form` and is named `*Type`, and a `*Type` there is one. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `src/Migrations/` | checked in part | `structure/migrations.toml` | A migration lives in `Migrations` or `DoctrineMigrations`. It needs the directory among your source paths. |
-| `src/Repository/` | checked in part | `structure/repository.toml`, `symfony-app/repository-class`, `symfony-app/class-name-suffix` | A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`, and a `*Repository` there extends a class or implements an interface. |
-| `src/Security/` | checked in part | `structure/security.toml`, `symfony-app/voter-class`, `symfony-app/class-name-suffix` | A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one. |
-| `src/Twig/` | checked in part | `structure/twig.toml`, `symfony-app/twig-extension-class`, `symfony-app/class-name-suffix` | An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig. Services with `#[AsTwigFunction]` elsewhere are accepted. |
+| `src/Repository/` | checked in part | `structure/repository.toml`, `symfony-app/repository-class`, `symfony-app/class-name-suffix` | A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`, and a `*Repository` there extends a class or implements an interface. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
+| `src/Security/` | checked in part | `structure/security.toml`, `symfony-app/voter-class`, `symfony-app/class-name-suffix` | A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
+| `src/Twig/` | checked in part | `structure/twig.toml`, `symfony-app/twig-extension-class`, `symfony-app/class-name-suffix` | An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig. Services with `#[AsTwigFunction]` elsewhere are accepted. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `templates/` | checked in part | `twig-variable-name`, `twig-macro-argument-name` | `mago twig:lint templates` checks the variables templates set. That templates live here is not checked. |
 | `tests/` | checked in part | `symfony-app/test-generated-url` | Only the URLs of functional tests are checked, not where a test lives. |
 | `translations/` | not possible |  | Translation files. |
