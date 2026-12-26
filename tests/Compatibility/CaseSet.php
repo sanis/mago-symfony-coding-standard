@@ -80,14 +80,14 @@ final class CaseSet
                 continue;
             }
 
-            $key = sha1(serialize([$input, $expected]));
+            $key = sha1(serialize([$input, $expected, $upstream->relativeFile()]));
             if (isset($seen[$key])) {
                 continue;
             }
 
             $seen[$key] = true;
             $id = $upstream->id();
-            $cases[$id] = new HarnessCase($id, $input, $expected, $upstream->minimumPhp, !$asSymfony);
+            $cases[$id] = new HarnessCase($id, $input, $expected, $upstream->minimumPhp, !$asSymfony, $upstream->relativeFile());
         }
 
         return $this->cache[$fixer] = [

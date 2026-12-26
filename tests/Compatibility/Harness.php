@@ -116,18 +116,20 @@ final class Harness
             $inputs = [];
             $expected = [];
             foreach (array_values($cases) as $i => $case) {
-                $inputs["in-$i"] = $case->input;
-                $expected["ex-$i"] = $case->expected;
+                $inputs[$case->sourceName("in-$i")] = $case->input;
+                $expected[$case->sourceName("ex-$i")] = $case->expected;
             }
 
             $fixed = $this->mago->fix($inputs + $expected, (string) $php, $entry->rules);
             foreach (array_values($cases) as $i => $case) {
-                if ($this->breaks($case->input, $fixed["in-$i"]) || $this->breaks($case->expected, $fixed["ex-$i"])) {
+                $input = $fixed[$case->sourceName("in-$i")];
+                $output = $fixed[$case->sourceName("ex-$i")];
+                if ($this->breaks($case->input, $input) || $this->breaks($case->expected, $output)) {
                     $failures[$case->id] = self::BROKEN;
-                } elseif ($fixed["ex-$i"] !== $case->expected) {
+                } elseif ($output !== $case->expected) {
                     $failures[$case->id] = self::ALTERED_BY_FIX;
-                } elseif ($fixed["in-$i"] !== $case->expected) {
-                    $failures[$case->id] = $fixed["in-$i"] === $case->input
+                } elseif ($input !== $case->expected) {
+                    $failures[$case->id] = $input === $case->input
                         ? 'Mago does not change the input: the rule does not report it, or has no fix.'
                         : 'The fixed input differs from the expected code.';
                 }
@@ -149,15 +151,15 @@ final class Harness
         foreach ($this->byPhp($this->cases->cases($fixer), $entry->php) as $php => $cases) {
             $sources = [];
             foreach (array_values($cases) as $i => $case) {
-                $sources["in-$i"] = $case->input;
-                $sources["ex-$i"] = $case->expected;
+                $sources[$case->sourceName("in-$i")] = $case->input;
+                $sources[$case->sourceName("ex-$i")] = $case->expected;
             }
 
             $reports = $this->mago->report($sources, (string) $php, $entry->rules);
             foreach (array_values($cases) as $i => $case) {
-                if ($reports["ex-$i"] > 0) {
+                if ($reports[$case->sourceName("ex-$i")] > 0) {
                     $failures[$case->id] = self::ALTERED_BY_REPORT;
-                } elseif ($case->changes() && 0 === $reports["in-$i"]) {
+                } elseif ($case->changes() && 0 === $reports[$case->sourceName("in-$i")]) {
                     $failures[$case->id] = 'Mago does not report the input.';
                 }
             }

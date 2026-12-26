@@ -78,9 +78,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 97 (36 by the formatter, 3 by built-in Mago rules, 58 by this extension) |
+| done | 108 (36 by the formatter, 3 by built-in Mago rules, 69 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 58 (38 with nothing yet, 20 covered in part) |
+| needs an extension rule | 47 (32 with nothing yet, 15 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
@@ -121,8 +121,8 @@ Elsewhere:
   `mago lint --fix` first adds it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions a namespace declares in other
-  files, and `prefer-self` replaces the class name inside closures (`A::class`,
-  `A::X`, `new A()`, `A::f()`) even where they may be rebound.
+  files, and `symfony/modern_serialization_methods` renames `__sleep` without
+  changing what it returns, though `__serialize` has to return the data.
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
   becomes `null === $a.'x'`, and both then give another result. With a comparison
   after it, as in `is_null($a).'x' === '1'`, the second does not parse.
@@ -334,6 +334,8 @@ To port a rule:
 1. Add `src/Rule/<Name>Rule.php`. The extension finds it by itself. Its code is
    `symfony/` followed by the PHP-CS-Fixer rule name.
 2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`.
+   If the rule does the work of a built-in Mago rule, switch that one off in
+   `config/mago.toml`.
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its
    list of known failures with the cause.
 4. Run `composer docs`.
@@ -341,9 +343,10 @@ To port a rule:
 If its fixes overlap with another rule's and the order matters, also give it
 PHP-CS-Fixer's priority in `src/FixerPriority.php`.
 
-Apart from that list, rules of different groups share no file but the generated
-numbers in this README. On a conflict in those numbers, take either side and run
-`composer docs`; in the priority list, keep both sides.
+Rules of different groups can still meet in the generated numbers in this
+README, in that list, in `config/mago.toml` and in `map/symfony-page.php`. On a
+conflict in the numbers, take either side and run `composer docs`; in the other
+files, keep both sides' changes.
 
 ## License
 

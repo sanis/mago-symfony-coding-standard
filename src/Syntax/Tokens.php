@@ -57,6 +57,17 @@ final class Tokens
         return null;
     }
 
+    /** The last of the comments that follow `$index` on its line, or `$index` itself. */
+    public function lineEnd(int $index): int
+    {
+        $end = $index + 1;
+        while ($this->is($end, T_COMMENT, T_DOC_COMMENT) || $this->is($end, T_WHITESPACE) && '' === trim($this->all[$end]->text, " \t")) {
+            ++$end;
+        }
+
+        return $this->is($end - 1, T_WHITESPACE) ? $end - 2 : $end - 1;
+    }
+
     public function nextOf(int $index, string $text): ?int
     {
         for ($i = $index + 1, $count = count($this->all); $i < $count; ++$i) {

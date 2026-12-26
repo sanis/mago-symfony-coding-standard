@@ -76,7 +76,7 @@ return [
         PageItem::notChecked('Attributes about controller arguments prefixed `Map`.', Entry::impossible('What an attribute is for cannot be read from its code.')),
         PageItem::notChecked('UpperCamelCase PHP file names.', Entry::reports('file-name'))
             ->proven('<?php final class Example {}', '<?php final class Other {}')
-            ->noting('A file named after its class, whose name is checked above.'),
+            ->noting('A file named after its class, whose name is checked above. `symfony/psr_autoloading` renames the class, so a mismatch can be reported by both.'),
         PageItem::notChecked('snake_case names for Twig templates and web assets.', Entry::impossible('They are not PHP files.')),
         PageItem::checkedBy('`bool`, `int` and `float` in PHPDoc and casts.', 'phpdoc_scalar', 'short_scalar_cast'),
     ],

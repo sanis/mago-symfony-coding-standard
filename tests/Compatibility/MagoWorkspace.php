@@ -94,7 +94,7 @@ final class MagoWorkspace
             );
             // Parse errors are listed the same way, so only the asked rules are counted.
             $codes = implode('|', array_map(static fn (string $rule): string => preg_quote($rule, '~'), $rules));
-            preg_match_all(sprintf('~(?:^|/)src/([\w-]+)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
+            preg_match_all(sprintf('~(?:^|/)src/([^:\n]*?)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
             foreach ($matches[1] as $match => $name) {
                 $lines[$name][] = (int) $matches[2][$match];
             }
@@ -171,7 +171,7 @@ final class MagoWorkspace
     }
 
     /**
-     * @param array<array-key, string> $sources keys must be usable as file names
+     * @param array<array-key, string> $sources keys must be usable as relative paths without `.php`
      *
      * @return array<array-key, string>
      */
@@ -186,7 +186,12 @@ final class MagoWorkspace
 
         try {
             foreach ($sources as $name => $source) {
-                file_put_contents($directory.'/src/'.$name.'.php', $source);
+                $file = $directory.'/src/'.$name.'.php';
+                if (!is_dir(dirname($file))) {
+                    mkdir(dirname($file), 0o777, true);
+                }
+
+                file_put_contents($file, $source);
             }
 
             file_put_contents($directory.'/mago.toml', $this->configuration($php));
@@ -199,8 +204,8 @@ final class MagoWorkspace
 
             return $results;
         } finally {
-            foreach (glob($directory.'/src/*.php') ?: [] as $file) {
-                unlink($file);
+            foreach ($this->entries($directory.'/src') as $entry) {
+                $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
             }
 
             @unlink($directory.'/mago.toml');
@@ -257,10 +262,23 @@ final class MagoWorkspace
     private function fingerprint(string $directory): string
     {
         $hashes = [];
-        foreach (glob($directory.'/src/*.php') ?: [] as $file) {
-            $hashes[] = md5_file($file);
+        foreach ($this->entries($directory.'/src') as $entry) {
+            if ($entry->isFile()) {
+                $hashes[$entry->getPathname()] = md5_file($entry->getPathname());
+            }
         }
 
+        ksort($hashes);
+
         return implode('', $hashes);
+    }
+
+    /** @return \RecursiveIteratorIterator<\RecursiveDirectoryIterator> everything below a directory, children first */
+    private function entries(string $directory): \RecursiveIteratorIterator
+    {
+        return new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
     }
 }

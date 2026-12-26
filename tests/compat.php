@@ -41,7 +41,7 @@ if ($show) {
     $result = match (true) {
         !$entry->status->isDone() => '(not done yet)',
         [] === $entry->rules => $mago->format(['case' => $case->input], $case->php)['case'],
-        default => $mago->fix(['case' => $case->input], $entry->php ?? $case->php, $entry->rules)['case'],
+        default => $mago->fix([$case->sourceName('case') => $case->input], $entry->php ?? $case->php, $entry->rules)[$case->sourceName('case')],
     };
     printf(
         "# input\n%s\n# expected%s\n%s\n# Mago\n%s\n",
