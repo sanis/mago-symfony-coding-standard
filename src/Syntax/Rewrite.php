@@ -108,29 +108,33 @@ final class Rewrite
         $this->delete($i);
     }
 
-    /** Adds a space where removing tokens would join two words into one, as in `return!$a`. */
+    /** Adds a space where removing tokens would join two into one, as in `return!$a` or `1 .$b`. */
     private function apart(int $first, int $last, string $text): string
     {
-        $before = $this->neighbour($first, -1);
-        $after = $this->neighbour($last, 1);
+        $before = $this->tokens->all[$first - 1] ?? null;
+        $after = $this->tokens->all[$last + 1] ?? null;
+        $left = $before->text ?? '';
+        $right = $after->text ?? '';
         $word = '/^[A-Za-z0-9_\x80-\xff]/';
 
-        if (1 === preg_match($word, $before) && 1 === preg_match($word, '' === $text ? $after : $text)) {
+        $joins =
+            '' === $text
+            && (
+                in_array($left, ['+', '-', '/'], true)
+                && str_starts_with($right, $left)
+                || '.' === $right
+                && true === $before?->is([T_LNUMBER, T_DNUMBER])
+                || '.' === $left
+                && true === $after?->is([T_LNUMBER, T_DNUMBER])
+            );
+        if ($joins || 1 === preg_match($word, substr($left, -1)) && 1 === preg_match($word, '' === $text ? $right : $text)) {
             $text = ' '.$text;
         }
 
-        if ('' !== trim($text) && 1 === preg_match($word, substr($text, -1)) && 1 === preg_match($word, $after)) {
+        if ('' !== trim($text) && 1 === preg_match($word, substr($text, -1)) && 1 === preg_match($word, $right)) {
             $text .= ' ';
         }
 
         return $text;
-    }
-
-    /** The character next to a changed run, on the side `$direction` points to. */
-    private function neighbour(int $index, int $direction): string
-    {
-        $token = $this->tokens->all[$index + $direction] ?? null;
-
-        return null === $token ? '' : substr($token->text, -1 === $direction ? -1 : 0, 1);
     }
 }

@@ -77,8 +77,13 @@ final class NoAliasFunctionsRule extends AbstractFunctionCallRule
     protected function fixes(GlobalFunctionCalls $calls): iterable
     {
         foreach ($calls->named(...array_keys(self::ALIASES)) as $call) {
+            $function = self::ALIASES[$call->function];
+            if (!$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
+                continue;
+            }
+
             $rewrite = new Rewrite($calls->tokens);
-            $rewrite->replace($call->name, ($call->qualified ? '\\' : '').self::ALIASES[$call->function]);
+            $rewrite->replace($call->name, ($call->qualified ? '\\' : '').$function);
 
             yield $call->name => $rewrite;
         }

@@ -88,7 +88,7 @@ final class NativeFunctionInvocationRule extends AbstractFunctionCallRule
                 }
 
                 $qualified = !$global && in_array($call->function, self::COMPILER_OPTIMIZED, true);
-                if ($qualified === $call->qualified) {
+                if ($qualified === $call->qualified || !$qualified && !$calls->reachesGlobal($call->name, $call->function)) {
                     continue;
                 }
 

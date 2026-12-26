@@ -103,6 +103,11 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
                 }
             }
 
+            if ($tokens->is($tokens->next($call->close), T_POW)) {
+                $rewrite->prepend($call->name, '(');
+                $rewrite->append($call->close, ')');
+            }
+
             $converted[$call->name] = true;
         }
 

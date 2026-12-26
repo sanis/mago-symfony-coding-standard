@@ -53,9 +53,14 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
             $atStart = '0' === $tokens->all[$operand]->text;
             $negated = $tokens->is($operator, $atStart ? T_IS_NOT_IDENTICAL : T_IS_IDENTICAL);
 
+            $function = $atStart ? 'str_starts_with' : 'str_contains';
+            if (!$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
+                continue;
+            }
+
             $rewrite = new Rewrite($tokens);
             $rewrite->delete($operator, $operand);
-            $rewrite->replace($call->name, ($negated ? '!' : '').($call->qualified ? '\\' : '').($atStart ? 'str_starts_with' : 'str_contains'));
+            $rewrite->replace($call->name, ($negated ? '!' : '').($call->qualified ? '\\' : '').$function);
 
             yield $call->name => $rewrite;
         }

@@ -279,7 +279,7 @@ final class GlobalFunctionCalls
         return false;
     }
 
-    private function reachesGlobal(int $index, string $function): bool
+    public function reachesGlobal(int $index, string $function): bool
     {
         [$start, $end, $global] = [0, count($this->tokens->all) - 1, false];
         foreach ($this->namespaces() as $namespace) {

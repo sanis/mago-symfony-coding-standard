@@ -42,6 +42,20 @@ final class FunctionCallRulesTest extends TestCase
         yield 'modernize_strpos of a comma in a string' => ['modernize_strpos', '$x = strpos($a, "$b,$c") === 0;', '$x = str_starts_with($a, "$b,$c")  ;'];
         yield 'modernize_types_casting of a string' => ['modernize_types_casting', '$x = intval("$a,$b");', '$x = (int) ("$a,$b");'];
         yield 'string_length_to_empty of a string' => ['string_length_to_empty', '$x = strlen("($a)") === 0;', '$x = ("($a)") === \'\';'];
+        yield 'pow before a concatenation' => ['pow_to_exponentiation', '$x = pow($a, 2).\'px\';', '$x = $a** 2 .\'px\';'];
+        yield 'pow after a concatenation' => ['pow_to_exponentiation', '$x = \'a\'.pow(2, $n);', '$x = \'a\'. 2** $n;'];
+        yield 'pow joined to pow' => ['pow_to_exponentiation', '$x = pow(1, 2).pow(3, 4);', '$x = 1** 2 . 3** 4;'];
+        yield 'pow of a decrement after a minus' => ['pow_to_exponentiation', '$x = $b-pow(--$a, 2);', '$x = $b- --$a** 2;'];
+        yield 'pow of a comment after a division' => ['pow_to_exponentiation', '$x = $b/pow(/* a */$a, 2);', '$x = $b/ /* a */$a** 2;'];
+        yield 'pow of names ending in digits' => ['pow_to_exponentiation', '$x = pow($a1, $b2).\'x\';', '$x = $a1** $b2.\'x\';'];
+        yield 'intval before a concatenation' => ['modernize_types_casting', '$x = intval(5).\'x\';', '$x = (int) 5 .\'x\';'];
+        yield 'pow before pow' => ['pow_to_exponentiation', '$x = pow($a, 2) ** 3;', '$x = ($a** 2) ** 3;'];
+        yield 'is_null in arithmetic' => ['is_null', '$x = is_null($a) * 5 - 1 + is_null($b);', '$x = (null === $a) * 5 - 1 + (null === $b);'];
+        yield 'is_null compared to is_null' => ['is_null', '$x = is_null($a) <=> is_null($b);', '$x = (null === $a) <=> (null === $b);'];
+        yield 'is_null negated twice' => ['is_null', '$x = !!is_null($a);', '$x = !(null !== $a);'];
+        yield 'is_null after a concatenation' => ['is_null', '$x = \'a\'.is_null($a);', '$x = \'a\'.(null === $a);'];
+        yield 'no_alias_functions of a qualified call under an import' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = \sizeof($a);', 'namespace N; use function Foo\count; $x = \count($a);'];
+        yield 'modernize_strpos of a qualified call in its own namespace' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return \strpos($a, $b) !== false; }', 'namespace N; function str_contains($a, $b) { return \str_contains($a, $b)  ; }'];
     }
 
     #[DataProvider('fixes')]
@@ -74,6 +88,11 @@ final class FunctionCallRulesTest extends TestCase
         yield 'set_type_to_cast used as a value' => ['set_type_to_cast', '$x = settype($a, "int"); settype($a, $type); settype($a, "resource"); \settype($a, "int");'];
         yield 'string_length_to_empty of two' => ['string_length_to_empty', '$x = strlen($a) === 2 || strlen($a) > 1 || 1 + strlen($a) === 0 || strlen(string: $a) === 0;'];
         yield 'array_push of a value and a string' => ['array_push', 'array_push($a, $b, "[$c]");'];
+        yield 'set_type_to_cast before a logical operator' => ['set_type_to_cast', 'settype($a, "int") or die(); settype($b, "int") and f(); settype($c, "int") xor f(); settype($d, "int") || die();'];
+        yield 'native_function_invocation of the function being declared' => ['native_function_invocation', 'namespace N; function json_encode($v) { return \json_encode($v, 4); }'];
+        yield 'native_function_invocation under an import' => ['native_function_invocation', 'namespace N; use function Safe\json_encode; $x = \json_encode($v);'];
+        yield 'modernize_strpos in its own replacement' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return strpos($a, $b) !== false; }'];
+        yield 'no_alias_functions under an import of the new name' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = sizeof($a);'];
     }
 
     #[DataProvider('lookAlikes')]

@@ -11,13 +11,36 @@ use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * PHP-CS-Fixer `is_null`: `is_null($a)` becomes `null === $a`.
- * Unlike Mago's `no-is-null`, it keeps the parentheses the code needs.
+ * PHP-CS-Fixer `is_null`: `is_null($a)` becomes `null === $a`, in parentheses
+ * next to an operator that would split the comparison. As PHP-CS-Fixer, it adds
+ * none before `.`, which changes the result of `is_null($a).'x'`.
  *
  * Ported from `IsNullFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class IsNullRule extends AbstractFunctionCallRule
 {
+    /** Operators that bind tighter than `===`, or cannot stand next to it, `.` aside. */
+    private const OPERATORS = [
+        T_IS_EQUAL,
+        T_IS_NOT_EQUAL,
+        T_IS_IDENTICAL,
+        T_IS_NOT_IDENTICAL,
+        T_SPACESHIP,
+        T_IS_SMALLER_OR_EQUAL,
+        T_IS_GREATER_OR_EQUAL,
+        T_SL,
+        T_SR,
+        T_POW,
+        '<',
+        '>',
+        '+',
+        '-',
+        '*',
+        '/',
+        '%',
+        '|>',
+    ];
+
     protected function fixerName(): string
     {
         return 'is_null';
@@ -60,10 +83,9 @@ final class IsNullRule extends AbstractFunctionCallRule
             $left = $this->before($tokens, $left);
         }
 
-        $comparisons = [T_IS_EQUAL, T_IS_NOT_EQUAL, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL];
         $wrap =
-            $tokens->is($left, T_INT_CAST, T_BOOL_CAST, T_DOUBLE_CAST, T_STRING_CAST, T_ARRAY_CAST, T_OBJECT_CAST, ...$comparisons)
-            || $tokens->is($tokens->next($call->close), ...$comparisons);
+            $tokens->is($left, T_INT_CAST, T_BOOL_CAST, T_DOUBLE_CAST, T_STRING_CAST, T_ARRAY_CAST, T_OBJECT_CAST, '!', '~', '@', '.', ...self::OPERATORS)
+            || $tokens->is($tokens->next($call->close), T_INSTANCEOF, ...self::OPERATORS);
 
         if (null !== $call->trailingComma) {
             $rewrite->delete($call->trailingComma);

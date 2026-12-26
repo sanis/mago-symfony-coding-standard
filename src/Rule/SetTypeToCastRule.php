@@ -49,6 +49,7 @@ final class SetTypeToCastRule extends AbstractFunctionCallRule
         foreach ($calls->named('settype') as $call) {
             // PHP-CS-Fixer leaves `\settype()`, and a call whose value is used.
             $before = $this->before($tokens, $call->name);
+            $after = $tokens->next($call->close);
             if (
                 $call->qualified
                 || 2 !== count($call->arguments)
@@ -56,6 +57,9 @@ final class SetTypeToCastRule extends AbstractFunctionCallRule
                 || null !== $before
                 && !$tokens->is($before, T_OPEN_TAG)
                 && !in_array($tokens->all[$before]->text, [';', '{', '}'], true)
+                || null !== $after
+                && ';' !== $tokens->all[$after]->text
+                && !$tokens->is($after, T_CLOSE_TAG)
             ) {
                 continue;
             }
