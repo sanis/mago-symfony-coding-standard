@@ -49,16 +49,13 @@ yoda-conditions = { enabled = true }
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }
 block-statement = { enabled = true }
-deprecated-cast = { enabled = true }
 deprecated-shell-execute-string = { enabled = true }
 deprecated-switch-semicolon = { enabled = true }
-explicit-nullable-param = { enabled = true }
 no-alternative-syntax = { enabled = true }
 no-empty-comment = { enabled = true }
 no-noop = { enabled = true }
 no-redundant-binary-string-prefix = { enabled = true }
 no-redundant-use = { enabled = true }
-no-short-bool-cast = { enabled = true }
 prefer-pre-increment = { enabled = true }
 switch-continue-to-break = { enabled = true }
 
@@ -78,10 +75,13 @@ trait-name = { enabled = true, psr = true }
 variable-name = { enabled = true, camel = true, either = false }
 
 # Rules of the extension do the work of these, as PHP-CS-Fixer does it.
+deprecated-cast = { enabled = false }
+explicit-nullable-param = { enabled = false }
 no-alias-function = { enabled = false }
 no-legacy-constructor = { enabled = false }
 no-null-property-init = { enabled = false }
 no-redundant-final = { enabled = false }
+no-short-bool-cast = { enabled = false }
 no-unused-closure-capture = { enabled = false }
 prefer-self = { enabled = false }
 str-contains = { enabled = false }
