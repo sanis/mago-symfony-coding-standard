@@ -33,9 +33,6 @@ final class GlobalFunctionCalls
     /** @var list<array{int, string, string}> token, alias and full name of each function import */
     private array $imports = [];
 
-    /** @var list<array{string, string}> alias and full name of each constant import */
-    private array $constantImports = [];
-
     /** @var array<int, true> name tokens of attributes */
     private array $attributes = [];
 
@@ -78,12 +75,6 @@ final class GlobalFunctionCalls
             $this->calls,
             static fn (FunctionCall $call): bool => in_array($call->function, $names, true),
         ));
-    }
-
-    /** @return list<array{string, string}> alias and full name of each constant import */
-    public function constantImports(): array
-    {
-        return $this->constantImports;
     }
 
     /** @return list<array{int, int, bool}> first and last token of each namespace, and whether it is the global one */
@@ -203,9 +194,8 @@ final class GlobalFunctionCalls
     private function addImports(int $index): int
     {
         $tokens = $this->tokens;
-        $next = $tokens->next($index);
-        $statementKind = null !== $next && $tokens->is($next, T_FUNCTION, T_CONST) ? $tokens->all[$next]->id : null;
-        $kind = $statementKind;
+        $statementImportsFunctions = $tokens->is($tokens->next($index), T_FUNCTION);
+        $importsFunction = $statementImportsFunctions;
         $prefix = '';
         $name = '';
         $alias = null;
@@ -217,14 +207,10 @@ final class GlobalFunctionCalls
             $last = $i;
             $ends = ';' === $token->text || T_CLOSE_TAG === $token->id;
             if ($ends || ',' === $token->text || '}' === $token->text) {
-                if (null !== $kind && '' !== $name) {
+                if ($importsFunction && '' !== $name) {
                     $full = ltrim($prefix.$name, '\\');
                     $parts = explode('\\', $full);
-                    if (T_FUNCTION === $kind) {
-                        $this->imports[] = [$index, $alias ?? end($parts), $full];
-                    } else {
-                        $this->constantImports[] = [$alias ?? end($parts), $full];
-                    }
+                    $this->imports[] = [$index, $alias ?? end($parts), $full];
                 }
 
                 if ($ends) {
@@ -234,7 +220,7 @@ final class GlobalFunctionCalls
                 $name = '';
                 $alias = null;
                 $afterAs = false;
-                $kind = $statementKind;
+                $importsFunction = $statementImportsFunctions;
             } elseif ('{' === $token->text) {
                 $prefix = $name;
                 $name = '';
@@ -243,9 +229,9 @@ final class GlobalFunctionCalls
             } elseif ($afterAs) {
                 $alias = $token->text;
                 $afterAs = false;
-            } elseif ($token->is([T_FUNCTION, T_CONST])) {
-                $kind = $token->id;
-            } else {
+            } elseif ($token->is(T_FUNCTION)) {
+                $importsFunction = true;
+            } elseif (!$token->is(T_CONST)) {
                 $name .= $token->text;
             }
         }

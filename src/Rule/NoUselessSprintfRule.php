@@ -44,6 +44,22 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         T_TRAIT_C,
     ];
 
+    private const COMPOUND_ASSIGNMENTS = [
+        T_AND_EQUAL,
+        T_COALESCE_EQUAL,
+        T_CONCAT_EQUAL,
+        T_DIV_EQUAL,
+        T_MINUS_EQUAL,
+        T_MOD_EQUAL,
+        T_MUL_EQUAL,
+        T_OR_EQUAL,
+        T_PLUS_EQUAL,
+        T_POW_EQUAL,
+        T_SL_EQUAL,
+        T_SR_EQUAL,
+        T_XOR_EQUAL,
+    ];
+
     protected function fixerName(): string
     {
         return 'no_useless_sprintf';
@@ -110,7 +126,7 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             // A `%` as it is or escaped, which `sprintf()` would read.
             if (
                 $tokens->is($i, T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE)
-                && 1 === preg_match('/%|\\\\(?:x25|45|u\{0*25\})/i', $tokens->all[$i]->text)
+                && 1 === preg_match('/%|\\\\(?:x25|0?45|u\{0*25\})/i', $tokens->all[$i]->text)
             ) {
                 return false;
             }
@@ -216,9 +232,9 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             null === $before
             || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_RETURN, T_ECHO, T_DOUBLE_ARROW, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
             // `and`, `or`, `xor` and `yield` bind weaker than an assignment.
-            || Precedence::isAssignment($tokens, $before) && !Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
+            || $tokens->is($before, ord('='), ...self::COMPOUND_ASSIGNMENTS) && !Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
         // A statement that starts so is a declaration.
-        if ($tokens->is($first, T_FUNCTION, T_STATIC, T_ATTRIBUTE)) {
+        if ($tokens->is($first, T_FUNCTION, T_ATTRIBUTE) || $tokens->is($first, T_STATIC) && !$tokens->is($tokens->next($first), T_DOUBLE_COLON)) {
             return false;
         }
 

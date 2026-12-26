@@ -45,6 +45,9 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'function_to_constant of a constant imported under another name' => ['function_to_constant', 'use const PHP_VERSION as X; $x = phpversion();', 'use const PHP_VERSION as X; $x = PHP_VERSION;'];
         yield 'sprintf after a compound assignment' => ['no_useless_sprintf', '$x .= sprintf(\'a\'.$b); $y ??= sprintf($c ?: $d);', '$x .= \'a\'.$b; $y ??= $c ?: $d;'];
         yield 'sprintf of a weak operator after a compound assignment' => ['no_useless_sprintf', '$x .= sprintf($a and $b);', '$x .= ($a and $b);'];
+        yield 'sprintf of a static member' => ['no_useless_sprintf', 'return sprintf(static::A.\'b\');', 'return static::A.\'b\';'];
+        yield 'function_to_constant where only a class is imported under the name' => ['function_to_constant', 'namespace N; use Foo\\{PHP_VERSION, const BAR}; $x = phpversion();', 'namespace N; use Foo\\{PHP_VERSION, const BAR}; $x = PHP_VERSION;'];
+        yield 'function_to_constant of a global constant imported in a list' => ['function_to_constant', 'namespace N; use const BAR, PHP_VERSION; $x = phpversion();', 'namespace N; use const BAR, PHP_VERSION; $x = PHP_VERSION;'];
         yield 'sprintf of an interpolated string' => ['no_useless_sprintf', '$x = \'a\'.sprintf("b $c");', '$x = \'a\'."b $c";'];
         yield 'sprintf of a magic constant' => ['no_useless_sprintf', '$x = \'a\'.sprintf(__CLASS__).sprintf(__DIR__);', '$x = \'a\'.__CLASS__.__DIR__;'];
         yield 'sprintf in a short echo tag' => ['no_useless_sprintf', '?><?= sprintf($a.$b) ?>', '?><?= $a.$b ?>'];
@@ -80,7 +83,7 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'get_class in a function outside classes' => ['function_to_constant', 'function f() { return [get_class(), get_called_class()]; }'];
         yield 'get_class_to_class_keyword before a call' => ['get_class_to_class_keyword', '$x = get_class($a)(); $y = get_class($a)::make(); $z = get_class(object: $a); $w = get_class($a,);'];
         yield 'implode_call of no single string' => ['implode_call', 'implode($a, \',\'.$b); implode(\'a\'.$c, \',\'); implode(...$d); implode(pieces: $e); implode($f, glue: \',\');'];
-        yield 'sprintf of a percent sign' => ['no_useless_sprintf', '$x = sprintf(\'100%%\'); $y = sprintf("$a %s"); $z = sprintf("\x25%"); $w = sprintf($b.\'%%\');'];
+        yield 'sprintf of a percent sign' => ['no_useless_sprintf', '$x = sprintf(\'100%%\'); $y = sprintf("$a %s"); $z = sprintf("\x25%"); $w = sprintf($b.\'%%\'); $v = sprintf("\\045\\045");'];
         yield 'sprintf of no plain argument' => ['no_useless_sprintf', '$x = sprintf(format: \'a\'); $y = sprintf(...$b);'];
         yield 'sprintf before a member or a call' => ['no_useless_sprintf', '$x = sprintf($a->b)(); $y = sprintf($c)[0]; $z = sprintf($d)::E;'];
         yield 'dir_constant assigned by reference' => ['dir_constant', '$x = &dirname(__FILE__);'];

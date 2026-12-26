@@ -63,16 +63,6 @@ final class Precedence
         );
     }
 
-    /** Whether the token is `=` or a compound assignment such as `.=`. */
-    public static function isAssignment(Tokens $tokens, ?int $index): bool
-    {
-        return (
-            $tokens->is($index, ord('='), T_COALESCE_EQUAL, T_CONCAT_EQUAL, T_POW_EQUAL)
-                || $tokens->is($index, T_PLUS_EQUAL, T_MINUS_EQUAL, T_MUL_EQUAL, T_DIV_EQUAL, T_MOD_EQUAL)
-                || $tokens->is($index, T_AND_EQUAL, T_OR_EQUAL, T_XOR_EQUAL, T_SL_EQUAL, T_SR_EQUAL)
-        );
-    }
-
     /** The level of the operator at `$index`, 0 when there is none. */
     private static function of(Tokens $tokens, ?int $index): int
     {
@@ -85,8 +75,9 @@ final class Precedence
                 => self::TIGHTER_THAN_EQUALITY,
             $tokens->is($index, T_IS_EQUAL, T_IS_NOT_EQUAL, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL, T_SPACESHIP) => self::EQUALITY,
             $tokens->is($index, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG, ord('^'), ord('|'))
-                || $tokens->is($index, T_BOOLEAN_AND, T_BOOLEAN_OR, T_COALESCE, ord('?'))
-                || self::isAssignment($tokens, $index)
+                || $tokens->is($index, T_BOOLEAN_AND, T_BOOLEAN_OR, T_COALESCE, ord('?'), ord('='), T_COALESCE_EQUAL, T_CONCAT_EQUAL)
+                || $tokens->is($index, T_PLUS_EQUAL, T_MINUS_EQUAL, T_MUL_EQUAL, T_DIV_EQUAL, T_MOD_EQUAL, T_POW_EQUAL)
+                || $tokens->is($index, T_AND_EQUAL, T_OR_EQUAL, T_XOR_EQUAL, T_SL_EQUAL, T_SR_EQUAL)
                 || $tokens->is($index, T_FN, T_THROW, T_PRINT, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE)
                 => self::WEAKER_THAN_EQUALITY,
             $tokens->is($index, T_YIELD, T_YIELD_FROM, T_LOGICAL_AND, T_LOGICAL_XOR, T_LOGICAL_OR) => self::WEAKER_THAN_ASSIGNMENT,
