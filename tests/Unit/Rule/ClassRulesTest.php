@@ -52,7 +52,7 @@ final class ClassRulesTest extends TestCase
     {
         $fixed = (new MagoWorkspace())->fix(['Case' => '<?php class A { static/**/int $a, $b; const/**/C = 1, D = 2; }'], '8.1', ['symfony/single_class_element_per_statement']);
 
-        self::assertSame('<?php class A { static int $a; static int $b; const C = 1; const D = 2; }', $fixed['Case']);
+        self::assertSame('<?php class A { static/**/int $a; static int $b; const/**/C = 1; const D = 2; }', $fixed['Case']);
     }
 
     #[DataProvider('leftAlone')]
