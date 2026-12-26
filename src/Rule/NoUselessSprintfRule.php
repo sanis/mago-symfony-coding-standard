@@ -44,22 +44,6 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         T_TRAIT_C,
     ];
 
-    private const COMPOUND_ASSIGNMENTS = [
-        T_AND_EQUAL,
-        T_COALESCE_EQUAL,
-        T_CONCAT_EQUAL,
-        T_DIV_EQUAL,
-        T_MINUS_EQUAL,
-        T_MOD_EQUAL,
-        T_MUL_EQUAL,
-        T_OR_EQUAL,
-        T_PLUS_EQUAL,
-        T_POW_EQUAL,
-        T_SL_EQUAL,
-        T_SR_EQUAL,
-        T_XOR_EQUAL,
-    ];
-
     protected function fixerName(): string
     {
         return 'no_useless_sprintf';
@@ -235,7 +219,7 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_RETURN, T_ECHO, T_CASE, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
             || $tokens->is($before, ord(':')) && $this->followsArgumentName($tokens, (int) $before)
             // `and`, `or`, `xor` and `yield` may take a part of what follows these.
-            || !$weak && $tokens->is($before, ord('='), T_DOUBLE_ARROW, T_YIELD, T_PRINT, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, ...self::COMPOUND_ASSIGNMENTS);
+            || !$weak && $tokens->is($before, ord('='), T_DOUBLE_ARROW, T_YIELD, T_PRINT, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, ...Tokens::COMPOUND_ASSIGNMENTS);
         // A statement that starts so is a declaration.
         if ($tokens->is($first, T_FUNCTION, T_ATTRIBUTE) || $tokens->is($first, T_STATIC) && !$tokens->is($tokens->next($first), T_DOUBLE_COLON)) {
             return false;

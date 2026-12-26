@@ -33,7 +33,7 @@ does.
 | `no_unreachable_default_argument_value` |  | done | this extension, needs `--potentially-unsafe` | 28 of 28 |  |  |
 | `no_useless_concat_operator` |  | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + 'b'.'c'`, and where joining them would read a variable or an escape sequence neither holds. |
 | `no_useless_nullsafe_operator` |  | done | this extension | 2 of 2 |  |  |
-| `no_useless_sprintf` |  | done | this extension, needs `--potentially-unsafe` | 8 of 8 |  | Unlike PHP-CS-Fixer, leaves a format written with a `%`, a named argument and a call that is used further or assigned by reference, and keeps the parentheses of an expression next to another operator. |
+| `no_useless_sprintf` |  | done | this extension, needs `--potentially-unsafe` | 8 of 8 |  | Unlike PHP-CS-Fixer, leaves a format written with a `%` (strings in nested calls and array keys count too), a named argument and a call that is used further or assigned by reference, and keeps the parentheses of an expression next to another operator. |
 | `pow_to_exponentiation` |  | done | this extension, needs `--potentially-unsafe` | 40 of 40 |  | Unlike PHP-CS-Fixer, puts the result in parentheses before another `**`, an offset, a member or a call, and an `is_null()` operand in parentheses, which `is_null` needs. |
 | `semicolon_after_instruction` |  | done | this extension | 7 of 7 |  |  |
 | `set_type_to_cast` |  | done | this extension, needs `--potentially-unsafe` | 18 of 18 |  | Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header. |

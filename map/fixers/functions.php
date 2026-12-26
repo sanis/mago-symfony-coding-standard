@@ -29,7 +29,7 @@ return [
     'no_unreachable_default_argument_value' => Entry::extension('no_unreachable_default_argument_value')->potentiallyUnsafe(),
     'no_useless_concat_operator' => Entry::extension('no_useless_concat_operator', 'Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + \'b\'.\'c\'`, and where joining them would read a variable or an escape sequence neither holds.'),
     'no_useless_nullsafe_operator' => Entry::extension('no_useless_nullsafe_operator'),
-    'no_useless_sprintf' => Entry::extension('no_useless_sprintf', 'Unlike PHP-CS-Fixer, leaves a format written with a `%`, a named argument and a call that is used further or assigned by reference, and keeps the parentheses of an expression next to another operator.')->potentiallyUnsafe(),
+    'no_useless_sprintf' => Entry::extension('no_useless_sprintf', 'Unlike PHP-CS-Fixer, leaves a format written with a `%` (strings in nested calls and array keys count too), a named argument and a call that is used further or assigned by reference, and keeps the parentheses of an expression next to another operator.')->potentiallyUnsafe(),
     'pow_to_exponentiation' => Entry::extension('pow_to_exponentiation', 'Unlike PHP-CS-Fixer, puts the result in parentheses before another `**`, an offset, a member or a call, and an `is_null()` operand in parentheses, which `is_null` needs.')->potentiallyUnsafe(),
     'semicolon_after_instruction' => Entry::extension('semicolon_after_instruction'),
     'set_type_to_cast' => Entry::extension('set_type_to_cast', 'Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header.')->potentiallyUnsafe(),
