@@ -50,7 +50,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Attributes about controller arguments prefixed `Map`. | not possible |  | What an attribute is for cannot be read from its code. |
 | UpperCamelCase PHP file names. | reported | `file-name` (no exact fix) | A file named after its class, whose name is checked above. |
 | snake_case names for Twig templates and web assets. | not possible |  | They are not PHP files. |
-| `bool`, `int` and `float` in PHPDoc and casts. | partial | `phpdoc_scalar` (done), `short_scalar_cast` (needs an extension rule) |  |
+| `bool`, `int` and `float` in PHPDoc and casts. | done | `phpdoc_scalar` (done), `short_scalar_cast` (done) |  |
 
 ## Service naming
 

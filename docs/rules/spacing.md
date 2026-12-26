@@ -9,9 +9,9 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `attribute_block_no_spaces` |  | needs an extension rule | formatter | 1 of 4 |  |  |
+| `attribute_block_no_spaces` |  | done | this extension | 4 of 4 |  | Unlike PHP-CS-Fixer, a list that Mago's formatter keeps over several lines is left alone: two or more attributes of which one spans lines, or a comment on a line of its own or ending the `#[` line. |
 | `binary_operator_spaces` |  | done | formatter | 102 of 102 |  |  |
-| `cast_spaces` |  | needs an extension rule | formatter | 4 of 11 |  |  |
+| `cast_spaces` |  | done | this extension | 11 of 11 |  |  |
 | `compact_nullable_type_declaration` |  | done | formatter | 21 of 21 |  |  |
 | `concat_space` |  | done | formatter | 8 of 8 |  |  |
 | `declare_equal_normalize` |  | done | formatter | 6 of 6 |  |  |
