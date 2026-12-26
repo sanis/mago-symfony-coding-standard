@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -59,8 +60,9 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
             if (
                 null === $operand
                 || !in_array($tokens->all[$operand]->text, ['0', '1'], true)
-                || $this->bindsTighter($tokens, $outer[0])
-                || $this->bindsTighter($tokens, $outer[1])
+                || Precedence::splits($tokens, $outer[0], $outer[1], Precedence::EQUALITY)
+                || $tokens->is($outer[0], ord('?'))
+                || $tokens->is($outer[1], ord('?'))
             ) {
                 continue;
             }
@@ -111,17 +113,6 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
                 && (
                     $tokens->is($index, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL, T_IS_SMALLER_OR_EQUAL, T_IS_GREATER_OR_EQUAL)
                     || in_array($tokens->all[$index]->text, ['<', '>'], true)
-                )
-        );
-    }
-
-    private function bindsTighter(Tokens $tokens, ?int $index): bool
-    {
-        return (
-            null !== $index
-                && (
-                    $tokens->is($index, T_INSTANCEOF, T_POW, T_SL, T_SR)
-                    || in_array($tokens->all[$index]->text, ['!', '%', '*', '+', '-', '.', '/', '~', '?'], true)
                 )
         );
     }

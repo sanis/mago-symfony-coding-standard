@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -52,7 +53,8 @@ final class ArrayPushRule extends AbstractFunctionCallRule
             }
 
             $comma = $tokens->next($this->targetEnd($tokens, $call->open));
-            if (null === $comma || ',' !== $tokens->all[$comma]->text || $this->needsItsOwnStatement($tokens, $call->arguments[1])) {
+            [$start, $end] = $call->arguments[1];
+            if (null === $comma || ',' !== $tokens->all[$comma]->text || Precedence::needsParentheses($tokens, $start, $end, Precedence::WEAKER_THAN_ASSIGNMENT)) {
                 continue;
             }
 
@@ -97,25 +99,5 @@ final class ArrayPushRule extends AbstractFunctionCallRule
         }
 
         return $index;
-    }
-
-    /**
-     * Whether a value binds weaker than `=`, so that an assignment would split it.
-     *
-     * @param array{int, int} $argument
-     */
-    private function needsItsOwnStatement(Tokens $tokens, array $argument): bool
-    {
-        for ($i = $argument[0]; $i <= $argument[1]; ++$i) {
-            if ($tokens->is($i, T_YIELD, T_YIELD_FROM, T_LOGICAL_AND, T_LOGICAL_OR, T_LOGICAL_XOR)) {
-                return true;
-            }
-
-            if ($tokens->is($i, ord('('), ord('['), ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
-                $i = $tokens->blockEnd($i) ?? $argument[1];
-            }
-        }
-
-        return false;
     }
 }

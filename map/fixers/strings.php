@@ -11,6 +11,6 @@ return [
     'no_mixed_echo_print' => Entry::planned(),
     'simple_to_complex_string_variable' => Entry::planned('Mago\'s `braced-string-interpolation` also braces `"$name"`, which Symfony leaves as it is, so it stays off.'),
     'single_quote' => Entry::formatter()->needsRule(),
-    'string_length_to_empty' => Entry::extension('string_length_to_empty')->potentiallyUnsafe(),
+    'string_length_to_empty' => Entry::extension('string_length_to_empty', 'Unlike PHP-CS-Fixer, leaves a comparison that another operator would split, as in `(int) strlen($a) > 0`.')->potentiallyUnsafe(),
     'string_line_ending' => Entry::formatter()->needsRule(),
 ];

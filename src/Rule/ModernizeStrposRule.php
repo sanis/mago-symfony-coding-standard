@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -18,8 +19,6 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class ModernizeStrposRule extends AbstractFunctionCallRule
 {
-    private const HIGHER_PRECEDENCE = [T_DEC, T_INC, T_INSTANCEOF, T_IS_GREATER_OR_EQUAL, T_IS_SMALLER_OR_EQUAL, T_POW, T_SL, T_SR];
-
     protected function fixerName(): string
     {
         return 'modernize_strpos';
@@ -50,6 +49,11 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
             }
 
             [$operator, $operand] = $comparison;
+            $before = $this->before($tokens, min($operand, $call->name));
+            if (Precedence::splits($tokens, $before, $tokens->next(max($operand, $call->close)), Precedence::EQUALITY)) {
+                continue;
+            }
+
             $atStart = '0' === $tokens->all[$operand]->text;
             $negated = $tokens->is($operator, $atStart ? T_IS_NOT_IDENTICAL : T_IS_IDENTICAL);
 
@@ -82,11 +86,6 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
 
         $operand = $step($operator);
         if (null === $operand || '0' !== $tokens->all[$operand]->text && 'false' !== strtolower($tokens->all[$operand]->text)) {
-            return null;
-        }
-
-        $beyond = $step($operand);
-        if (null !== $beyond && ($tokens->is($beyond, ...self::HIGHER_PRECEDENCE) || in_array($tokens->all[$beyond]->text, ['!', '%', '*', '+', '-', '.', '/', '<', '>', '~'], true))) {
             return null;
         }
 

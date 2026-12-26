@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -103,7 +104,7 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
                 }
             }
 
-            if ($tokens->is($tokens->next($call->close), T_POW)) {
+            if (Precedence::splits($tokens, null, $tokens->next($call->close), Precedence::POW)) {
                 $rewrite->prepend($call->name, '(');
                 $rewrite->append($call->close, ')');
             }

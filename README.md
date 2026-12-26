@@ -120,9 +120,12 @@ Elsewhere:
   files, and `prefer-self` replaces the class name inside closures (`A::class`,
   `A::X`, `new A()`, `A::f()`) even where they may be rebound.
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
-  becomes `null === $a.'x'`, and both then give another result.
+  becomes `null === $a.'x'`, and both then give another result. With a comparison
+  after it, as in `is_null($a).'x' === '1'`, the second does not parse.
 - Unlike PHP-CS-Fixer, the rules write no unqualified function name that a
-  declaration or an import in the same file would take over.
+  declaration or an import in the same file would take over, and they add
+  parentheses or leave a call alone where another operator would split what they
+  write.
 - `yoda-conditions` also swaps comparisons with arrays and function calls that
   PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
   changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as

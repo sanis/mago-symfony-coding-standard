@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -52,9 +53,8 @@ final class ModernizeTypesCastingRule extends AbstractFunctionCallRule
                 $end = $call->trailingComma;
             }
 
-            $after = $tokens->next($call->close);
             $wrap =
-                null !== $after && (in_array($tokens->all[$after]->text, ['[', '{'], true) || $tokens->is($after, T_POW))
+                Precedence::splits($tokens, null, $tokens->next($call->close), Precedence::CAST)
                 // `**`, which `pow_to_exponentiation` puts here, binds tighter than a cast.
                 || $this->isBase($tokens, $call, $powers);
 

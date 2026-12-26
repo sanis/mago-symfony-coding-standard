@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
+use Sanis\MagoSymfony\Syntax\Precedence;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -19,28 +20,6 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class IsNullRule extends AbstractFunctionCallRule
 {
-    /** Operators that bind tighter than `===`, or cannot stand next to it, `.` aside. */
-    private const OPERATORS = [
-        T_IS_EQUAL,
-        T_IS_NOT_EQUAL,
-        T_IS_IDENTICAL,
-        T_IS_NOT_IDENTICAL,
-        T_SPACESHIP,
-        T_IS_SMALLER_OR_EQUAL,
-        T_IS_GREATER_OR_EQUAL,
-        T_SL,
-        T_SR,
-        T_POW,
-        '<',
-        '>',
-        '+',
-        '-',
-        '*',
-        '/',
-        '%',
-        '|>',
-    ];
-
     protected function fixerName(): string
     {
         return 'is_null';
@@ -83,15 +62,15 @@ final class IsNullRule extends AbstractFunctionCallRule
             $left = $this->before($tokens, $left);
         }
 
-        $wrap =
-            $tokens->is($left, T_INT_CAST, T_BOOL_CAST, T_DOUBLE_CAST, T_STRING_CAST, T_ARRAY_CAST, T_OBJECT_CAST, '!', '~', '@', '.', ...self::OPERATORS)
-            || $tokens->is($tokens->next($call->close), T_INSTANCEOF, ...self::OPERATORS);
+        $after = $tokens->next($call->close);
+        $wrap = Precedence::splits($tokens, $left, $tokens->is($after, ord('.')) ? null : $after, Precedence::EQUALITY);
 
         if (null !== $call->trailingComma) {
             $rewrite->delete($call->trailingComma);
         }
 
-        if (!$this->needsParentheses($tokens, $call)) {
+        [$start, $end] = $call->arguments[0];
+        if (!Precedence::needsParentheses($tokens, $start, $end, Precedence::EQUALITY) && !$this->fixerKeepsParentheses($tokens, $call)) {
             $rewrite->deleteWhitespaceBefore($call->close);
             if (null !== $call->trailingComma) {
                 $rewrite->deleteWhitespaceBefore($call->trailingComma);
@@ -111,7 +90,8 @@ final class IsNullRule extends AbstractFunctionCallRule
         return $rewrite;
     }
 
-    private function needsParentheses(Tokens $tokens, FunctionCall $call): bool
+    /** PHP-CS-Fixer also keeps them for a `?`, `=` or `??` inside brackets. */
+    private function fixerKeepsParentheses(Tokens $tokens, FunctionCall $call): bool
     {
         for ($i = $call->open; $i <= $call->close; ++$i) {
             if (in_array($tokens->all[$i]->text, ['?', '=', '??'], true)) {

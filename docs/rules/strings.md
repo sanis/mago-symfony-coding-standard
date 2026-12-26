@@ -15,5 +15,5 @@ does.
 | `no_mixed_echo_print` |  | needs an extension rule |  | 10 |  |  |
 | `simple_to_complex_string_variable` |  | needs an extension rule |  | 5 |  | Mago's `braced-string-interpolation` also braces `"$name"`, which Symfony leaves as it is, so it stays off. |
 | `single_quote` |  | needs an extension rule | formatter | 9 of 13 |  |  |
-| `string_length_to_empty` |  | done | this extension, needs `--potentially-unsafe` | 22 of 22 |  |  |
+| `string_length_to_empty` |  | done | this extension, needs `--potentially-unsafe` | 22 of 22 |  | Unlike PHP-CS-Fixer, leaves a comparison that another operator would split, as in `(int) strlen($a) > 0`. |
 | `string_line_ending` |  | needs an extension rule | formatter | 10 of 13 |  |  |

@@ -56,6 +56,10 @@ final class FunctionCallRulesTest extends TestCase
         yield 'is_null after a concatenation' => ['is_null', '$x = \'a\'.is_null($a);', '$x = \'a\'.(null === $a);'];
         yield 'no_alias_functions of a qualified call under an import' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = \sizeof($a);', 'namespace N; use function Foo\count; $x = \count($a);'];
         yield 'modernize_strpos of a qualified call in its own namespace' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return \strpos($a, $b) !== false; }', 'namespace N; function str_contains($a, $b) { return \str_contains($a, $b)  ; }'];
+        yield 'is_null of a coalescing assignment' => ['is_null', '$x = is_null($a ??= f()) || $b;', '$x = null === ($a ??= f()) || $b;'];
+        yield 'is_null of an assignment in a condition' => ['is_null', '$x = is_null($this->u ??= $this->load()) ? 1 : 2;', '$x = null === ($this->u ??= $this->load()) ? 1 : 2;'];
+        yield 'is_null of yield' => ['is_null', 'function f($a, $b) { return is_null(yield $a) || $b; }', 'function f($a, $b) { return null === (yield $a) || $b; }'];
+        yield 'is_null of looser operators' => ['is_null', '$x = is_null($a && $b) || is_null($c == $d) || is_null(include $f) || is_null($g and $h);', '$x = null === ($a && $b) || null === ($c == $d) || null === (include $f) || null === ($g and $h);'];
     }
 
     #[DataProvider('fixes')]
@@ -93,6 +97,10 @@ final class FunctionCallRulesTest extends TestCase
         yield 'native_function_invocation under an import' => ['native_function_invocation', 'namespace N; use function Safe\json_encode; $x = \json_encode($v);'];
         yield 'modernize_strpos in its own replacement' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return strpos($a, $b) !== false; }'];
         yield 'no_alias_functions under an import of the new name' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = sizeof($a);'];
+        yield 'string_length_to_empty next to a comparison' => ['string_length_to_empty', '$x = strlen($a) > 0 === $b; $y = strlen($a) > 0 == strlen($b) > 0; $z = $b != strlen($a) > 0; $w = 0 < strlen($a) === $b;'];
+        yield 'string_length_to_empty after a cast' => ['string_length_to_empty', '$x = (int) strlen($a) > 0;'];
+        yield 'modernize_strpos taken by the operator before' => ['modernize_strpos', '$x = (int) strpos($a, $b) === 0; $y = (bool) strpos($a, $b) === false; $z = !strpos($a, $b) === false; $w = $n - strpos($a, $b) === 0;'];
+        yield 'modernize_strpos taken by the operator after' => ['modernize_strpos', '$x = 0 === strpos($a, $b) - 1;'];
     }
 
     #[DataProvider('lookAlikes')]
