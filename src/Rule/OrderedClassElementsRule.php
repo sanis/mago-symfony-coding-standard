@@ -108,8 +108,12 @@ final class OrderedClassElementsRule extends AbstractCodeRule
         foreach ($chunks as $position => [, $end]) {
             $last = $tokens->all[$end];
             $next = $chunks[$position + 1][0] ?? $following;
-            while ($tokens->is($next, T_WHITESPACE) && '' === trim($tokens->all[$next]->text, " \t")
-                || $tokens->is($next, T_COMMENT, T_DOC_COMMENT) && 1 === preg_match('~^/\*[^\r\n]*$~D', $tokens->all[$next]->text)) {
+            while (
+                $tokens->is($next, T_WHITESPACE)
+                && '' === trim($tokens->all[$next]->text, " \t")
+                || $tokens->is($next, T_COMMENT, T_DOC_COMMENT)
+                && 1 === preg_match('~^/\*[^\r\n]*$~D', $tokens->all[$next]->text)
+            ) {
                 ++$next;
             }
 

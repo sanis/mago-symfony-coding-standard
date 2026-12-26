@@ -163,7 +163,7 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php class A { use \X, \Y; use X\Z; }', $fixed['Case']);
     }
 
-    /** @return iterable<string, array{string, string, string}> rule, code and PHP-CS-Fixer's result */
+    /** @return iterable<string, array{string, string}> code and PHP-CS-Fixer's result */
     public static function commentedCalls(): iterable
     {
         yield 'a call of the old constructor of the parent' => [
@@ -199,6 +199,7 @@ final class ClassRulesTest extends TestCase
         self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/'.$rule])['Case']);
     }
 
+    /** @return iterable<string, array{string, string, string}> rule, code and fixed code */
     public static function computedNames(): iterable
     {
         yield 'after ::' => ['modifier_keywords', "<?php class C { const X = B::{'x'}; function f() {} }", "<?php class C { public const X = B::{'x'}; public function f() {} }"];
