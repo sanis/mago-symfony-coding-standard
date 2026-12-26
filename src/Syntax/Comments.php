@@ -151,7 +151,7 @@ final class Comments
                 return false;
             }
 
-            if ($this->tokens->all[$i]->getTokenName() === 'T_ENUM') {
+            if ('T_ENUM' === $this->tokens->all[$i]->getTokenName()) {
                 return true;
             }
         }
@@ -449,7 +449,7 @@ final class Comments
             $id = $this->tokens->all[$i]->id;
             if (ord(')') === $id) {
                 ++$depth;
-            } elseif (ord('(') === $id && --$depth === 0) {
+            } elseif (ord('(') === $id && 0 === --$depth) {
                 return $i;
             }
         }

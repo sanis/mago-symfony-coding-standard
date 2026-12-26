@@ -20,13 +20,13 @@ final class Statement
     ];
 
     /**
-     * @param int $end the last token of the statement
+     * @param int                                                       $end       the last token of the statement
      * @param list<array{keyword: int, head: int, body: int, end: int}> $parts
-     *        of a control structure: its keyword and each one that continues
-     *        it, with the last token of the head and the first and last token
-     *        of the body. The body of an alternative block starts at its `:`.
-     * @param int|null $outerElse an `else` or `elseif` right after the
-     *        statement, which continues an `if` around it
+     *                                                                             of a control structure: its keyword and each one that continues
+     *                                                                             it, with the last token of the head and the first and last token
+     *                                                                             of the body. The body of an alternative block starts at its `:`.
+     * @param int|null                                                  $outerElse an `else` or `elseif` right after the
+     *                                                                             statement, which continues an `if` around it
      */
     private function __construct(
         public readonly int $end,
