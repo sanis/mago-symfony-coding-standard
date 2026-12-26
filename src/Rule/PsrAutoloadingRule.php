@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Rule;
+
+use Mago\Sdk\Linter\LintContext;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
+use Sanis\MagoSymfony\Syntax\Declarations;
+use Sanis\MagoSymfony\Syntax\Tokens;
+
+/**
+ * PHP-CS-Fixer `psr_autoloading`: names the one class, interface, trait or enum
+ * of a file after the file, keeping a `Directory_` prefix it already has. Only
+ * the declaration is renamed.
+ *
+ * Ported from `PsrAutoloadingFixer` (MIT, see THIRD_PARTY_NOTICES.md), without
+ * its `dir` option, which Symfony leaves unset.
+ */
+final class PsrAutoloadingRule extends AbstractCodeRule
+{
+    /** Names PHP reserves although they are not keywords. */
+    private const RESERVED = ['bool', 'false', 'float', 'int', 'iterable', 'mixed', 'never', 'null', 'object', 'parent', 'self', 'string', 'true', 'void'];
+
+    protected function fixerName(): string
+    {
+        return 'psr_autoloading';
+    }
+
+    protected function name(): string
+    {
+        return 'PSR autoloading';
+    }
+
+    protected function message(): string
+    {
+        return 'Name the class after its file.';
+    }
+
+    protected function isRisky(): bool
+    {
+        return true;
+    }
+
+    protected function changes(Tokens $tokens, LintContext $context): iterable
+    {
+        $path = '/'.ltrim(str_replace('\\', '/', $context->file->path), '/');
+        if (!str_ends_with($path, '.php') || preg_match('{/(stub|fixture)s?/}i', $path) === 1) {
+            return;
+        }
+
+        $file = substr($path, (int) strrpos($path, '/') + 1, -strlen('.php'));
+        if (!$this->canName($file)) {
+            return;
+        }
+
+        $namespaces = 0;
+        $declaration = null;
+        foreach ($tokens->all as $index => $token) {
+            if ($token->is(T_NAMESPACE)) {
+                ++$namespaces;
+            } elseif ($token->is([T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM]) && !$tokens->is($tokens->previous($index), T_DOUBLE_COLON)) {
+                // An anonymous class has no name behind its keyword.
+                $name = $tokens->next($index);
+                if (null === $name || !$tokens->is($name, T_STRING)) {
+                    continue;
+                }
+
+                if (null !== $declaration) {
+                    return;
+                }
+
+                $declaration = $name;
+            }
+        }
+
+        if ($namespaces > 1 || null === $declaration) {
+            return;
+        }
+
+        $declarations = new Declarations($tokens);
+        $current = $tokens->all[$declaration]->text;
+        $expected = $this->expectedName($file, dirname($path), $declarations->namespaceAt($declaration), $current);
+
+        // Unlike upstream: an import already holds the name.
+        if ($expected !== $current && !isset($declarations->imports()[strtolower($expected)])) {
+            yield [$declaration, [[$declaration, $declaration, $expected]]];
+        }
+    }
+
+    /** Whether a class can be called so. */
+    private function canName(string $name): bool
+    {
+        if (preg_match('/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/', $name) !== 1 || in_array(strtolower($name), self::RESERVED, true)) {
+            return false;
+        }
+
+        try {
+            return \PhpToken::tokenize("<?php class $name {}", \TOKEN_PARSE)[3]->is(T_STRING);
+        } catch (\CompileError) {
+            return false;
+        }
+    }
+
+    /**
+     * The file's name, behind the directories below the namespace that the
+     * current name already starts with.
+     */
+    private function expectedName(string $file, string $directory, ?string $namespace, string $current): string
+    {
+        $parts = array_values(array_filter(explode('/', $directory)));
+        foreach (array_reverse(explode('\\', $namespace ?? '')) as $part) {
+            if ([] === $parts || 0 !== strcasecmp($part, $parts[array_key_last($parts)])) {
+                break;
+            }
+
+            array_pop($parts);
+        }
+
+        $name = $file;
+        foreach (array_reverse($parts) as $part) {
+            $candidate = $part.'_'.$name;
+            if (0 !== strcasecmp($candidate, substr($current, -strlen($candidate)))) {
+                break;
+            }
+
+            $name = $candidate;
+        }
+
+        return $name;
+    }
+}

@@ -68,7 +68,6 @@ switch-continue-to-break = { enabled = true }
 class-name = { enabled = true, psr = true }
 constant-name = { enabled = true }
 enum-name = { enabled = true }
-file-name = { enabled = true }
 function-name = { enabled = true, camel = true, either = false }
 identity-comparison = { enabled = true }
 interface-name = { enabled = true, psr = true }
@@ -79,6 +78,7 @@ trait-name = { enabled = true, psr = true }
 variable-name = { enabled = true, camel = true, either = false }
 
 # Rules of the extension do the work of these, as PHP-CS-Fixer does it.
+file-name = { enabled = false }
 no-alias-function = { enabled = false }
 no-legacy-constructor = { enabled = false }
 no-null-property-init = { enabled = false }
