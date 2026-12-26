@@ -19,6 +19,9 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class NoHomoglyphNamesRule extends AbstractTokenRule
 {
+    /** PHP-CS-Fixer splits qualified names into their parts, all of them names. */
+    private const NAMES = [T_VARIABLE, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE];
+
     protected function fixerName(): string
     {
         return 'no_homoglyph_names';
@@ -41,42 +44,18 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        // `"${name}"` is not renamed, so neither is the variable it reads.
-        $interpolated = [];
-        foreach ($tokens->all as $token) {
-            if ($token->is(T_STRING_VARNAME)) {
-                $interpolated['$'.$token->text] = true;
-            }
-        }
-
-        // Renaming one of two declarations onto the other would declare it twice.
-        $declared = [];
+        $blocked = $this->blocked($tokens);
         foreach ($tokens->all as $index => $token) {
-            if ($token->is([T_FUNCTION, T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM, T_CONST])) {
-                $name = $tokens->next($index);
-                if (null !== $name && $tokens->is($name, T_STRING)) {
-                    $declared[strtolower($tokens->all[$name]->text)] = true;
-                }
-            }
-        }
-
-        foreach ($tokens->all as $index => $token) {
-            // PHP-CS-Fixer splits qualified names into their parts, all of them names.
-            if (!$token->is([T_VARIABLE, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE]) || isset($interpolated[$token->text])) {
+            if (!$token->is(self::NAMES)) {
                 continue;
             }
 
-            // Only non-ASCII characters, as the list also names a few ASCII ones.
-            $replaced = preg_replace_callback(
-                '/[^\x00-\x7F]/u',
-                static fn (array $match): string => Homoglyphs::REPLACEMENTS[$match[0]] ?? $match[0],
-                $token->text,
-            );
-            if (
-                null === $replaced
-                || $replaced === $token->text
-                || isset($declared[strtolower($token->text)], $declared[strtolower($replaced)])
-            ) {
+            if (array_intersect_key(array_flip($this->bareNames($token->text)), $blocked)) {
+                continue;
+            }
+
+            $replaced = $this->ascii($token->text);
+            if ($replaced === $token->text) {
                 continue;
             }
 
@@ -85,5 +64,55 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
 
             yield $index => $rewrite;
         }
+    }
+
+    /**
+     * The lowercased names that stay as they are: those `"${name}"` reads, which
+     * is not renamed, and those whose ASCII spelling the file has already, in
+     * this or another look-alike form, so that renaming would merge two.
+     *
+     * @return array<string, true>
+     */
+    private function blocked(Tokens $tokens): array
+    {
+        $blocked = [];
+        $spellings = [];
+        foreach ($tokens->all as $token) {
+            if ($token->is(T_STRING_VARNAME)) {
+                $blocked[strtolower($token->text)] = true;
+            } elseif ($token->is(self::NAMES)) {
+                foreach ($this->bareNames($token->text) as $name) {
+                    $spellings[strtolower($this->ascii($name))][$name === $this->ascii($name) ? strtolower($name) : $name] = true;
+                }
+            }
+        }
+
+        foreach ($spellings as $forms) {
+            if (count($forms) > 1) {
+                foreach (array_keys($forms) as $form) {
+                    $blocked[strtolower((string) $form)] = true;
+                }
+            }
+        }
+
+        return $blocked;
+    }
+
+    /** @return list<string> the lowercased names in a variable or a qualified name */
+    private function bareNames(string $text): array
+    {
+        return explode('\\', strtolower(ltrim($text, '$\\')));
+    }
+
+    private function ascii(string $text): string
+    {
+        // Only non-ASCII characters, as the list also names a few ASCII ones.
+        return (
+            preg_replace_callback(
+                '/[^\x00-\x7F]/u',
+                static fn (array $match): string => Homoglyphs::REPLACEMENTS[$match[0]] ?? $match[0],
+                $text,
+            ) ?? $text
+        );
     }
 }

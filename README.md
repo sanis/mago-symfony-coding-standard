@@ -125,6 +125,10 @@ Elsewhere:
 - As PHP-CS-Fixer, `strlen($a) === 0` becomes `$a === ''` and `strlen($a) > 0`
   becomes `$a !== ''`, which give another result where `$a` is `null`, `false`
   or an object whose string is empty.
+- As PHP-CS-Fixer, `$s[0] = $s[0] . $a` becomes `$s[0] .= $a`, a fatal error
+  where `$s` is a string; `\M_PI` is written even where the namespace declares its
+  own `M_PI`; and `foo() ? foo() : $a` becomes `foo() ?: $a`, which calls `foo()`
+  once. These need `--potentially-unsafe`.
 - Unlike PHP-CS-Fixer, the rules write no unqualified function name that a
   declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they

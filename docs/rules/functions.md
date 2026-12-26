@@ -29,7 +29,7 @@ does.
 | `native_function_invocation` | `{"include":["@compiler_optimized"],"scope":"namespaced","strict":true}` | done | this extension, needs `--potentially-unsafe` | 11 of 11 |  | Unlike PHP-CS-Fixer, keeps a `\` without which the name would reach a namespace's own function or an import. |
 | `no_alias_functions` |  | done | this extension, needs `--potentially-unsafe` | 241 of 241 |  | Unlike PHP-CS-Fixer, leaves an alias where the new name would reach a namespace's own function or an import, or where the file declares either name as a global function. |
 | `no_alias_language_construct_call` |  | done | this extension | 3 of 3 |  |  |
-| `no_homoglyph_names` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  | Unlike PHP-CS-Fixer, leaves a variable that `"${name}"` reads, and a name where the file declares it both ways. |
+| `no_homoglyph_names` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  | Unlike PHP-CS-Fixer, leaves a name that `"${name}"` reads, and one whose ASCII spelling the file has already. |
 | `no_unreachable_default_argument_value` |  | done | this extension, needs `--potentially-unsafe` | 28 of 28 |  |  |
 | `no_useless_concat_operator` |  | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + 'b'.'c'`, and where joining them would read a variable or an escape sequence neither holds. |
 | `no_useless_nullsafe_operator` |  | done | this extension | 2 of 2 |  |  |
@@ -39,5 +39,5 @@ does.
 | `set_type_to_cast` |  | done | this extension, needs `--potentially-unsafe` | 18 of 18 |  | Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header. |
 | `standardize_increment` |  | done | this extension | 82 of 82 |  | As PHP-CS-Fixer, writes `--$a` for `$a -= 1`, which leaves a `null` as it is, and `++` or `--` leave a boolean too. Unlike PHP-CS-Fixer, puts the operator before the whole assigned expression, as in `++foo()->a`. |
 | `standardize_not_equals` |  | done | this extension | 1 of 1 |  |  |
-| `static_lambda` |  | done | this extension, needs `--potentially-unsafe` | 16 of 16 |  | Unlike PHP-CS-Fixer, also leaves a closure that calls an instance method of its class through `self::` or the like, and one that is bound to an object where it stands. |
+| `static_lambda` |  | done | this extension, needs `--potentially-unsafe` | 16 of 16 |  | Unlike PHP-CS-Fixer, also leaves a closure that calls, through `self::` or the like, an instance method the class itself declares, and one that is bound to an object where it stands. An inherited or trait instance method called that way fails at runtime, as with PHP-CS-Fixer. |
 | `ternary_to_elvis_operator` |  | done | this extension, needs `--potentially-unsafe` | 56 of 56 |  |  |

@@ -91,13 +91,11 @@ final class NoUnreachableDefaultArgumentValueRule extends AbstractTokenRule
 
     private function isVariadic(Tokens $tokens, Nodes $nodes, Node $parameter): bool
     {
-        for ($i = $nodes->first($parameter) ?? 0, $last = $nodes->last($parameter) ?? -1; $i <= $last; ++$i) {
-            if ($tokens->is($i, T_ELLIPSIS)) {
-                return true;
-            }
-        }
+        // A default or an attribute may unpack with `...` too.
+        $variable = $nodes->child($parameter, NodeKind::DirectVariable);
+        $name = null === $variable ? null : $nodes->first($variable);
 
-        return false;
+        return null !== $name && $tokens->is($tokens->previous($name), T_ELLIPSIS);
     }
 
     /** Whether the default `null` makes a type accept `null` that does not say so. */

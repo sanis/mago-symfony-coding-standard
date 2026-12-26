@@ -25,7 +25,7 @@ return [
     'native_function_invocation' => Entry::extension('native_function_invocation', 'Unlike PHP-CS-Fixer, keeps a `\\` without which the name would reach a namespace\'s own function or an import.')->potentiallyUnsafe(),
     'no_alias_functions' => Entry::extension('no_alias_functions', 'Unlike PHP-CS-Fixer, leaves an alias where the new name would reach a namespace\'s own function or an import, or where the file declares either name as a global function.')->potentiallyUnsafe(),
     'no_alias_language_construct_call' => Entry::extension('no_alias_language_construct_call'),
-    'no_homoglyph_names' => Entry::extension('no_homoglyph_names', 'Unlike PHP-CS-Fixer, leaves a variable that `"${name}"` reads, and a name where the file declares it both ways.')->potentiallyUnsafe(),
+    'no_homoglyph_names' => Entry::extension('no_homoglyph_names', 'Unlike PHP-CS-Fixer, leaves a name that `"${name}"` reads, and one whose ASCII spelling the file has already.')->potentiallyUnsafe(),
     'no_unreachable_default_argument_value' => Entry::extension('no_unreachable_default_argument_value')->potentiallyUnsafe(),
     'no_useless_concat_operator' => Entry::extension('no_useless_concat_operator', 'Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + \'b\'.\'c\'`, and where joining them would read a variable or an escape sequence neither holds.'),
     'no_useless_nullsafe_operator' => Entry::extension('no_useless_nullsafe_operator'),
@@ -35,6 +35,6 @@ return [
     'set_type_to_cast' => Entry::extension('set_type_to_cast', 'Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header.')->potentiallyUnsafe(),
     'standardize_increment' => Entry::extension('standardize_increment', 'As PHP-CS-Fixer, writes `--$a` for `$a -= 1`, which leaves a `null` as it is, and `++` or `--` leave a boolean too. Unlike PHP-CS-Fixer, puts the operator before the whole assigned expression, as in `++foo()->a`.'),
     'standardize_not_equals' => Entry::extension('standardize_not_equals'),
-    'static_lambda' => Entry::extension('static_lambda', 'Unlike PHP-CS-Fixer, also leaves a closure that calls an instance method of its class through `self::` or the like, and one that is bound to an object where it stands.')->potentiallyUnsafe(),
+    'static_lambda' => Entry::extension('static_lambda', 'Unlike PHP-CS-Fixer, also leaves a closure that calls, through `self::` or the like, an instance method the class itself declares, and one that is bound to an object where it stands. An inherited or trait instance method called that way fails at runtime, as with PHP-CS-Fixer.')->potentiallyUnsafe(),
     'ternary_to_elvis_operator' => Entry::extension('ternary_to_elvis_operator')->potentiallyUnsafe(),
 ];

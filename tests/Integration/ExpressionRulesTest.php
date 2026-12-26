@@ -59,6 +59,28 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
+    public function testTheyFixWhatStandsNextToWhatTheyLeave(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            function f($a = [...X], $b) {}
+            if ($c and $d = g()) {}
+            $e or $e = [];
+
+            PHP;
+        $expected = <<<'PHP'
+            <?php
+
+            function f($a, $b) {}
+            if ($c && $d = g()) {}
+            $e || $e = [];
+
+            PHP;
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
     /** Code where PHP-CS-Fixer changes what runs, and no test of it asks for that. */
     public function testCodeThatWouldBehaveDifferentlyStays(): void
     {
@@ -90,6 +112,11 @@ final class ExpressionRulesTest extends TestCase
                     ];
                 }
             }
+
+            function f($name, $nаme) {}
+            \Foo\tеst();
+            function test() {}
+            echo "${соde}", $this->соde;
 
             $z = function () use ($y) {
                 return get_defined_vars();

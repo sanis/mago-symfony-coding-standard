@@ -99,6 +99,18 @@ final class LogicalOperatorsRule extends AbstractTokenRule
     {
         $first = $nodes->first($expression);
         $last = $nodes->last($expression);
+
+        // What ends the expression may assign: `a and $b = c` is `a && ($b = c)`.
+        $end = $expression;
+        while (null !== ($binary = $nodes->binary($end)) && in_array($binary[1], self::LOGICAL, true)) {
+            $end = $binary[2];
+        }
+
+        if ($end !== $expression && in_array($end->kind, [NodeKind::Assignment, NodeKind::Construct, NodeKind::Yield, NodeKind::ArrowFunction], true)) {
+            $start = $nodes->first($end);
+            $last = null === $start ? null : $start - 1;
+        }
+
         if (null === $first || null === $last) {
             return true;
         }
