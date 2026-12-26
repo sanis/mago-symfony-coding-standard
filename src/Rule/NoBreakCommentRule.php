@@ -53,7 +53,7 @@ final class NoBreakCommentRule extends AbstractCodeRule
                 $code->is($index, T_CASE) && !isset($enumCases[$index])
                 || $code->is($index, T_DEFAULT) && !$code->is($code->next($index), T_DOUBLE_ARROW)
             ) {
-                $colon = $code->nextOf($index, ':', ';');
+                $colon = $this->labelEnd($code, $index);
                 if (null !== $colon) {
                     $this->fixCase($code, $colon);
                 }
@@ -83,6 +83,25 @@ final class NoBreakCommentRule extends AbstractCodeRule
         return $cases;
     }
 
+    private function labelEnd(Code $code, int $keyword): ?int
+    {
+        for ($i = $keyword + 1; $i < $code->count(); ++$i) {
+            if ($code->is($i, ':', ';')) {
+                return $i;
+            }
+
+            if ($code->is($i, '?', T_FUNCTION, T_FN)) {
+                return null;
+            }
+
+            if ($code->isBlockStart($i)) {
+                $i = $code->blockEnd($i);
+            }
+        }
+
+        return null;
+    }
+
     private function fixCase(Code $code, int $case): void
     {
         $empty = true;
@@ -96,12 +115,14 @@ final class NoBreakCommentRule extends AbstractCodeRule
                 if (null === $i) {
                     return;
                 }
-            } elseif ($code->is($i, T_BREAK, T_CONTINUE, T_RETURN, T_EXIT, T_GOTO)) {
+            } elseif ($code->is($i, T_BREAK, T_CONTINUE, T_RETURN, T_GOTO)) {
                 $fallsThrough = false;
-            } elseif ($code->is($i, T_THROW)) {
+            } elseif ($code->is($i, T_EXIT, T_THROW)) {
                 $previous = $code->previous($i);
                 if ($previous === $case || $code->is($previous, '{', ';', '}', T_OPEN_TAG)) {
                     $fallsThrough = false;
+                } elseif ($code->is($i, T_EXIT)) {
+                    return;
                 }
             } elseif ($code->is($i, '}', T_ENDSWITCH)) {
                 if (null !== $comment) {

@@ -42,12 +42,12 @@ final class ElseifRule extends AbstractCodeRule
             }
 
             $open = $code->next($if);
-            if (null === $open || $code->is($code->next($code->blockEnd($open)), ':')) {
+            if (null === $open || $code->isComment($index + 1) || $code->is($code->next($code->blockEnd($open)), ':')) {
                 continue;
             }
 
             $code->change($index);
-            // The whitespace or comment right after `else`.
+            // The whitespace right after `else`.
             if (($index + 1) !== $if) {
                 $code->clear($index + 1);
             }

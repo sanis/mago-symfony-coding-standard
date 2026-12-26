@@ -12,7 +12,7 @@ does.
 | `braces_position` | `{"allow_single_line_anonymous_functions":true,"allow_single_line_empty_anonymous_classes":true}` | partial | formatter | 33 of 39 |  |  |
 | `control_structure_braces` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, leaves a statement with a label in place of a body, such as `if ($a) l: f();`, where `f()` always runs, and does not take a loop after `do ... while (...);` into the body around it. |
 | `control_structure_continuation_position` |  | done | formatter | 10 of 10 |  |  |
-| `elseif` |  | done | this extension | 6 of 6 |  |  |
+| `elseif` |  | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, keeps an `else if` with a comment right after the `else`, which it would delete. |
 | `empty_loop_body` | `{"style":"braces"}` | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, keeps the `;` of a `do` without braces, which it would turn into a parse error. |
 | `empty_loop_condition` |  | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error, a `do` loop that no `;` ends, and a loop with a line comment in what would be replaced. |
 | `include` |  | partial | formatter | 121 of 126 |  |  |

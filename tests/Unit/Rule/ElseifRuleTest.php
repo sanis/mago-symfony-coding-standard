@@ -32,4 +32,32 @@ final class ElseifRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testKeepsAnElseIfWhoseCommentWouldBeLost(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                if ($a) {
+                } else/* b */ if ($b) {
+                } else// phpcs:ignore
+                if ($c) {
+                } elseif ($d) {
+                }
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                if ($a) {
+                } else/* b */ if ($b) {
+                } else// phpcs:ignore
+                if ($c) {
+                } else if ($d) {
+                }
+
+                PHP,
+        );
+    }
 }

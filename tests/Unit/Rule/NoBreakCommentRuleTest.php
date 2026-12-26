@@ -178,4 +178,100 @@ final class NoBreakCommentRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testLeavesACaseWithAConditionalExitAlone(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                switch ($a) {
+                    case 1:
+                        $b or exit;
+                        // no break
+                    case 2:
+                        $b || die();
+                    case 3:
+                        $b ?: exit;
+                        // no break
+                    case 4:
+                        g();
+                        // no break
+                    case 5:
+                        exit;
+                    case 6:
+                        h();
+                }
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                switch ($a) {
+                    case 1:
+                        $b or exit;
+                        // no break
+                    case 2:
+                        $b || die();
+                    case 3:
+                        $b ?: exit;
+                        // no break
+                    case 4:
+                        g();
+                    case 5:
+                        exit;
+                    case 6:
+                        h();
+                }
+
+                PHP,
+        );
+    }
+
+    public function testDoesNotCutACaseExpressionShort(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                switch ($a) {
+                    case $b ? 1 : 2:
+                    case $b ?: 2:
+                    case fn (): int => 1:
+                    case ($b ? 1 : 2):
+                    case f(x: 1):
+                    case (function () { return 1; })():
+                        break;
+                    case $b ? 3 : 4:
+                        g();
+                    case ($b ? 5 : 6):
+                        g();
+                        // no break
+                    case 7:
+                        h();
+                }
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                switch ($a) {
+                    case $b ? 1 : 2:
+                    case $b ?: 2:
+                    case fn (): int => 1:
+                    case ($b ? 1 : 2):
+                    case f(x: 1):
+                    case (function () { return 1; })():
+                        break;
+                    case $b ? 3 : 4:
+                        g();
+                    case ($b ? 5 : 6):
+                        g();
+                    case 7:
+                        h();
+                }
+
+                PHP,
+        );
+    }
 }
