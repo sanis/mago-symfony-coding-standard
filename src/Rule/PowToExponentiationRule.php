@@ -128,7 +128,10 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
         for ($i = $call->open; $i < $call->close; ++$i) {
             if (
                 $tokens->is($i, T_ELLIPSIS)
-                && !($tokens->is($tokens->previous($i), ord('(')) && $tokens->is($tokens->next($i), ord(')')))
+                && !(
+                    $tokens->is($tokens->previous($i), ord('('))
+                    && $tokens->is($tokens->next($i), ord(')'))
+                )
             ) {
                 return true;
             }

@@ -108,7 +108,11 @@ final class Rewrite
         $this->delete($i);
     }
 
-    /** Adds a space where removing tokens would join two into one, as in `return!$a` or `1 .$b`. */
+    /**
+     * Adds a space where removing tokens would join two into one, as in `return!$a`
+     * or `1 .$b`. It looks past a `)` before a removed one, which another issue may
+     * remove in the same pass.
+     */
     private function apart(int $first, int $last, string $text): string
     {
         $previous = $first - 1;
