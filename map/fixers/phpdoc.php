@@ -17,7 +17,7 @@ return [
     ),
     'no_superfluous_phpdoc_tags' => Entry::extension(
         'no_superfluous_phpdoc_tags',
-        'Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; and counts a parameter in a comment right after the `)` as declared.',
+        'Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; counts a parameter in a comment right after the `)` as declared; and keeps a `@var` whose `$this` type touches the end of the comment, such as `/** @var $this*/`.',
     ),
     'phpdoc_align' => Entry::extension('phpdoc_align'),
     'phpdoc_annotation_without_dot' => Entry::extension('phpdoc_annotation_without_dot'),
