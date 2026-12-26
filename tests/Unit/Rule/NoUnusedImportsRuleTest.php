@@ -75,14 +75,37 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
     #[DataProvider('importsFollowedByAComment')]
     public function testRemovesAnImportOfTheOwnNamespaceFollowedByAComment(string $input): void
     {
-        $this->assertFixes("<?php\nnamespace N;\n\n// c\n// b\nuse Y\\C;\n\nnew C();\n", $input);
+        $this->assertFixes("<?php\nnamespace N;\n\n// c// d\nuse Y\\C;\n\nnew C();\n", $input);
     }
 
     /** @return iterable<string, array{string}> */
     public static function importsFollowedByAComment(): iterable
     {
-        yield 'on its line' => ["<?php\nnamespace N;\n\n// c\nuse N\\B; // b\nuse Y\\C;\n\nnew C();\n"];
-        yield 'on the next' => ["<?php\nnamespace N;\n\n// c\nuse N\\B;\n// b\nuse Y\\C;\n\nnew C();\n"];
+        yield 'on its line' => ["<?php\nnamespace N;\n\n// c\nuse N\\B; // d\nuse Y\\C;\n\nnew C();\n"];
+        yield 'on the next' => ["<?php\nnamespace N;\n\n// c\nuse N\\B;\n// d\nuse Y\\C;\n\nnew C();\n"];
+    }
+
+    #[DataProvider('blockCommentsLeftOnTheLine')]
+    public function testKeepsAnImportBehindABlockCommentThatARemovalLeaves(string $expected, string $input): void
+    {
+        $this->assertFixes("<?php\nnamespace N;\n\n$expected", "<?php\nnamespace N;\n\n$input");
+    }
+
+    /** @return iterable<string, array{string, string}> the expected code and the code to fix */
+    public static function blockCommentsLeftOnTheLine(): iterable
+    {
+        $expected = "// c/* x */\nuse N\\B;\nuse Y\\C;\n\nnew C();\n";
+
+        yield 'from a group' => [$expected, "// c\nuse Y\\{U, /* x */ V};\nuse N\\B;\nuse Y\\C;\n\nnew C();\n"];
+        yield 'from before a `;`' => [$expected, "// c\nuse Y\\U /* x */;\nuse N\\B;\nuse Y\\C;\n\nnew C();\n"];
+        yield 'from an import of the own namespace' => [
+            "// c/* m */\nuse Y\\C;\n\nnew C();\n",
+            "// c\nuse /* m */ N\\B;\n\nuse N\\E;\nuse Y\\C;\n\nnew C();\n",
+        ];
+        yield 'before a docblock' => [
+            "// c/* x */\nuse N\\B;\n/** doc */\nfunction f() {}\n",
+            "// c\nuse Y\\U /* x */;\nuse N\\B;\n/** doc */\nfunction f() {}\n",
+        ];
     }
 
     public function testRemovesAnImportWhoseCommentKeepsItsLineBreak(): void

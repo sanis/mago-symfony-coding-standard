@@ -89,7 +89,7 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 5 done, 9 partial, 9 reported without a fix, 18 needing an extension rule (16 with nothing yet, 2 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 4 done, 10 partial, 9 reported without a fix, 18 needing an extension rule (16 with nothing yet, 2 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 

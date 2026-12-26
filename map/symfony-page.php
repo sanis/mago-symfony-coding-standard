@@ -44,7 +44,8 @@ return [
         PageItem::checkedBy('No `else`, `elseif` or `break` after a branch that returns or throws.', 'no_useless_else')
             ->noting('Disagreement: Symfony\'s set keeps some of them.'),
         PageItem::checkedBy('No spaces around the brackets of an offset.', 'no_spaces_around_offset'),
-        PageItem::checkedBy('A `use` statement for every class outside the global namespace.', 'fully_qualified_strict_types', 'global_namespace_import'),
+        PageItem::checkedBy('A `use` statement for every class outside the global namespace.', 'fully_qualified_strict_types', 'global_namespace_import')
+            ->noting('Names are shortened where an import exists; a missing import is not added or reported.', inPart: true),
         PageItem::checkedBy('`null` last in a union type, also in PHPDoc.', 'ordered_types', 'phpdoc_types_order'),
     ],
     'Naming' => [

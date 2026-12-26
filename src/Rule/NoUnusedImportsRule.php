@@ -74,7 +74,11 @@ final class NoUnusedImportsRule extends AbstractImportRule
     private function restoreIfCommentedOut(Buffer $tokens, Import $import): void
     {
         $comment = $tokens->nonEmptySibling($import->start, -1);
-        if (null === $comment || !$tokens->isComment($comment) || str_starts_with($tokens->text($comment), '/*')) {
+        while (null !== $comment && 1 === preg_match('#^(?:/\*|[ \t]+\z)#', $tokens->text($comment))) {
+            $comment = $tokens->nonEmptySibling($comment, -1);
+        }
+
+        if (null === $comment || !$tokens->isComment($comment)) {
             return;
         }
 
