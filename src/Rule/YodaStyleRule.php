@@ -56,6 +56,7 @@ final class YodaStyleRule extends AbstractCodeRule
         T_CASE,
         T_DOUBLE_ARROW,
         T_ECHO,
+        T_ELLIPSIS,
         T_GOTO,
         T_LOGICAL_AND,
         T_LOGICAL_OR,
@@ -100,6 +101,10 @@ final class YodaStyleRule extends AbstractCodeRule
             $rightIsVariable = $this->isVariable($code, ...$right);
             // Only a variable on one side, and only when it is on the left.
             if ($leftIsVariable === $rightIsVariable || !$leftIsVariable || $code->is($left[0], '(')) {
+                continue;
+            }
+
+            if ($this->readsVariable($code, ...$right)) {
                 continue;
             }
 
@@ -304,6 +309,17 @@ final class YodaStyleRule extends AbstractCodeRule
         }
 
         return !$this->isConstant($code, $start, $end);
+    }
+
+    private function readsVariable(Code $code, int $start, int $end): bool
+    {
+        for ($i = $start; $i <= $end; ++$i) {
+            if ($code->is($i, T_VARIABLE, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isConstant(Code $code, int $start, int $end): bool

@@ -68,4 +68,67 @@ final class YodaStyleRuleTest extends AbstractRuleTestCase
             $program,
         );
     }
+
+    public function testKeepsTheOrderOfEvaluation(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            class Counter
+            {
+                public $n = 0;
+
+                public function next()
+                {
+                    return ++$this->n;
+                }
+            }
+
+            $a = [5, 4];
+            var_export(array_shift($a) === $a[0] + 1);
+
+            $i = 0;
+            $a = [9, -1];
+            var_export($i++ === $a[$i] + 1);
+
+            $o = new Counter();
+            var_export($o->next() === $o->{"n"} + 0);
+
+            $o = new Counter();
+            $n = 'n';
+            var_export($o->next() === $o->$n);
+
+            PHP;
+
+        $this->assertKeepsBehaviour('truetruetruetrue', $program);
+        $this->assertAccepts($program);
+    }
+
+    public function testComparesWhatIsSpread(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                f(...null === $x ? [] : [$x]);
+                $y = [...null === $x ? [] : $x];
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                f(...$x === null ? [] : [$x]);
+                $y = [...$x === null ? [] : $x];
+
+                PHP,
+        );
+        $this->assertAccepts(
+            <<<'PHP'
+                <?php
+
+                f(...$x === $y ? [] : [$x]);
+
+                PHP,
+        );
+    }
 }

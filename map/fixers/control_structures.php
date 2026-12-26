@@ -22,5 +22,5 @@ return [
     'switch_case_semicolon_to_colon' => Entry::builtin('deprecated-switch-semicolon', '', '8.5'),
     'switch_case_space' => Entry::formatter(),
     'switch_continue_to_break' => Entry::builtin('switch-continue-to-break'),
-    'yoda_style' => Entry::extension('yoda_style'),
+    'yoda_style' => Entry::extension('yoda_style', 'Unlike PHP-CS-Fixer, leaves a comparison alone when its right side is an expression such as `$a[0] + 1` or `$o->$name`, since swapping would change the order of evaluation.'),
 ];
