@@ -21,7 +21,7 @@ abstract class AbstractDocBlockRule extends AbstractEditRule
 
         foreach ($tokens->all as $index => $token) {
             if ($token->is(T_DOC_COMMENT)) {
-                yield [$token->pos, $token->pos + strlen($token->text), $this->fix($token->text, $index, $tokens, $state)];
+                yield $index => [$token->pos, $token->pos + strlen($token->text), $this->fix($token->text, $index, $tokens, $state)];
             }
         }
     }

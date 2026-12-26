@@ -75,7 +75,7 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
                 }
             }
 
-            yield [$space->pos, $space->pos + strlen($space->text), (string) strrchr($space->text, "\n")];
+            yield $index + 1 => [$space->pos, $space->pos + strlen($space->text), (string) strrchr($space->text, "\n")];
         }
     }
 }

@@ -15,8 +15,8 @@ use Mago\Sdk\Syntax\NodeKind;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * A rule about docblocks that reports each range of the file it replaces, which
- * may reach the code around a comment, such as the whitespace next to it.
+ * A rule about docblocks that reports an issue on one token, with a fix that may
+ * reach the code around it, such as the whitespace next to a comment.
  */
 abstract class AbstractEditRule implements Rule
 {
@@ -35,16 +35,18 @@ abstract class AbstractEditRule implements Rule
     final public function lint(LintContext $context): void
     {
         $code = $context->file->contents;
-        foreach ($this->edits(new Tokens($code)) as [$start, $end, $replacement]) {
+        $tokens = new Tokens($code);
+        foreach ($this->edits($tokens) as $index => [$start, $end, $replacement]) {
             $context->cancellation->throwIfCancelled();
 
             if (substr($code, $start, $end - $start) === $replacement) {
                 continue;
             }
 
-            $span = new Span($start, $end);
+            $token = $tokens->all[$index];
             $context->report(
-                Issue::new($this->message(), $span)->withEdit(TextEdit::replace($span, $replacement)),
+                Issue::new($this->message(), new Span($token->pos, $token->pos + strlen($token->text)))
+                    ->withEdit(TextEdit::replace(new Span($start, $end), $replacement)),
             );
         }
     }
@@ -57,8 +59,9 @@ abstract class AbstractEditRule implements Rule
     abstract protected function message(): string;
 
     /**
-     * @return iterable<array{int, int, string}> the start and end offset to replace, and with what;
-     *                                           one that changes nothing is not reported
+     * @return iterable<int, array{int, int, string}> by the index of the token to report on, the
+     *                                                start and end offset to replace, and with
+     *                                                what; one that changes nothing is not reported
      */
     abstract protected function edits(Tokens $tokens): iterable;
 

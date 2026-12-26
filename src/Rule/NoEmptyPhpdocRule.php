@@ -63,7 +63,7 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
 
             $afterRemoved = true;
 
-            yield [$start, $end, $replacement];
+            yield $index => [$start, $end, $replacement];
         }
     }
 }

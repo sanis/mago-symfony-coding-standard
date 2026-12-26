@@ -75,21 +75,32 @@ final class MagoWorkspace
      */
     public function report(array $sources, string $php, array $rules): array
     {
-        $counts = array_fill_keys(array_keys($sources), 0);
-        $this->inDirectory($sources, $php, function (string $directory) use ($rules, &$counts): void {
+        return array_map(count(...), $this->lines($sources, $php, $rules));
+    }
+
+    /**
+     * @param array<array-key, string> $sources
+     * @param list<string>             $rules
+     *
+     * @return array<array-key, list<int>> the line of every issue the rules report in each source
+     */
+    public function lines(array $sources, string $php, array $rules): array
+    {
+        $lines = array_fill_keys(array_keys($sources), []);
+        $this->inDirectory($sources, $php, function (string $directory) use ($rules, &$lines): void {
             $output = $this->mago(
                 $directory,
                 ['lint', '--only', implode(',', $rules), '--reporting-format', 'emacs'],
             );
             // Parse errors are listed the same way, so only the asked rules are counted.
             $codes = implode('|', array_map(static fn (string $rule): string => preg_quote($rule, '~'), $rules));
-            preg_match_all(sprintf('~(?:^|/)src/([\w-]+)\.php:\d+:\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
-            foreach ($matches[1] as $name) {
-                ++$counts[$name];
+            preg_match_all(sprintf('~(?:^|/)src/([\w-]+)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
+            foreach ($matches[1] as $match => $name) {
+                $lines[$name][] = (int) $matches[2][$match];
             }
         });
 
-        return $counts;
+        return $lines;
     }
 
     /**

@@ -36,7 +36,7 @@ abstract class AbstractAnnotationRemovalRule extends AbstractEditRule
 
             $content = $doc->getContent();
 
-            yield '' === $content
+            yield $index => '' === $content
                 ? $this->removal($tokens, $index)
                 : [$token->pos, $token->pos + strlen($token->text), $content];
         }
