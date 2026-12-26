@@ -68,6 +68,28 @@ final class Tokens
         return null;
     }
 
+    /** The index of the bracket opening the `)`, `]` or `}` at `$close`. */
+    public function blockStart(int $close): ?int
+    {
+        $depth = 0;
+        [$closing, $openings] = match ($this->all[$close]->text) {
+            ')' => [ord(')'), [ord('(')]],
+            ']' => [ord(']'), [ord('['), T_ATTRIBUTE]],
+            default => [ord('}'), [ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES]],
+        };
+
+        for ($i = $close; $i >= 0; --$i) {
+            $token = $this->all[$i];
+            if ($token->id === $closing) {
+                ++$depth;
+            } elseif ($token->is($openings) && --$depth === 0) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
     /** The index of the bracket closing the `(`, `[`, `{` or `#[` at `$open`. */
     public function blockEnd(int $open): ?int
     {

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
 /** The operator, closure and expression rules, all at once. */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class ExpressionRulesTest extends TestCase
 {
     private const FIXERS = [
@@ -184,6 +184,139 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
+    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    public function testTheyReadAnOperandAndALabelAsPhpCsFixerDoes(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            foo(); self::$n = 2 * self::$n;
+            if ($a) { self::$n = 2 * self::$n; }
+            foo(self::$n = 2 * self::$n);
+
+            switch ($x) {
+                case Foo::BAR: $a = $a . 'x';
+                case -1: $a = $a . 'x';
+                case foo(): $a = $a . 'x';
+                case \X: $a = $a . 'x';
+                case 1: $a = $a . 'y';
+                case X: $a = $a . 'y';
+                default: $a = $a . 'y';
+            }
+
+            label: $a = $a . 'x';
+            if ($x): $a = $a . 'y'; else: $a = $a . 'y'; endif;
+            foo(b: $a = $a . 'x');
+            foo(default: $a = $a . 'x');
+            foo(else: $a = $a . 'x');
+            if ($x) $a = $a . 'y';
+
+            $m = (new Foo())->x() * $m;
+            $m = (new Foo()) * $m;
+            $m = [1, 2][0] * $m;
+            $m = $n[0]->x() * $m;
+            $m = namespace\X * $m;
+            $m = foo(new Foo()) * $m;
+
+            $s = "\0" . "Foo";
+            $s = "\x4" . "g";
+            $s = "\4" . "8";
+            $s = "\u" . "a";
+
+            PHP;
+        $expected = <<<'PHP'
+            <?php
+
+            foo(); self::$n = 2 * self::$n;
+            if ($a) { self::$n *= 2  ; }
+            foo(self::$n *= 2  );
+
+            switch ($x) {
+                case Foo::BAR: $a = $a . 'x';
+                case -1: $a = $a . 'x';
+                case foo(): $a = $a . 'x';
+                case \X: $a = $a . 'x';
+                case 1: $a .= 'y';
+                case X: $a .= 'y';
+                default: $a .= 'y';
+            }
+
+            label: $a = $a . 'x';
+            if ($x): $a .= 'y'; else: $a .= 'y'; endif;
+            foo(b: $a = $a . 'x');
+            foo(default: $a = $a . 'x');
+            foo(else: $a = $a . 'x');
+            if ($x) $a .= 'y';
+
+            $m = (new Foo())->x() * $m;
+            $m = (new Foo()) * $m;
+            $m = [1, 2][0] * $m;
+            $m *= $n[0]->x()  ;
+            $m = namespace\X * $m;
+            $m *= foo(new Foo())  ;
+
+            $s = "\0Foo";
+            $s = "\x4g";
+            $s = "\48";
+            $s = "\ua";
+
+            PHP;
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
+    public function testAClassWrittenInsideAnotherHasMethodsOfItsOwn(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            class C
+            {
+                public static function create() {}
+
+                public function make()
+                {
+                    $inner = new class {
+                        public function create() {}
+                    };
+
+                    return fn () => self::create();
+                }
+            }
+
+            class D
+            {
+                public function create() {}
+
+                public function make()
+                {
+                    return [
+                        function () {
+                            return new class {
+                                public function make()
+                                {
+                                    return self::create();
+                                }
+                            };
+                        },
+                        function () {
+                            return new class(self::create()) {};
+                        },
+                    ];
+                }
+            }
+
+            PHP;
+        $expected = str_replace(
+            ['return fn ()', "return [\n            function () {"],
+            ['return static fn ()', "return [\n            static function () {"],
+            $source,
+        );
+        self::assertSame(2, substr_count($expected, 'static f') - substr_count($source, 'static f'));
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
     public function testAHomoglyphThatWouldMergeTwoNamesIsReportedWithoutAFix(): void
     {
         $source = <<<'PHP'
@@ -223,6 +356,9 @@ final class ExpressionRulesTest extends TestCase
             $s = "$"."t";
             $u = "{"."$v";
             $w = "\x4"."1";
+            $w = "\X4"."1";
+            $w = "\4"."1";
+            $w = "\u"."{41}";
             $x = "$y->z"."a";
 
             class A

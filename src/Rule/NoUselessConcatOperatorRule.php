@@ -24,6 +24,9 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class NoUselessConcatOperatorRule extends AbstractTokenRule
 {
+    /** An escape sequence that may go on, and what it would take for its own. */
+    private const CUT_ESCAPES = ['[xX][0-9a-fA-F]?' => '[0-9a-fA-F]', '[0-7]{1,2}' => '[0-7]', 'u' => '\{'];
+
     protected function fixerName(): string
     {
         return 'no_useless_concat_operator';
@@ -173,8 +176,10 @@ final class NoUselessConcatOperatorRule extends AbstractTokenRule
         }
 
         // An escape sequence cut short, such as `"\x4"."1"`.
-        if (1 === preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\(?:x[0-9a-fA-F]?|[0-7]{1,2}|u)$/', $head) && 1 === preg_match('/^[0-9a-fA-F{]/', $tail)) {
-            return null;
+        foreach (self::CUT_ESCAPES as $escape => $rest) {
+            if (1 === preg_match('/(?<!\\\\)(?:\\\\\\\\)*\\\\(?:'.$escape.')\z/', $head) && 1 === preg_match('/^'.$rest.'/', $tail)) {
+                return null;
+            }
         }
 
         $leftParts = $this->parts($left);

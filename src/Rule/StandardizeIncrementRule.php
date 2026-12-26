@@ -104,12 +104,8 @@ final class StandardizeIncrementRule extends AbstractTokenRule
             return false;
         }
 
-        for ($i = $index - 1; $i >= 0; --$i) {
-            if ($tokens->is($i, ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES) && $tokens->blockEnd($i) === $index) {
-                return $tokens->is($tokens->previous($i), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, ord('$'));
-            }
-        }
+        $open = $tokens->blockStart($index);
 
-        return false;
+        return null !== $open && $tokens->is($tokens->previous($open), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, ord('$'));
     }
 }

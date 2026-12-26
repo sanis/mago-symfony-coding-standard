@@ -97,22 +97,7 @@ final class StaticLambdaRule extends AbstractTokenRule
 
     private function mayReachThis(Tokens $tokens, Nodes $nodes, int $first, int $last): bool
     {
-        // The methods of a class have a `$this` of their own.
-        $skipped = [];
-        foreach ($nodes->of(...FunctionBodies::CLASS_LIKE) as $class) {
-            $open = FunctionBodies::classBody($tokens, $nodes, $class);
-            if (null !== $open && $open > $first) {
-                $skipped[$open] = $tokens->blockEnd($open) ?? $open;
-            }
-        }
-
-        for ($i = $first; $i <= $last; ++$i) {
-            if (isset($skipped[$i])) {
-                $i = $skipped[$i];
-
-                continue;
-            }
-
+        foreach ($this->outsideClasses($tokens, $nodes, $first, $last) as $i) {
             $token = $tokens->all[$i];
             if (
                 $token->is(T_VARIABLE)
@@ -128,24 +113,59 @@ final class StaticLambdaRule extends AbstractTokenRule
         return false;
     }
 
-    /** Whether the body calls, on its own class, a method declared there without `static`. */
-    private function callsInstanceMethod(Tokens $tokens, Nodes $nodes, Node $function, int $first, int $last): bool
+    /**
+     * The tokens of a body, those of the classes written in it aside: their
+     * methods have a `$this` and a `self` of their own.
+     *
+     * @return iterable<int>
+     */
+    private function outsideClasses(Tokens $tokens, Nodes $nodes, int $first, int $last): iterable
     {
-        $class = null;
-        foreach ($nodes->file->getAncestors($function) as $ancestor) {
-            if (in_array($ancestor->kind, [NodeKind::Class_, NodeKind::Trait, NodeKind::Enum, NodeKind::AnonymousClass], true)) {
-                $class = $ancestor;
-
-                break;
+        $skipped = [];
+        foreach ($nodes->of(...FunctionBodies::CLASS_LIKE) as $class) {
+            $open = FunctionBodies::classBody($tokens, $nodes, $class);
+            if (null !== $open && $open > $first) {
+                $skipped[$open] = $tokens->blockEnd($open) ?? $open;
             }
         }
 
+        for ($i = $first; $i <= $last; ++$i) {
+            if (isset($skipped[$i])) {
+                $i = $skipped[$i];
+
+                continue;
+            }
+
+            yield $i;
+        }
+    }
+
+    /** The class, or its like, that a node stands in. */
+    private function classOf(Nodes $nodes, Node $node): ?Node
+    {
+        foreach ($nodes->file->getAncestors($node) as $ancestor) {
+            if (in_array($ancestor->kind, FunctionBodies::CLASS_LIKE, true)) {
+                return $ancestor;
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the body calls, on its own class, a method declared there without `static`. */
+    private function callsInstanceMethod(Tokens $tokens, Nodes $nodes, Node $function, int $first, int $last): bool
+    {
+        $class = $this->classOf($nodes, $function);
         if (null === $class) {
             return false;
         }
 
         $methods = [];
         foreach ($nodes->file->getDescendants($class, NodeKind::Method) as $method) {
+            if ($this->classOf($nodes, $method)?->id !== $class->id) {
+                continue;
+            }
+
             $name = $nodes->child($method, NodeKind::LocalIdentifier);
             $static = false;
             foreach ($nodes->children($method) as $child) {
@@ -163,7 +183,7 @@ final class StaticLambdaRule extends AbstractTokenRule
             $own[] = strtolower($nodes->text($className));
         }
 
-        for ($i = $first; $i <= $last; ++$i) {
+        foreach ($this->outsideClasses($tokens, $nodes, $first, $last) as $i) {
             if (!$tokens->is($i, T_DOUBLE_COLON) || !in_array(strtolower($tokens->all[(int) $tokens->previous($i)]->text), $own, true)) {
                 continue;
             }
