@@ -45,6 +45,8 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
     {
         $declarations = new Declarations($tokens);
         $classes = (new ClassElements($tokens))->all;
+        $calling = [];
+        $kept = [];
         foreach ($classes as $class) {
             // In a namespace such a method is no constructor.
             if (T_CLASS !== $class->kind || null === $class->name || null !== $declarations->namespaceAt($class->keyword)) {
@@ -58,17 +60,26 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
                 }
             }
 
-            yield from $this->constructor($tokens, $class, $class->name, $nested);
-            yield from $this->parentCalls($tokens, $class, $nested);
+            $changes = iterator_to_array($this->constructor($tokens, $class, $class->name, $nested), false);
+            if ([] === $changes && null !== $class->method($class->name)) {
+                $kept[] = strtolower($class->name);
+            }
+
+            yield from $changes;
+            $calling[] = [$class, $nested];
+        }
+
+        foreach ($calling as [$class, $nested]) {
+            yield from $this->parentCalls($tokens, $class, $nested, $kept);
         }
     }
 
     /**
      * @param list<array{int, int}> $nested the bodies of the classes inside, whose calls are their own
      *
-     * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
+     * @return \Generator<array{int, non-empty-list<array{int, int, string}>}>
      */
-    private function constructor(Tokens $tokens, ClassLike $class, string $name, array $nested): iterable
+    private function constructor(Tokens $tokens, ClassLike $class, string $name, array $nested): \Generator
     {
         $old = $this->function($tokens, $class, $name);
         if (null === $old || null === $old->nameIndex || null !== $old->modifier('abstract', 'static')) {
@@ -108,7 +119,7 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         $arguments = $this->arguments($tokens, $old);
         if ($this->onlyCalls($tokens, $old, '__construct', $arguments)) {
             yield [$old->nameIndex, [$this->removal($tokens, $old)]];
-        } elseif (!$typed && $this->onlyCalls($tokens, $new, $name, $arguments)) {
+        } elseif (!$typed && $this->onlyCalls($tokens, $new, $name, $arguments) && $this->takesTheSame($tokens, $old, $new)) {
             yield [$old->nameIndex, [$this->removal($tokens, $new), $rename]];
         }
     }
@@ -117,16 +128,21 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
      * A call of the parent's constructor by the parent's name.
      *
      * @param list<array{int, int}> $nested
+     * @param list<string>          $kept   the classes whose old-style constructor stays
      *
      * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
      */
-    private function parentCalls(Tokens $tokens, ClassLike $class, array $nested): iterable
+    private function parentCalls(Tokens $tokens, ClassLike $class, array $nested, array $kept): iterable
     {
         if (null === $class->extends || !$tokens->is($class->extends, T_STRING)) {
             return;
         }
 
         $parent = $tokens->all[$class->extends]->text;
+        if (\in_array(strtolower($parent), $kept, true)) {
+            return;
+        }
+
         foreach (['parent', $parent] as $scope) {
             foreach ($this->calls($tokens, $class->open, $class->close, $nested, $scope, $parent, static: true) as [$object, , $method]) {
                 yield [$method, [[$object, $object, 'parent'], [$method, $method, '__construct']]];
@@ -193,6 +209,28 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
         $body = null === $close ? null : $tokens->nextOf($close, '{');
 
         return null === $body || $body > $method->end ? $method->end : $body;
+    }
+
+    /** Whether both declare one parameter list, and none that collects arguments. */
+    private function takesTheSame(Tokens $tokens, ClassMember $old, ClassMember $new): bool
+    {
+        $parameters = $this->parameters($tokens, $old);
+
+        return $parameters === $this->parameters($tokens, $new) && !\in_array('...', $parameters, true);
+    }
+
+    /** @return list<string> the code from `(` to `)` of the signature */
+    private function parameters(Tokens $tokens, ClassMember $method): array
+    {
+        $code = [];
+        $open = (int) $tokens->next((int) $method->nameIndex);
+        for ($i = $open, $close = (int) $tokens->blockEnd($open); $i <= $close; ++$i) {
+            if (!$tokens->all[$i]->isIgnorable()) {
+                $code[] = $tokens->all[$i]->text;
+            }
+        }
+
+        return $code;
     }
 
     /** @return list<string> the variables of the signature, in order */
