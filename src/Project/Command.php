@@ -28,9 +28,13 @@ final class Command
      */
     public static function checks(): array
     {
-        $files = glob(__DIR__.'/Check/*Check.php');
+        $files = scandir(__DIR__.'/Check');
         $checks = [];
         foreach (false === $files ? [] : $files as $file) {
+            if (!str_ends_with($file, 'Check.php')) {
+                continue;
+            }
+
             /** @var class-string<CheckInterface> $class */
             $class = __NAMESPACE__.'\\Check\\'.basename($file, '.php');
             $check = new $class();

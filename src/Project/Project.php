@@ -98,12 +98,12 @@ final class Project
         return $content;
     }
 
-    /** @return list<string> `services.yaml` and what belongs to it in production */
+    /** @return list<string> `services.yaml` and `services_prod.yaml`, as far as they are there */
     public function serviceFiles(): array
     {
         $config = $this->dir('config');
 
-        return $this->yamlFiles('~^'.preg_quote($config, '~').'/(services(_prod)?\.yaml|services/(prod/)?[^/]+\.yaml)$~');
+        return $this->yamlFiles('~^'.preg_quote($config, '~').'/services(_prod)?\.yaml$~');
     }
 
     /** @return list<string> the files of `config/packages/` that apply in production */

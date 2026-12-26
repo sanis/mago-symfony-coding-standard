@@ -174,6 +174,10 @@ final class ChecksTest extends TestCase
             ],
             [],
         ];
+        yield 'a services file Symfony does not load' => [
+            ['config/services/extra.yaml' => "parameters:\n    locale: en\nservices:\n    _defaults:\n        public: true\n"],
+            [],
+        ];
         yield 'public services' => [
             ['config/services.yaml' => "services:\n    _defaults:\n        public: true\n    App\\Mailer:\n        public: true\n"],
             ['config/services.yaml:3 note public-service', 'config/services.yaml:5 note public-service'],
@@ -337,6 +341,35 @@ final class ChecksTest extends TestCase
             self::assertStringContainsString($path.' problem:', $output);
         }
 
+        self::assertStringContainsString('4 problems, 0 notes.', $output);
+    }
+
+    public function testTheChecksRunFromAnInstallPathThatReadsAsAPattern(): void
+    {
+        $root = $this->create(['composer.json' => self::APPLICATION['composer.json']]);
+        $install = $root.'/[client] app';
+        mkdir($install.'/Check', 0o777, true);
+        $source = dirname(__DIR__, 3).'/src/Project/';
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($source, \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            copy($file->getPathname(), $install.'/'.substr($file->getPathname(), strlen($source)));
+        }
+
+        file_put_contents($install.'/run.php', <<<'PHP'
+            <?php
+            spl_autoload_register(static function (string $class): void {
+                $file = str_replace(['Sanis\\MagoSymfony\\Project\\', '\\'], ['', '/'], $class);
+                require __DIR__.'/'.$file.'.php';
+            });
+            exit((new Sanis\MagoSymfony\Project\Command(STDOUT, STDERR))->run([$argv[1]]));
+            PHP);
+
+        $process = proc_open([PHP_BINARY, $install.'/run.php', $root], [1 => ['pipe', 'w']], $pipes);
+        self::assertNotFalse($process);
+        $output = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+
+        self::assertSame(1, proc_close($process), $output);
         self::assertStringContainsString('4 problems, 0 notes.', $output);
     }
 
