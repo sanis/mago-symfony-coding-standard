@@ -6,8 +6,9 @@ namespace Sanis\MagoSymfony\Syntax;
 
 /**
  * A rule that rewrites the mode of `fopen()`, where it is written as one string.
- * Unlike the other rules of {@see AbstractFunctionCallRule} it keeps the name of
- * the function, so of two such fixes of one call Mago applies one per pass.
+ * Unlike what {@see AbstractFunctionCallRule} says of its rules, the name of the
+ * function stays. Two such fixes of one call overlap at the mode, so Mago applies
+ * one per pass.
  *
  * Ported from `AbstractFopenFlagFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
