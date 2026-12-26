@@ -118,8 +118,8 @@ Elsewhere:
 - With `--potentially-unsafe`, fixes can change what code does:
   `no-alias-function` and `str-contains` or `str-starts-with` also rewrite calls
   to a namespace's own function of that name, `str-starts-with` rewrites
-  `strpos() == 0`, and `prefer-self` replaces the class name inside closures
-  (`A::class`, `A::X`, `new A()`, `A::f()`) even where they may be rebound.
+  `strpos() == 0`, and `symfony/modern_serialization_methods` renames `__sleep`
+  without changing what it returns, though `__serialize` has to return the data.
 - `yoda-conditions` also swaps comparisons with arrays and function calls that
   PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
   changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as

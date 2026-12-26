@@ -1,8 +1,0 @@
-{
-    "missed": {
-        "`no-null-property-init` does not see `\\null`.": [
-            "testFix:53841323a8",
-            "testFix:e40b9046c9"
-        ]
-    }
-}

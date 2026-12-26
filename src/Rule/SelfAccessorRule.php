@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Rule;
+
+use Mago\Sdk\Linter\LintContext;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
+use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\Syntax\ClassElements;
+use Sanis\MagoSymfony\Syntax\ClassLike;
+use Sanis\MagoSymfony\Syntax\Declarations;
+use Sanis\MagoSymfony\Syntax\Tokens;
+
+/**
+ * PHP-CS-Fixer `self_accessor`: inside a class or interface, writes its own
+ * name as `self` after `new` and `instanceof`, before `::` and in method
+ * signatures. Closures, arrow functions, anonymous classes and functions
+ * declared inside a method are left alone: `self` may mean another class there.
+ *
+ * Ported from `SelfAccessorFixer` (MIT, see THIRD_PARTY_NOTICES.md).
+ */
+final class SelfAccessorRule extends AbstractCodeRule
+{
+    protected function fixerName(): string
+    {
+        return 'self_accessor';
+    }
+
+    protected function name(): string
+    {
+        return 'Self accessor';
+    }
+
+    protected function message(): string
+    {
+        return 'Use `self` instead of the name of the class itself.';
+    }
+
+    protected function isRisky(): bool
+    {
+        return true;
+    }
+
+    private const SCOPES = [NodeKind::Closure, NodeKind::ArrowFunction, NodeKind::AnonymousClass, NodeKind::Function];
+
+    protected function changes(Tokens $tokens, LintContext $context): iterable
+    {
+        $classes = (new ClassElements($tokens))->all;
+        if ([] === $classes) {
+            return;
+        }
+
+        $skipped = [];
+        foreach (self::SCOPES as $kind) {
+            foreach ($context->file->getNodes($kind) as $node) {
+                $skipped[] = [$node->span->start, $node->span->end];
+            }
+        }
+
+        $declarations = new Declarations($tokens);
+        foreach ($classes as $class) {
+            if (null === $class->name || T_CLASS !== $class->kind && T_INTERFACE !== $class->kind) {
+                continue;
+            }
+
+            // A named class declared inside a method of this one is another class.
+            $nested = [];
+            foreach ($classes as $other) {
+                if ($other->keyword > $class->open && $other->close < $class->close) {
+                    $nested[] = [$tokens->all[$other->keyword]->pos, $tokens->all[$other->close]->pos + 1];
+                }
+            }
+
+            $namespace = $declarations->namespaceAt($class->keyword);
+            yield from $this->occurrences($tokens, $class, $namespace, [...$skipped, ...$nested]);
+        }
+    }
+
+    /**
+     * @param list<array{int, int}> $skipped start and end offsets
+     *
+     * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
+     */
+    private function occurrences(Tokens $tokens, ClassLike $class, ?string $namespace, array $skipped): iterable
+    {
+        $name = (string) $class->name;
+        $qualified = '\\'.(null === $namespace ? '' : $namespace.'\\').$name;
+        $signatureEnd = -1;
+
+        for ($i = $class->open + 1; $i < $class->close; ++$i) {
+            $token = $tokens->all[$i];
+            foreach ($skipped as [$start, $end]) {
+                if ($token->pos >= $start && $token->pos < $end) {
+                    continue 2;
+                }
+            }
+
+            if ($token->is(T_FUNCTION)) {
+                $open = $tokens->nextOf($i, '(');
+                $close = null === $open ? null : $tokens->blockEnd($open);
+                if (null !== $open && null !== $close) {
+                    $signatureEnd = $this->bodyStart($tokens, $close);
+                    $i = $open - 1;
+                }
+
+                continue;
+            }
+
+            $matches = $token->is(T_STRING) && 0 === strcasecmp($token->text, $name)
+                || $token->is(T_NAME_FULLY_QUALIFIED) && 0 === strcasecmp($token->text, $qualified);
+            $previous = $tokens->previous($i);
+            $next = $tokens->next($i);
+            if (!$matches || null === $previous || null === $next) {
+                continue;
+            }
+
+            if ($tokens->is($previous, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
+                continue;
+            }
+
+            // Unlike upstream, a name in a signature also has to stand where a
+            // type does, not where a constant of the same name would.
+            $isType = $i < $signatureEnd
+                && in_array($tokens->all[$previous]->text, ['(', ',', '?', '|', ':'], true)
+                && ($tokens->is($next, T_VARIABLE) || in_array($tokens->all[$next]->text, ['&', '...', '|', '{', ';'], true));
+            if (!$isType && !$tokens->is($previous, T_INSTANCEOF, T_NEW) && !$tokens->is($next, T_DOUBLE_COLON)) {
+                continue;
+            }
+
+            // `new\Foo` must not become `newself`.
+            $glued = $previous === $i - 1 && $tokens->is($previous, T_NEW, T_INSTANCEOF);
+
+            yield [$i, [[$i, $i, $glued ? ' self' : 'self']]];
+        }
+    }
+
+    /** The `{` or `;` after the parameters and return type. */
+    private function bodyStart(Tokens $tokens, int $parametersEnd): int
+    {
+        $i = $tokens->next($parametersEnd);
+        while (null !== $i && '{' !== $tokens->all[$i]->text && ';' !== $tokens->all[$i]->text) {
+            $i = $tokens->next($i);
+        }
+
+        return $i ?? $parametersEnd;
+    }
+}
