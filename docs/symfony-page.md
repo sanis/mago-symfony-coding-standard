@@ -48,7 +48,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Exceptions suffixed `Exception`. | needs an extension rule |  |  |
 | Attributes about service configuration prefixed `As`. | not possible |  | What an attribute is for cannot be read from its code. |
 | Attributes about controller arguments prefixed `Map`. | not possible |  | What an attribute is for cannot be read from its code. |
-| UpperCamelCase PHP file names. | reported | `file-name` (no exact fix) | A file named after its class, whose name is checked above. |
+| UpperCamelCase PHP file names. | done | `psr_autoloading` (done) | A file named after its class, whose name is checked above. |
 | snake_case names for Twig templates and web assets. | not possible |  | They are not PHP files. |
 | `bool`, `int` and `float` in PHPDoc and casts. | needs an extension rule | `phpdoc_scalar` (needs an extension rule), `short_scalar_cast` (needs an extension rule) |  |
 

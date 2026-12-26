@@ -21,7 +21,7 @@ does.
 | `ordered_class_elements` | `{"order":["use_trait"]}` | done | this extension | 7 of 7 |  | Symfony only asks for trait imports first. Unlike PHP-CS-Fixer, a class where the move would put code behind a `//` comment is left. |
 | `ordered_traits` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  |  |
 | `protected_to_private` |  | done | this extension | 21 of 21 |  | Unlike PHP-CS-Fixer, a `final` method or property is left, as `final private` is a warning or an error, and so is a constant of an enum that uses a trait. |
-| `psr_autoloading` |  | needs an extension rule |  | 22 |  | Mago's `file-name` reports a mismatch but over-reports on these cases. |
+| `psr_autoloading` |  | done | this extension, needs `--potentially-unsafe` | 22 of 22 |  | Only the declaration is renamed, not the references to it. Unlike PHP-CS-Fixer, a class is left when an import or PHP already holds the new name. Mago's `file-name` reports the same, so it is off. |
 | `self_accessor` |  | done | this extension, needs `--potentially-unsafe` | 24 of 24 |  | Unlike PHP-CS-Fixer, a function declared inside a method is left, and so is a constant in a signature that has the name of the class. |
 | `single_class_element_per_statement` |  | done | this extension | 43 of 43 |  | Unlike PHP-CS-Fixer, a statement with attributes is left, and `final` and the type of a constant are repeated. |
 | `single_trait_insert_per_statement` |  | partial | formatter | 9 of 11 |  |  |
