@@ -63,7 +63,7 @@ final class DoctrineAttributeCheck implements CheckInterface
     /** @return iterable<Finding> */
     private function mappingFiles(Project $project): iterable
     {
-        foreach ([...$project->files($project->dir('config')), ...$project->files($project->dir('src'))] as $file) {
+        foreach (array_unique([...$project->files($project->dir('config')), ...$project->files($project->dir('src'))]) as $file) {
             if (1 !== preg_match('~\.orm\.(xml|yml)$~', $file, $match)) {
                 continue;
             }

@@ -337,6 +337,14 @@ final class ChecksTest extends TestCase
             ],
         ];
 
+        yield 'a mapping file in a configuration directory under the source one' => [
+            [
+                'composer.json' => '{"require": {"symfony/framework-bundle": "^7.0"}, "extra": {"config-dir": "src/Resources/config/"}}',
+                'src/Resources/config/doctrine/User.orm.xml' => '<doctrine-mapping><entity name="App\Domain\User"/></doctrine-mapping>',
+            ],
+            ['src/Resources/config/doctrine/User.orm.xml problem doctrine-attribute'],
+        ];
+
         yield 'mapping files Doctrine does not load by default' => [
             [
                 'config/doctrine/User.dcm.xml' => '<doctrine-mapping><entity name="App\Domain\User"/></doctrine-mapping>',
