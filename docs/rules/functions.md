@@ -29,7 +29,7 @@ does.
 | `native_function_invocation` | `{"include":["@compiler_optimized"],"scope":"namespaced","strict":true}` | done | this extension, needs `--potentially-unsafe` | 11 of 11 |  | Unlike PHP-CS-Fixer, keeps a `\` without which the name would reach a namespace's own function or an import. |
 | `no_alias_functions` |  | done | this extension, needs `--potentially-unsafe` | 241 of 241 |  | Unlike PHP-CS-Fixer, leaves an alias where the new name would reach a namespace's own function or an import, or where the file declares either name as a global function. |
 | `no_alias_language_construct_call` |  | done | this extension | 3 of 3 |  |  |
-| `no_homoglyph_names` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  | Unlike PHP-CS-Fixer, leaves a name that `"${name}"` reads. A name whose ASCII spelling the file has already is reported without a fix, as renaming could merge two, and a person decides. |
+| `no_homoglyph_names` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  | Unlike PHP-CS-Fixer, leaves a name that `"${name}"` reads. A name whose ASCII spelling the file has already is reported without a fix, as renaming could merge two, and a person decides. Unlike PHP-CS-Fixer, also renames the name of a named argument, as it does the parameter it names. |
 | `no_unreachable_default_argument_value` |  | done | this extension, needs `--potentially-unsafe` | 28 of 28 |  |  |
 | `no_useless_concat_operator` |  | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + 'b'.'c'`, and where joining them would read a variable or an escape sequence neither holds. |
 | `no_useless_nullsafe_operator` |  | done | this extension | 2 of 2 |  |  |

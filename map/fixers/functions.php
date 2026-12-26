@@ -25,7 +25,7 @@ return [
     'native_function_invocation' => Entry::extension('native_function_invocation', 'Unlike PHP-CS-Fixer, keeps a `\\` without which the name would reach a namespace\'s own function or an import.')->potentiallyUnsafe(),
     'no_alias_functions' => Entry::extension('no_alias_functions', 'Unlike PHP-CS-Fixer, leaves an alias where the new name would reach a namespace\'s own function or an import, or where the file declares either name as a global function.')->potentiallyUnsafe(),
     'no_alias_language_construct_call' => Entry::extension('no_alias_language_construct_call'),
-    'no_homoglyph_names' => Entry::extension('no_homoglyph_names', 'Unlike PHP-CS-Fixer, leaves a name that `"${name}"` reads. A name whose ASCII spelling the file has already is reported without a fix, as renaming could merge two, and a person decides.')->potentiallyUnsafe(),
+    'no_homoglyph_names' => Entry::extension('no_homoglyph_names', 'Unlike PHP-CS-Fixer, leaves a name that `"${name}"` reads. A name whose ASCII spelling the file has already is reported without a fix, as renaming could merge two, and a person decides. Unlike PHP-CS-Fixer, also renames the name of a named argument, as it does the parameter it names.')->potentiallyUnsafe(),
     'no_unreachable_default_argument_value' => Entry::extension('no_unreachable_default_argument_value')->potentiallyUnsafe(),
     'no_useless_concat_operator' => Entry::extension('no_useless_concat_operator', 'Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + \'b\'.\'c\'`, and where joining them would read a variable or an escape sequence neither holds.'),
     'no_useless_nullsafe_operator' => Entry::extension('no_useless_nullsafe_operator'),

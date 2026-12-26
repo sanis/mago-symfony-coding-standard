@@ -41,6 +41,7 @@ final class LambdaNotUsedImportRule extends AbstractTokenRule
     {
         $nodes = new Nodes($tokens, $file);
         $reading = null;
+        $scopes = null;
         foreach ($nodes->of(NodeKind::Closure) as $closure) {
             $use = $nodes->child($closure, NodeKind::ClosureUseClause);
             $body = $nodes->child($closure, NodeKind::Block);
@@ -82,11 +83,12 @@ final class LambdaNotUsedImportRule extends AbstractTokenRule
             }
 
             // `get_defined_vars()` reads them all, which PHP-CS-Fixer overlooks.
-            $reading ??= array_map(
+            $reading ??= array_flip(array_map(
                 static fn ($call): int => $call->name,
                 GlobalFunctionCalls::of($file->contents)->named('compact', 'get_defined_vars'),
-            );
-            $unused = $this->unused($tokens, $nodes, $imports, $first, $last, $reading);
+            ));
+            $scopes ??= $this->scopes($tokens, $nodes);
+            $unused = $this->unused($tokens, $imports, $first, $last, $reading, $scopes);
             if ([] === $unused) {
                 continue;
             }
@@ -104,38 +106,40 @@ final class LambdaNotUsedImportRule extends AbstractTokenRule
         }
     }
 
-    /**
-     * @param non-empty-array<string, int> $imports
-     * @param list<int>                    $reading the calls that read variables by their names
-     *
-     * @return list<int> the tokens of the imports the body does not use
-     */
-    private function unused(Tokens $tokens, Nodes $nodes, array $imports, int $first, int $last, array $reading): array
+    /** @return array<int, int> the `}` of each body with variables of its own, by its `{` */
+    private function scopes(Tokens $tokens, Nodes $nodes): array
     {
-        // The bodies of functions and classes inside have variables of their own.
-        $skipped = [];
-        foreach ($nodes->of(NodeKind::Closure, NodeKind::Function, NodeKind::AnonymousClass) as $inner) {
-            $start = $nodes->first($inner);
-            $end = $nodes->last($inner);
-            if (null === $start || null === $end || $start <= $first || $end > $last) {
-                continue;
-            }
-
-            $block = NodeKind::AnonymousClass === $inner->kind ? null : $nodes->child($inner, NodeKind::Block);
-            $open = null === $block ? FunctionBodies::classBody($tokens, $nodes, $inner) : $nodes->first($block);
-            if (null !== $open) {
-                $skipped[$open] = max($skipped[$open] ?? 0, $end);
+        $scopes = FunctionBodies::classBodies($tokens, $nodes);
+        foreach ($nodes->of(NodeKind::Closure, NodeKind::Function) as $function) {
+            $block = $nodes->child($function, NodeKind::Block);
+            $open = null === $block ? null : $nodes->first($block);
+            $close = $nodes->last($function);
+            if (null !== $open && null !== $close) {
+                $scopes[$open] = $close;
             }
         }
 
-        for ($i = $first; $i <= $last; ++$i) {
-            if (isset($skipped[$i])) {
-                $i = $skipped[$i];
+        return $scopes;
+    }
+
+    /**
+     * @param non-empty-array<string, int> $imports
+     * @param array<int, int>              $reading the calls that read variables by their names, as keys
+     * @param array<int, int>              $scopes
+     *
+     * @return list<int> the tokens of the imports the body does not use
+     */
+    private function unused(Tokens $tokens, array $imports, int $first, int $last, array $reading, array $scopes): array
+    {
+        // The bodies of functions and classes inside have variables of their own.
+        for ($i = $first + 1; $i <= $last; ++$i) {
+            if (isset($scopes[$i])) {
+                $i = $scopes[$i];
 
                 continue;
             }
 
-            if (in_array($i, $reading, true) || FunctionBodies::isIndirect($tokens, $i)) {
+            if (isset($reading[$i]) || FunctionBodies::isIndirect($tokens, $i)) {
                 return [];
             }
 

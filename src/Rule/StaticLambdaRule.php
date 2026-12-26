@@ -49,6 +49,8 @@ final class StaticLambdaRule extends AbstractTokenRule
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         $nodes = new Nodes($tokens, $file);
+        $bodies = null;
+        $classes = null;
         foreach ($nodes->of(NodeKind::Closure, NodeKind::ArrowFunction) as $function) {
             $keyword = $this->keyword($tokens, $nodes, $function);
             $static = null !== $keyword && $tokens->is($tokens->previous($keyword), T_STATIC);
@@ -62,11 +64,13 @@ final class StaticLambdaRule extends AbstractTokenRule
 
             $first = $nodes->first($body);
             $last = $nodes->last($body);
+            $bodies ??= FunctionBodies::classBodies($tokens, $nodes);
+            $classes ??= $this->classes($nodes);
             if (
                 null === $first
                 || null === $last
-                || $this->mayReachThis($tokens, $nodes, $first, $last)
-                || $this->callsInstanceMethod($tokens, $nodes, $function, $first, $last)
+                || $this->mayReachThis($tokens, $bodies, $first, $last)
+                || $this->callsInstanceMethod($tokens, $nodes, $function, $classes, $bodies, $first, $last)
                 || $this->isBound($tokens, $nodes, $function)
             ) {
                 continue;
@@ -95,15 +99,17 @@ final class StaticLambdaRule extends AbstractTokenRule
         return null;
     }
 
-    private function mayReachThis(Tokens $tokens, Nodes $nodes, int $first, int $last): bool
+    /** @param array<int, int> $bodies */
+    private function mayReachThis(Tokens $tokens, array $bodies, int $first, int $last): bool
     {
-        foreach ($this->outsideClasses($tokens, $nodes, $first, $last) as $i) {
+        foreach ($this->outsideClasses($bodies, $first, $last) as $i) {
             $token = $tokens->all[$i];
             if (
                 $token->is(T_VARIABLE)
                 && '$this' === strtolower($token->text)
                 || $token->is(T_STRING)
                 && 'parent' === strtolower($token->text)
+                && !$this->namesArgument($tokens, $i)
                 || FunctionBodies::isIndirect($tokens, $i)
             ) {
                 return true;
@@ -113,25 +119,24 @@ final class StaticLambdaRule extends AbstractTokenRule
         return false;
     }
 
+    private function namesArgument(Tokens $tokens, int $index): bool
+    {
+        return $tokens->is($tokens->next($index), ord(':')) && $tokens->is($tokens->previous($index), ord('('), ord(','));
+    }
+
     /**
      * The tokens of a body, those of the classes written in it aside: their
      * methods have a `$this` and a `self` of their own.
      *
+     * @param array<int, int> $bodies
+     *
      * @return iterable<int>
      */
-    private function outsideClasses(Tokens $tokens, Nodes $nodes, int $first, int $last): iterable
+    private function outsideClasses(array $bodies, int $first, int $last): iterable
     {
-        $skipped = [];
-        foreach ($nodes->of(...FunctionBodies::CLASS_LIKE) as $class) {
-            $open = FunctionBodies::classBody($tokens, $nodes, $class);
-            if (null !== $open && $open > $first) {
-                $skipped[$open] = $tokens->blockEnd($open) ?? $open;
-            }
-        }
-
         for ($i = $first; $i <= $last; ++$i) {
-            if (isset($skipped[$i])) {
-                $i = $skipped[$i];
+            if (isset($bodies[$i])) {
+                $i = $bodies[$i];
 
                 continue;
             }
@@ -152,38 +157,57 @@ final class StaticLambdaRule extends AbstractTokenRule
         return null;
     }
 
-    /** Whether the body calls, on its own class, a method declared there without `static`. */
-    private function callsInstanceMethod(Tokens $tokens, Nodes $nodes, Node $function, int $first, int $last): bool
+    /**
+     * @return array<int, array{list<string>, array<string, true>}> by the id of each class with
+     *                                                              instance methods, the names it
+     *                                                              goes by and theirs
+     */
+    private function classes(Nodes $nodes): array
     {
-        $class = $this->classOf($nodes, $function);
-        if (null === $class) {
-            return false;
-        }
-
-        $methods = [];
-        foreach ($nodes->file->getDescendants($class, NodeKind::Method) as $method) {
-            if ($this->classOf($nodes, $method)?->id !== $class->id) {
-                continue;
-            }
-
+        $classes = [];
+        foreach ($nodes->of(NodeKind::Method) as $method) {
+            $class = $this->classOf($nodes, $method);
             $name = $nodes->child($method, NodeKind::LocalIdentifier);
             $static = false;
             foreach ($nodes->children($method) as $child) {
                 $static = $static || NodeKind::Modifier === $child->kind && 'static' === strtolower($nodes->text($child));
             }
 
-            if (null !== $name && !$static) {
-                $methods[strtolower($nodes->text($name))] = true;
+            if (null === $class || null === $name || $static) {
+                continue;
             }
+
+            if (!isset($classes[$class->id])) {
+                $own = ['self', 'static'];
+                $className = $nodes->child($class, NodeKind::LocalIdentifier);
+                if (null !== $className) {
+                    $own[] = strtolower($nodes->text($className));
+                }
+
+                $classes[$class->id] = [$own, []];
+            }
+
+            $classes[$class->id][1][strtolower($nodes->text($name))] = true;
         }
 
-        $own = ['self', 'static'];
-        $className = $nodes->child($class, NodeKind::LocalIdentifier);
-        if (null !== $className) {
-            $own[] = strtolower($nodes->text($className));
+        return $classes;
+    }
+
+    /**
+     * Whether the body calls, on its own class, a method declared there without `static`.
+     *
+     * @param array<int, array{list<string>, array<string, true>}> $classes
+     * @param array<int, int>                                      $bodies
+     */
+    private function callsInstanceMethod(Tokens $tokens, Nodes $nodes, Node $function, array $classes, array $bodies, int $first, int $last): bool
+    {
+        $class = $this->classOf($nodes, $function);
+        if (null === $class || !isset($classes[$class->id])) {
+            return false;
         }
 
-        foreach ($this->outsideClasses($tokens, $nodes, $first, $last) as $i) {
+        [$own, $methods] = $classes[$class->id];
+        foreach ($this->outsideClasses($bodies, $first, $last) as $i) {
             if (!$tokens->is($i, T_DOUBLE_COLON) || !in_array(strtolower($tokens->all[(int) $tokens->previous($i)]->text), $own, true)) {
                 continue;
             }

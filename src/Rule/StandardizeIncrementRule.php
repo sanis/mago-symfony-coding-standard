@@ -40,6 +40,7 @@ final class StandardizeIncrementRule extends AbstractTokenRule
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         $nodes = new Nodes($tokens, $file);
+        $offsets = null;
         foreach ($nodes->of(NodeKind::Assignment) as $node) {
             $children = $nodes->children($node);
             if (3 !== count($children)) {
@@ -49,13 +50,14 @@ final class StandardizeIncrementRule extends AbstractTokenRule
             $start = $nodes->first($children[0]);
             $operator = $nodes->first($children[1]);
             $one = $nodes->first($children[2]);
+            $offsets ??= $nodes->offsets();
             if (
                 null === $start
                 || null === $operator
                 || null === $one
                 || !$tokens->is($operator, T_PLUS_EQUAL, T_MINUS_EQUAL)
                 || '1' !== $nodes->text($children[2])
-                || !$this->endsExpression($tokens, $tokens->next($one))
+                || !$this->endsExpression($tokens, $tokens->next($one), $offsets)
             ) {
                 continue;
             }
@@ -89,13 +91,18 @@ final class StandardizeIncrementRule extends AbstractTokenRule
         );
     }
 
-    private function endsExpression(Tokens $tokens, ?int $index): bool
+    /** @param array<int, true> $offsets */
+    private function endsExpression(Tokens $tokens, ?int $index, array $offsets): bool
     {
         if (null === $index) {
             return false;
         }
 
-        if ($tokens->is($index, ord(';'), ord(')'), ord(']'), ord(','), ord(':'), T_CLOSE_TAG)) {
+        if ($tokens->is($index, ord(']'))) {
+            return isset($offsets[$index]);
+        }
+
+        if ($tokens->is($index, ord(';'), ord(')'), ord(','), ord(':'), T_CLOSE_TAG)) {
             return true;
         }
 
@@ -106,6 +113,6 @@ final class StandardizeIncrementRule extends AbstractTokenRule
 
         $open = $tokens->blockStart($index);
 
-        return null !== $open && $tokens->is($tokens->previous($open), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, ord('$'));
+        return null !== $open && $tokens->is($tokens->previous($open), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, ord('$'));
     }
 }

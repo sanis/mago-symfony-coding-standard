@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -152,7 +153,7 @@ final class NoUselessConcatOperatorRule extends AbstractTokenRule
     private function breaksLine(Tokens $tokens, int $leftEnd, int $dot, int $rightStart): bool
     {
         for ($i = $leftEnd + 1; $i <= $rightStart; ++$i) {
-            if ($i !== $dot && 1 === preg_match('/\R/', $tokens->all[$i]->text)) {
+            if ($i !== $dot && Preg::match('/\R/', $tokens->all[$i]->text)) {
                 return true;
             }
         }

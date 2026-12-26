@@ -265,6 +265,99 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
+    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    public function testTheyTellTokensApartAsPhpCsFixerDoes(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            new Foo([$b->c() ? $b->c() : null]);
+            $x->{$b ? $b : 1};
+            $x?->{$b ? $b : 1};
+            ${$b ? $b : 'a'} = 1;
+            $y = $x::{$b ? $b : 'a'};
+            $x::{$b ? $b : 'a'}();
+            $a[$b ? $b : 1];
+            if ($a) { $b ? $b : 1; }
+
+            $z = [$i += 1];
+            $z = ["x" => $i -= 1];
+            $x::{$i += 1}();
+            $a[$i += 1];
+            $x->{$i += 1};
+
+            $f = fn () => foo(parent: 1);
+            $f = fn () => foo(1, parent: 1);
+            $f = fn () => $c ? parent : 3;
+
+            $s = 'a'.'ą';
+            $s = 'Hej '.'Åsa';
+            $s = 'на '.'хлеб';
+            $s = 'a' /* ą */ . 'b';
+
+            $g = function () use ($a) { class Z { function f($a) {} } };
+            $g = function () use ($a) { interface I { function f($a); } };
+            $g = function () use ($a) { trait T { function f() { return $a; } } };
+            $g = function () use ($a) { return new class($a) {}; };
+
+            PHP;
+        $expected = <<<'PHP'
+            <?php
+
+            new Foo([$b->c() ? $b->c() : null]);
+            $x->{$b ? $b : 1};
+            $x?->{$b ? $b : 1};
+            ${$b ? $b : 'a'} = 1;
+            $y = $x::{$b ? $b : 'a'};
+            $x::{$b ?  : 'a'}();
+            $a[$b ?  : 1];
+            if ($a) { $b ?  : 1; }
+
+            $z = [$i += 1];
+            $z = ["x" => $i -= 1];
+            $x::{$i += 1}();
+            $a[++$i];
+            $x->{++$i};
+
+            $f = static fn () => foo(parent: 1);
+            $f = static fn () => foo(1, parent: 1);
+            $f = fn () => $c ? parent : 3;
+
+            $s = 'aą';
+            $s = 'Hej Åsa';
+            $s = 'на хлеб';
+            $s = 'ab' /* ą */;
+
+            $g = static function () { class Z { function f($a) {} } };
+            $g = static function () { interface I { function f($a); } };
+            $g = static function () { trait T { function f() { return $a; } } };
+            $g = static function () use ($a) { return new class($a) {}; };
+
+            PHP;
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
+    public function testAHomoglyphParameterIsRenamedWithTheArgumentThatNamesIt(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            function f($nаme) {}
+            f(nаme: 1);
+
+            PHP;
+        $expected = <<<'PHP'
+            <?php
+
+            function f($name) {}
+            f(name: 1);
+
+            PHP;
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
     public function testAClassWrittenInsideAnotherHasMethodsOfItsOwn(): void
     {
         $source = <<<'PHP'

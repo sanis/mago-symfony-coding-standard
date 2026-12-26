@@ -72,6 +72,20 @@ final class Nodes
         return null;
     }
 
+    /** @return array<int, true> the `]` that end an offset, not an array or a destructuring */
+    public function offsets(): array
+    {
+        $offsets = [];
+        foreach ($this->of(NodeKind::ArrayAccess, NodeKind::ArrayAppend) as $node) {
+            $index = $this->last($node);
+            if (null !== $index) {
+                $offsets[$index] = true;
+            }
+        }
+
+        return $offsets;
+    }
+
     /** What an expression is, without the wrappers the tree puts around it. */
     public function unwrap(Node $node): Node
     {

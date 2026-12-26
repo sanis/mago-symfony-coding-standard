@@ -91,7 +91,7 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
             }
 
             // PHP-CS-Fixer finds where both sides of the `=` start by reading back.
-            $offsets ??= $this->offsets($nodes);
+            $offsets ??= $nodes->offsets();
             if (
                 $leftFirst !== $this->readBack($tokens, $operator, $offsets)
                 || $start !== $this->readBack($tokens, $equals, $offsets)
@@ -179,20 +179,6 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
         }
 
         return false;
-    }
-
-    /** @return array<int, true> the `]` that end an offset, not an array or a destructuring */
-    private function offsets(Nodes $nodes): array
-    {
-        $offsets = [];
-        foreach ($nodes->of(NodeKind::ArrayAccess, NodeKind::ArrayAppend) as $node) {
-            $index = $nodes->last($node);
-            if (null !== $index) {
-                $offsets[$index] = true;
-            }
-        }
-
-        return $offsets;
     }
 
     /**

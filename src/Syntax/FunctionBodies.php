@@ -31,6 +31,20 @@ final class FunctionBodies
     /** The kinds of the classes and their like. */
     public const CLASS_LIKE = [NodeKind::Class_, NodeKind::Interface, NodeKind::Trait, NodeKind::Enum, NodeKind::AnonymousClass];
 
+    /** @return array<int, int> the `}` of the body of each class and its like, by its `{` */
+    public static function classBodies(Tokens $tokens, Nodes $nodes): array
+    {
+        $bodies = [];
+        foreach ($nodes->of(...self::CLASS_LIKE) as $class) {
+            $open = self::classBody($tokens, $nodes, $class);
+            if (null !== $open) {
+                $bodies[$open] = $tokens->blockEnd($open) ?? $open;
+            }
+        }
+
+        return $bodies;
+    }
+
     /** The first `{` outside brackets, which opens the body of a class or its like. */
     public static function classBody(Tokens $tokens, Nodes $nodes, Node $class): ?int
     {
