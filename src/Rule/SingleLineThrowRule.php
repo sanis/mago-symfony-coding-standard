@@ -40,7 +40,14 @@ final class SingleLineThrowRule extends AbstractCodeRule
             }
 
             $end = $code->next($index);
+            $unanswered = 0;
             while (null !== $end && !$code->is($end, ')', ']', ',', ';', T_CLOSE_TAG)) {
+                if ($code->is($end, '?')) {
+                    ++$unanswered;
+                } elseif ($code->is($end, ':') && --$unanswered < 0) {
+                    break;
+                }
+
                 if ($code->isBlockStart($end)) {
                     if (
                         '{' === $code->token($end)->text
@@ -87,7 +94,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
         return true;
     }
 
-    /** Whether only the start of a ternary would be joined, up to a brace in it. */
+    /** Whether the walk ended on a brace the formatter breaks a ternary at. */
     private function stopsInsideTernary(Code $code, int $start, int $end): bool
     {
         if ('{' !== $code->token($end)->text) {
@@ -95,13 +102,17 @@ final class SingleLineThrowRule extends AbstractCodeRule
         }
 
         $unanswered = 0;
+        $long = false;
         for ($i = $start; $i < $end; ++$i) {
             if ($code->isBlockStart($i)) {
                 $i = $code->blockEnd($i);
             } elseif ($code->is($i, '?')) {
                 ++$unanswered;
+                $long = $long || !$code->is($code->next($i), ':');
             } elseif ($code->is($i, ':')) {
                 --$unanswered;
+            } elseif ($long && $code->is($i, T_FUNCTION, T_MATCH)) {
+                return true;
             }
         }
 
@@ -123,7 +134,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
                 array_pop($open);
             }
 
-            if ($code->is($i, T_ATTRIBUTE) && $this->marksClosureOrClass($code, $i)) {
+            if ($code->is($i, T_ATTRIBUTE) && $this->splitsAtAttribute($code, $i)) {
                 return true;
             }
 
@@ -135,14 +146,14 @@ final class SingleLineThrowRule extends AbstractCodeRule
         return false;
     }
 
-    private function marksClosureOrClass(Code $code, int $attribute): bool
+    private function splitsAtAttribute(Code $code, int $attribute): bool
     {
         $marked = $code->next($code->blockEnd($attribute));
         if ($code->is($marked, T_STATIC, T_READONLY)) {
             $marked = $code->next((int) $marked);
         }
 
-        return $code->is($marked, T_FUNCTION, T_CLASS);
+        return $code->is($marked, T_FUNCTION, T_CLASS, T_ATTRIBUTE);
     }
 
     /** @param int $open the nearest bracket around the comment, or the `throw` */
@@ -208,7 +219,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
         for ($i = $last + 1, $count = $code->count(); $i < $count; ++$i) {
             $text = $code->token($i)->text;
             if ($i <= $end || !$code->isComment($i)) {
-                $line .= (string) preg_replace('/\s*\R\s*/', '', $text);
+                $line .= $code->is($i, T_WHITESPACE) ? (string) preg_replace('/\s*\R\s*/', '', $text) : $text;
             }
 
             if ($i >= $end && str_contains($text, "\n")) {
@@ -216,7 +227,13 @@ final class SingleLineThrowRule extends AbstractCodeRule
             }
         }
 
-        return mb_strwidth(rtrim($line), 'UTF-8') > self::PRINT_WIDTH;
+        foreach (explode("\n", $line) as $part) {
+            if (mb_strwidth(rtrim($part), 'UTF-8') > self::PRINT_WIDTH) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function join(Code $code, int $start, int $end): void

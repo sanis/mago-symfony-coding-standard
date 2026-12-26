@@ -130,6 +130,21 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                         default => 1,
                     }
                     : $c;
+                throw $a
+                    ? $b
+                    : match ($c) {
+                        1 => $c,
+                        default => $d,
+                    };
+                throw $a
+                    ? $b
+                    : function () {
+                        return 1;
+                    };
+                throw new E(fn (#[A]
+                    #[B] $x) => 1);
+                throw new E(#[A]
+                    #[B] fn () => 1);
 
                 PHP,
         );
@@ -145,6 +160,7 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                 throw new E(/* why */'a');
                 throw new E(#[A] fn () => 1);
                 throw $a ? $b : new class(1) {};
+                throw $a ?: function () {};
 
                 PHP,
             <<<'PHP'
@@ -164,6 +180,8 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                 throw $a
                     ? $b
                     : new class(1) {};
+                throw $a
+                    ?: function () {};
 
                 PHP,
         );
@@ -178,6 +196,51 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
         $this->assertFixes("<?php\n\nthrow new E('".$fits."', \$a);\n", $lines($fits));
         $this->assertAccepts($lines($fits.'x'));
         $this->assertAccepts($lines(str_repeat('語', 491)));
+    }
+
+    public function testMeasuresTheLinesOfAMultiLineStringOneByOne(): void
+    {
+        $message = str_repeat(str_repeat('y', 50)."\n", 28);
+        $heredoc = "<<<EOT\n".$message.'EOT';
+
+        $this->assertFixes(
+            "<?php\n\nthrow new E('a', ".$heredoc.", 1);\nf(throw new E('x'), '".$message."');\n",
+            "<?php\n\nthrow new E(\n    'a',\n    ".$heredoc.",\n    1\n);\nf(throw new E(\n    'x'\n), '".$message."');\n",
+        );
+    }
+
+    public function testJoinsAThrowInATernaryOnlyUpToTheColon(): void
+    {
+        $this->assertAccepts(
+            <<<'PHP'
+                <?php
+
+                return null === $user
+                    ? throw new LogicException('No user.')
+                    : $user;
+
+                PHP,
+        );
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                return null === $user
+                    ? throw new LogicException('No user.')
+                    : $user;
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                return null === $user
+                    ? throw new LogicException(
+                        'No user.'
+                    )
+                    : $user;
+
+                PHP,
+        );
     }
 
     public function testJoinsWhatTheFormatterKeepsOnOneLine(): void
@@ -258,6 +321,26 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                             : $place;
                     }
 
+                    if (11 === $code) {
+                        $place->wrap(null === $name
+                            ? throw new \RuntimeException('No name.')
+                            : $name);
+                    }
+
+                    if (12 === $code) {
+                        throw $name
+                            ? $place
+                            : match ($code) {
+                                1 => $place,
+                                default => $name,
+                            };
+                    }
+
+                    if (13 === $code) {
+                        throw new \RuntimeException($place->wrap(fn (#[Why]
+                        #[Also] int $x): int => $x));
+                    }
+
                     if (10 === $code) {
                         throw new \RuntimeException('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', $code.'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx');
                     }
@@ -288,6 +371,10 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                 }
 
                 PHP,
+            'Message' =>
+                "<?php\n\ndeclare(strict_types=1);\n\nthrow new \\RuntimeException(\n    <<<EOT\n"
+                    .str_repeat(str_repeat('y', 50)."\n", 28)
+                    ."EOT,\n    1,\n);\n",
         ], '8.3');
 
         self::assertSame($settled, $mago->format($settled, '8.3'));
