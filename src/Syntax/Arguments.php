@@ -30,6 +30,20 @@ final class Arguments
         return $first === $last ? $first : null;
     }
 
+    /**
+     * Whether a call is assigned by reference, as in `$x = &f()`. PHP allows
+     * that of a call, but not of what a constant or a literal would leave.
+     */
+    public static function isAssignedByReference(Tokens $tokens, FunctionCall $call): bool
+    {
+        $ampersand = $tokens->previous($call->name);
+
+        return (
+            $tokens->is($ampersand, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG)
+                && $tokens->is($tokens->previous((int) $ampersand), ord('='), ord('['), ord('('), ord(','), T_DOUBLE_ARROW)
+        );
+    }
+
     /** Whether what follows a call reads a member of its result, an offset, or calls it. */
     public static function isUsedFurther(Tokens $tokens, FunctionCall $call): bool
     {

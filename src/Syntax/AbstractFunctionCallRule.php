@@ -17,8 +17,8 @@ use Mago\Sdk\Syntax\NodeKind;
  * A rule that rewrites calls of global functions.
  *
  * A call is reported only when the rule can fix it, as one issue of its own or,
- * in a nest of calls, one with the calls around it. Two fixes of one call overlap,
- * as when both change its name, so that only one applies per pass, and
+ * in a nest of calls, one with the calls around it. Every fix changes the name of
+ * the function, so that no two rules rewrite one call in the same pass, and
  * `mago lint --fix` has to be repeated until nothing changes.
  */
 abstract class AbstractFunctionCallRule implements Rule

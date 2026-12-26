@@ -39,6 +39,11 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'sprintf of a weak operator after =' => ['no_useless_sprintf', '$x = sprintf($a and $b);', '$x = ($a and $b);'];
         yield 'sprintf of a number next to a concatenation' => ['no_useless_sprintf', '$x = \'a\'.sprintf(1).sprintf(2.5).\'b\';', '$x = \'a\'. 1 . 2.5 .\'b\';'];
         yield 'nested sprintf' => ['no_useless_sprintf', '$x = \'a\'.sprintf(sprintf($b ?? \'c\'));', '$x = \'a\'.($b ?? \'c\');'];
+        yield 'function_to_constant after a bitwise and' => ['function_to_constant', '$x = $a & pi();', '$x = $a & M_PI;'];
+        yield 'function_to_constant of an imported global constant' => ['function_to_constant', 'namespace N; use const PHP_VERSION; $x = phpversion();', 'namespace N; use const PHP_VERSION; $x = PHP_VERSION;'];
+        yield 'sprintf of an interpolated string' => ['no_useless_sprintf', '$x = \'a\'.sprintf("b $c");', '$x = \'a\'."b $c";'];
+        yield 'sprintf of a magic constant' => ['no_useless_sprintf', '$x = \'a\'.sprintf(__CLASS__).sprintf(__DIR__);', '$x = \'a\'.__CLASS__.__DIR__;'];
+        yield 'sprintf in a short echo tag' => ['no_useless_sprintf', '?><?= sprintf($a.$b) ?>', '?><?= $a.$b ?>'];
     }
 
     #[DataProvider('fixes')]
@@ -74,6 +79,11 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'sprintf of a percent sign' => ['no_useless_sprintf', '$x = sprintf(\'100%%\'); $y = sprintf("$a %s"); $z = sprintf("\x25%"); $w = sprintf($b.\'%%\');'];
         yield 'sprintf of no plain argument' => ['no_useless_sprintf', '$x = sprintf(format: \'a\'); $y = sprintf(...$b);'];
         yield 'sprintf before a member or a call' => ['no_useless_sprintf', '$x = sprintf($a->b)(); $y = sprintf($c)[0]; $z = sprintf($d)::E;'];
+        yield 'dir_constant assigned by reference' => ['dir_constant', '$x = &dirname(__FILE__);'];
+        yield 'function_to_constant assigned by reference' => ['function_to_constant', '$x = &pi(); $y = [&phpversion()];'];
+        yield 'get_class_to_class_keyword assigned by reference' => ['get_class_to_class_keyword', '$x = &get_class($a);'];
+        yield 'sprintf assigned by reference' => ['no_useless_sprintf', '$x = &sprintf($a); $y = [1 => &sprintf(\'b\')];'];
+        yield 'function_to_constant where the constant is imported from elsewhere' => ['function_to_constant', 'namespace N; use const Foo\PHP_VERSION; $x = phpversion();'];
     }
 
     #[DataProvider('lookAlikes')]

@@ -23,10 +23,17 @@ final class ConstantNames
                 continue;
             }
 
+            $imports = $tokens->is($tokens->previous($index), T_USE);
             for ($i = $index + 1; isset($tokens->all[$i]) && !$tokens->is($i, ord(';'), T_CLOSE_TAG); ++$i) {
                 if ($tokens->is($i, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED)) {
                     $parts = explode('\\', $tokens->all[$i]->text);
-                    if (end($parts) === $name) {
+                    // `use const PHP_VERSION;` imports the global constant itself.
+                    $itself =
+                        $imports
+                        && ltrim($tokens->all[$i]->text, '\\') === $name
+                        && $tokens->is($tokens->previous($i), T_CONST, ord(','))
+                        && !$tokens->is($tokens->next($i), T_AS);
+                    if (end($parts) === $name && !$itself) {
                         return true;
                     }
                 }

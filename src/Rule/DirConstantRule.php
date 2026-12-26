@@ -38,7 +38,12 @@ final class DirConstantRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         foreach ($calls->named('dirname') as $call) {
-            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || Arguments::isUsedFurther($tokens, $call)) {
+            if (
+                1 !== count($call->arguments)
+                || !$call->hasOnlyPlainArguments()
+                || Arguments::isUsedFurther($tokens, $call)
+                || Arguments::isAssignedByReference($tokens, $call)
+            ) {
                 continue;
             }
 

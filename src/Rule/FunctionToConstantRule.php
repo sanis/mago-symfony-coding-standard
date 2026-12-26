@@ -51,7 +51,7 @@ final class FunctionToConstantRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         foreach ($calls->named('get_class', 'get_called_class', ...array_keys(self::CONSTANTS)) as $call) {
-            if (Arguments::isUsedFurther($tokens, $call) || $tokens->is($tokens->previous($call->name), T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG)) {
+            if (Arguments::isUsedFurther($tokens, $call) || Arguments::isAssignedByReference($tokens, $call)) {
                 continue;
             }
 

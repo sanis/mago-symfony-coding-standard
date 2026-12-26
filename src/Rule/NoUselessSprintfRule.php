@@ -34,6 +34,14 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         T_CONSTANT_ENCAPSED_STRING,
         T_LNUMBER,
         T_DNUMBER,
+        T_CLASS_C,
+        T_DIR,
+        T_FILE,
+        T_FUNC_C,
+        T_LINE,
+        T_METHOD_C,
+        T_NS_C,
+        T_TRAIT_C,
     ];
 
     protected function fixerName(): string
@@ -91,6 +99,7 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             1 !== count($call->arguments)
             || !$call->hasOnlyPlainArguments()
             || Arguments::isUsedFurther($tokens, $call)
+            || Arguments::isAssignedByReference($tokens, $call)
             || $tokens->is($tokens->next($call->close), ord('['), ord('{'))
         ) {
             return false;
@@ -160,6 +169,11 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             return $tokens->blockEnd($first) === $last;
         }
 
+        // A string with variables in it.
+        if (str_ends_with($tokens->all[$first]->text, '"') && !$tokens->is($first, T_CONSTANT_ENCAPSED_STRING)) {
+            return $this->stringEnd($tokens, $first) === $last;
+        }
+
         if (!$tokens->is($first, ...self::OPERANDS)) {
             return false;
         }
@@ -181,12 +195,26 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         return true;
     }
 
+    /** The quote closing the one at `$open`. */
+    private function stringEnd(Tokens $tokens, int $open): ?int
+    {
+        for ($i = $open + 1; isset($tokens->all[$i]); ++$i) {
+            if ($tokens->is($i, T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
+                $i = $tokens->blockEnd($i) ?? $i;
+            } elseif ($tokens->is($i, ord('"'))) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
     /** Whether the call is a whole expression, so that its argument may take its place. */
     private function standsAlone(Tokens $tokens, ?int $before, ?int $after, int $first, int $last): bool
     {
         $opens =
             null === $before
-            || $tokens->is($before, T_OPEN_TAG, T_RETURN, T_ECHO, T_DOUBLE_ARROW, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
+            || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_RETURN, T_ECHO, T_DOUBLE_ARROW, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
             // `and`, `or`, `xor` and `yield` bind weaker than `=`.
             || $tokens->is($before, ord('=')) && !Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
         // A statement that starts so is a declaration.
