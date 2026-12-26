@@ -57,6 +57,9 @@ final class Comments
 
     private readonly ClassBodies $classBodies;
 
+    /** @var array<int, int>|null the `]` of every list of variables to assign, by its `[` */
+    private ?array $destructurings = null;
+
     public function __construct(
         private readonly Tokens $tokens,
     ) {
@@ -71,9 +74,9 @@ final class Comments
         }
 
         $previous = $this->previousNonWhitespace($index);
-        if ($this->textIs($previous, ';')) {
+        if ($this->tokens->is($previous, ord(';'))) {
             $close = $this->tokens->previous((int) $previous);
-            if (!$this->textIs($close, ')')) {
+            if (!$this->tokens->is($close, ord(')'))) {
                 return false;
             }
 
@@ -93,7 +96,7 @@ final class Comments
     public function isBeforeStructuralElement(int $index): bool
     {
         $next = $this->documented($index);
-        if (null === $next || '}' === $this->tokens->all[$next]->text) {
+        if (null === $next || ord('}') === $this->tokens->all[$next]->id) {
             return false;
         }
 
@@ -107,8 +110,8 @@ final class Comments
             $token->is(T_STATIC) => !$this->tokens->is($this->tokens->next($next), T_DOUBLE_COLON),
             $token->is([T_FOR, T_FOREACH, T_IF, T_SWITCH, T_WHILE]) => $this->namesVariableInCondition($next, $comment),
             $token->is(T_VARIABLE) => $this->isAssigned($next),
-            $token->is([T_LIST, T_PRINT, T_ECHO]) => $this->namesVariable($next, $this->nextText($next, ')'), $comment),
-            '[' === $token->text => $this->isDestructuring($next) && $this->namesVariable($next, $this->tokens->blockEnd($next), $comment),
+            $token->is([T_LIST, T_PRINT, T_ECHO]) => $this->namesVariable($next, $this->tokens->nextOf($next, ')'), $comment),
+            ord('[') === $token->id => $this->namesVariable($next, $this->firstListEnd($next), $comment),
             // A trait use.
             $token->is(T_USE) => $this->classBodies->isMember($next),
             default => false,
@@ -123,7 +126,7 @@ final class Comments
             if ($this->tokens->is($next, T_ATTRIBUTE)) {
                 $end = $this->tokens->blockEnd($next);
                 $next = null === $end ? null : $this->tokens->next($end);
-            } elseif ('(' === $this->tokens->all[$next]->text) {
+            } elseif (ord('(') === $this->tokens->all[$next]->id) {
                 $next = $this->tokens->next($next);
             } else {
                 break;
@@ -175,24 +178,69 @@ final class Comments
         return false;
     }
 
-    /** Whether the `[` starts a list of variables to assign, not an array. */
-    private function isDestructuring(int $open): bool
+    /** Where PHP-CS-Fixer stops looking for names: the first `]` closing a list, even a nested one. */
+    private function firstListEnd(int $open): ?int
+    {
+        $lists = $this->destructurings ??= $this->destructurings();
+
+        return isset($lists[$open])
+            ? min(array_filter($lists, static fn (int $end): bool => $end > $open))
+            : null;
+    }
+
+    /**
+     * The lists of variables to assign, as PHP-CS-Fixer's `SquareBraceTransformer` tells them from arrays.
+     *
+     * @return array<int, int>
+     */
+    private function destructurings(): array
+    {
+        $lists = [];
+        foreach ($this->tokens->all as $open => $token) {
+            if (ord('[') !== $token->id || isset($lists[$open]) || !$this->startsDestructuring($open)) {
+                continue;
+            }
+
+            $end = (int) $this->tokens->blockEnd($open);
+            $lists[$open] = $end;
+            $previous = $open;
+            for ($i = $this->tokens->next($open); null !== $i && $i < $end; $i = $this->tokens->next($i)) {
+                if (
+                    ord('[') === $this->tokens->all[$i]->id
+                    && (isset($lists[$previous]) || $this->tokens->is($previous, ord(',')))
+                ) {
+                    $lists[$i] = (int) $this->tokens->blockEnd($i);
+                }
+
+                $previous = $i;
+            }
+        }
+
+        return $lists;
+    }
+
+    private function startsDestructuring(int $open): bool
     {
         $end = $this->tokens->blockEnd($open);
         if (null === $end) {
             return false;
         }
 
-        if ($this->textIs($this->tokens->next($end), '=')) {
-            return true;
-        }
-
         $previous = $this->tokens->previous($open);
-        // `foreach ($a as $k => [$b])`.
-        if ($this->tokens->is($previous, T_DOUBLE_ARROW)) {
-            $key = $this->tokens->previous((int) $previous);
-
-            return $this->tokens->is(null === $key ? null : $this->tokens->previous($key), T_AS);
+        if ($this->tokens->is(
+            $previous,
+            ord(')'),
+            ord(']'),
+            ord('"'),
+            T_CONSTANT_ENCAPSED_STRING,
+            T_STRING,
+            T_NAME_QUALIFIED,
+            T_NAME_FULLY_QUALIFIED,
+            T_NAME_RELATIVE,
+            T_STRING_VARNAME,
+            T_VARIABLE,
+        )) {
+            return false;
         }
 
         // `foreach ($a as [$b])`.
@@ -200,45 +248,19 @@ final class Comments
             return true;
         }
 
-        // A list nested in another one, but not under a key, as in PHP-CS-Fixer.
-        if (!$this->textIs($previous, '[') && !$this->textIs($previous, ',')) {
-            return false;
-        }
+        // `foreach ($a as $k => [$b])`.
+        if ($this->tokens->is($previous, T_DOUBLE_ARROW)) {
+            $key = $this->tokens->previous((int) $previous);
+            if (!$this->tokens->is($key, T_VARIABLE)) {
+                return false;
+            }
 
-        $outer = $this->enclosingBracket($open);
-
-        return null !== $outer && $this->isDestructuring($outer);
-    }
-
-    /** The `[` around a token, when there is no other bracket in between. */
-    private function enclosingBracket(int $index): ?int
-    {
-        $depth = 0;
-        for ($i = $index - 1; $i >= 0; --$i) {
-            $token = $this->tokens->all[$i];
-            if (in_array($token->text, [')', ']', '}'], true)) {
-                ++$depth;
-            } elseif (in_array($token->text, ['(', '[', '{', '#[', '${'], true) || $token->is(T_CURLY_OPEN)) {
-                if (0 === $depth) {
-                    return '[' === $token->text ? $i : null;
-                }
-
-                --$depth;
+            if ($this->tokens->is($this->tokens->previous((int) $key), T_AS)) {
+                return true;
             }
         }
 
-        return null;
-    }
-
-    private function nextText(int $index, string $text): ?int
-    {
-        for ($i = $index + 1, $count = count($this->tokens->all); $i < $count; ++$i) {
-            if ($this->tokens->all[$i]->text === $text) {
-                return $i;
-            }
-        }
-
-        return null;
+        return $this->tokens->is($this->tokens->next($end), ord('='));
     }
 
     private function previousNonWhitespace(int $index): ?int
@@ -256,19 +278,14 @@ final class Comments
     {
         $depth = 0;
         for ($i = $close; $i >= 0; --$i) {
-            $text = $this->tokens->all[$i]->text;
-            if (')' === $text) {
+            $id = $this->tokens->all[$i]->id;
+            if (ord(')') === $id) {
                 ++$depth;
-            } elseif ('(' === $text && --$depth === 0) {
+            } elseif (ord('(') === $id && --$depth === 0) {
                 return $i;
             }
         }
 
         return null;
-    }
-
-    private function textIs(?int $index, string $text): bool
-    {
-        return null !== $index && ($this->tokens->all[$index]->text ?? null) === $text;
     }
 }

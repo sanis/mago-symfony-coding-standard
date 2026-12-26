@@ -20,7 +20,7 @@ abstract class AbstractTypeNameRule extends AbstractDocBlockRule
     {
         $doc = new DocBlock($docBlock);
         foreach (AnnotationTypes::annotations($doc) as $annotation) {
-            $types = AnnotationTypes::read($annotation);
+            $types = $annotation->getTypesContent();
             if (null === $types) {
                 continue;
             }

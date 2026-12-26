@@ -9,8 +9,8 @@ use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * PHP-CS-Fixer `phpdoc_var_annotation_correct_order`: in a `@var` or `@var`,
- * the type comes before the variable.
+ * PHP-CS-Fixer `phpdoc_var_annotation_correct_order`: in a `@var` or its `type`
+ * alias, the type comes before the variable.
  *
  * Ported from `PhpdocVarAnnotationCorrectOrderFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */

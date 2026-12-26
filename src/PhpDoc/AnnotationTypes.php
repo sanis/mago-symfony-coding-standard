@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\PhpDoc;
 
 /**
- * The types an annotation declares, read and written back into its docblock.
+ * The annotations that declare types, and writing their types back into the docblock.
  *
  * Ported from PHP-CS-Fixer's `DocBlock\Annotation` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -40,27 +40,14 @@ final class AnnotationTypes
         return $doc->getAnnotationsOfType(self::TAGS_WITH_TYPES);
     }
 
-    /** The types as written, or null when the annotation has none that can be read. */
-    public static function read(Annotation $annotation): ?string
-    {
-        $pattern =
-            '{^(?:\h*\*|/\*\*)[\h*]*@'
-            .$annotation->getTagName()
-            .'\h+'
-            .TypeExpression::REGEX_TYPES
-            .'(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
-
-        return Preg::match($pattern, $annotation->getContent(), $matches) ? $matches['types'] : null;
-    }
-
     /**
-     * Puts `$types` where {@see read()} found the types, line by line.
+     * Puts `$types` where {@see Annotation::getTypesContent()} found the types, line by line.
      *
      * `$types` has to span as many lines as what it replaces.
      */
     public static function write(DocBlock $doc, Annotation $annotation, string $types): void
     {
-        $old = self::read($annotation);
+        $old = $annotation->getTypesContent();
         if (null === $old || $old === $types) {
             return;
         }

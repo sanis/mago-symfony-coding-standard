@@ -47,8 +47,28 @@ final class Annotation
     public function getTypes(): array
     {
         $types = $this->getTypesContent();
+        if (null === $types) {
+            return [];
+        }
 
-        return null === $types ? [] : TypeExpression::split($types);
+        try {
+            return (new TypeNode($types))->getTypes();
+        } catch (\UnexpectedValueException) {
+            return [$types];
+        }
+    }
+
+    /** The types as written, or null when the annotation has none that can be read. */
+    public function getTypesContent(): ?string
+    {
+        $pattern =
+            '{^(?:\h*\*|/\*\*)[\h*]*@'
+            .$this->getTagName()
+            .'\h+'
+            .TypeExpression::REGEX_TYPES
+            .'(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
+
+        return Preg::match($pattern, $this->getContent(), $matches) ? $matches['types'] : null;
     }
 
     /** The `$name` a `@param` annotation documents. */
@@ -78,17 +98,5 @@ final class Annotation
                 $line->remove();
             }
         }
-    }
-
-    private function getTypesContent(): ?string
-    {
-        $pattern =
-            '{^(?:\h*\*|/\*\*)[\h*]*@'
-            .$this->getTagName()
-            .'\h+'
-            .TypeExpression::REGEX_TYPES
-            .'(?:(?:[*\h\v]|\&?[\.\$\s]).*)?\r?$}is';
-
-        return Preg::match($pattern, $this->getContent(), $matches) ? $matches['types'] : null;
     }
 }

@@ -62,11 +62,11 @@ final class PhpdocVarWithoutNameRule extends AbstractDocBlockRule
                 if ($this->isForProperty($tokens, $index, '(' === end($open))) {
                     $docBlocks[$index] = true;
                 }
-            } elseif ('(' === $token->text) {
+            } elseif (ord('(') === $token->id) {
                 $open[] = '(';
             } elseif ($token->is([ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
                 $open[] = '{';
-            } elseif (')' === $token->text || '}' === $token->text) {
+            } elseif ($token->is([ord(')'), ord('}')])) {
                 array_pop($open);
             }
         }

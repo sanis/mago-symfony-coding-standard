@@ -39,7 +39,7 @@ final class PhpdocTypesOrderRule extends AbstractDocBlockRule
     {
         $doc = new DocBlock($docBlock);
         foreach (AnnotationTypes::annotations($doc) as $annotation) {
-            $types = AnnotationTypes::read($annotation);
+            $types = $annotation->getTypesContent();
             if (null !== $types) {
                 AnnotationTypes::write($doc, $annotation, $this->sortAnnotation($types));
             }

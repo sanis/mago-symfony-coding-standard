@@ -39,6 +39,75 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
         );
     }
 
+    public function testKeepsDocblocksNamingAVariableBeforeTheFirstListEnds(): void
+    {
+        $this->assertAccepts(
+            <<<'PHP'
+                <?php
+
+                $a = 1;
+
+                /** @var string $b */
+                echo "Error ($a)".$b;
+
+                /** @var int $b */
+                [$a[0], $b] = $z;
+
+                /** @var int $b */
+                ['k' => [$a], $b] = $z;
+
+                ["k ($x)" => $q, /** @var int $b */ [$b]] = $z;
+
+                if ($a) {
+                }
+
+                /** @var int $b */
+                [$b] = $z;
+
+                PHP,
+        );
+    }
+
+    public function testRewritesDocblocksAsPhpCsFixerDoesAroundLists(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                $a = 1;
+
+                /* @var int $b */
+                [[$a], $b] = $z;
+
+                /* @var int $b */
+                [, [$a], $b] = $z;
+
+                foreach ($z as /* @var int $b */ [[$a], $b]) {
+                }
+
+                if ($q) /* @var int $b */ [$b] = $z;
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                $a = 1;
+
+                /** @var int $b */
+                [[$a], $b] = $z;
+
+                /** @var int $b */
+                [, [$a], $b] = $z;
+
+                foreach ($z as /** @var int $b */ [[$a], $b]) {
+                }
+
+                if ($q) /** @var int $b */ [$b] = $z;
+
+                PHP,
+        );
+    }
+
     public function testLeavesACommentItCannotRewrite(): void
     {
         $this->assertAccepts("<?php\n\n\$a = 1;\n\n/***/\nfoo();\n");

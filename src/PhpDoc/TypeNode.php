@@ -7,8 +7,6 @@ namespace Sanis\MagoSymfony\PhpDoc;
 /**
  * A PHPDoc type and the types inside it, down to single names.
  *
- * {@see TypeExpression} only splits the outermost union or intersection.
- *
  * Ported from PHP-CS-Fixer's `DocBlock\TypeExpression` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class TypeNode
@@ -134,7 +132,7 @@ final class TypeNode
         $index = 0;
         while (true) {
             self::match(
-                '{\G'.self::singleType().'(?<glue_raw>\h*(?<glue>[|&])\h*(?!$)|$)}',
+                '{\G'.TypeExpression::REGEX_TYPE.'(?<glue_raw>\h*(?<glue>[|&])\h*(?!$)|$)}',
                 $this->value,
                 $matches,
                 \PREG_OFFSET_CAPTURE,
@@ -210,9 +208,10 @@ final class TypeNode
         $this->isCompositeType = false;
 
         if ('' !== self::text($matches, 'nullable')) {
+            $start = self::start($matches, 'nullable') + strlen(self::text($matches, 'nullable'));
             $this->innerTypeExpressions[] = [
-                'start_index' => strlen(self::text($matches, 'nullable')),
-                'expression' => new self(substr(self::text($matches, 'type'), strlen(self::text($matches, 'nullable')))),
+                'start_index' => $start,
+                'expression' => new self(substr(self::text($matches, 'type'), $start)),
             ];
         } elseif ('' !== self::text($matches, 'array')) {
             $this->innerTypeExpressions[] = [
@@ -470,17 +469,6 @@ final class TypeNode
     private static function consumed(int $length): int
     {
         return $length > 0 ? $length : throw new \UnexpectedValueException('Unable to parse a part of a PHPDoc type.');
-    }
-
-    /**
-     * The expression for one type, which {@see TypeExpression} keeps to itself.
-     */
-    private static function singleType(): string
-    {
-        /** @var string|null $pattern */
-        static $pattern = null;
-
-        return $pattern ??= (string) (new \ReflectionClassConstant(TypeExpression::class, 'REGEX_TYPE'))->getValue();
     }
 
     /**

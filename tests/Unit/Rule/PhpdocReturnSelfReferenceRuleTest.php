@@ -28,6 +28,13 @@ final class PhpdocReturnSelfReferenceRuleTest extends AbstractRuleTestCase
         $this->assertFixes(sprintf($code, '$this|null'), sprintf($code, '@this | null'));
     }
 
+    public function testSplitsAUnionHoldingACovariantNullableType(): void
+    {
+        $code = "<?php\nclass Foo\n{\n    /** @return Collection<covariant ?Bar>|%s */\n    public function a() {}\n}\n";
+
+        $this->assertFixes(sprintf($code, '$this'), sprintf($code, '@this'));
+    }
+
     public function testLeavesAFunctionThatIsNoMethod(): void
     {
         $this->assertAccepts("<?php\nclass Foo\n{\n    public function a()\n    {\n        /** @return @this */\n        function b() {}\n    }\n}\n");
