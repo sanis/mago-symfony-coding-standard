@@ -187,14 +187,47 @@ final class Comments
             return true;
         }
 
-        // `foreach ($a as [$b])` and `foreach ($a as $k => [$b])`.
         $previous = $this->tokens->previous($open);
+        // `foreach ($a as $k => [$b])`.
         if ($this->tokens->is($previous, T_DOUBLE_ARROW)) {
             $key = $this->tokens->previous((int) $previous);
-            $previous = null === $key ? null : $this->tokens->previous($key);
+
+            return $this->tokens->is(null === $key ? null : $this->tokens->previous($key), T_AS);
         }
 
-        return $this->tokens->is($previous, T_AS);
+        // `foreach ($a as [$b])`.
+        if ($this->tokens->is($previous, T_AS)) {
+            return true;
+        }
+
+        // A list nested in another one, but not under a key, as in PHP-CS-Fixer.
+        if (!$this->textIs($previous, '[') && !$this->textIs($previous, ',')) {
+            return false;
+        }
+
+        $outer = $this->enclosingBracket($open);
+
+        return null !== $outer && $this->isDestructuring($outer);
+    }
+
+    /** The `[` around a token, when there is no other bracket in between. */
+    private function enclosingBracket(int $index): ?int
+    {
+        $depth = 0;
+        for ($i = $index - 1; $i >= 0; --$i) {
+            $token = $this->tokens->all[$i];
+            if (in_array($token->text, [')', ']', '}'], true)) {
+                ++$depth;
+            } elseif (in_array($token->text, ['(', '[', '{', '#[', '${'], true) || $token->is(T_CURLY_OPEN)) {
+                if (0 === $depth) {
+                    return '[' === $token->text ? $i : null;
+                }
+
+                --$depth;
+            }
+        }
+
+        return null;
     }
 
     private function nextText(int $index, string $text): ?int

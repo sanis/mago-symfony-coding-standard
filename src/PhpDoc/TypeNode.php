@@ -34,6 +34,8 @@ final class TypeNode
     }
 
     /**
+     * The members of a union or intersection, else the type itself.
+     *
      * @return list<string>
      */
     public function getTypes(): array
@@ -48,9 +50,12 @@ final class TypeNode
         return [$this->value];
     }
 
-    /**
-     * Determines if type expression is a composite type (union or intersection).
-     */
+    /** @return '&'|'|'|null */
+    public function getTypesGlue(): ?string
+    {
+        return $this->typesGlue;
+    }
+
     public function isCompositeType(): bool
     {
         return $this->isCompositeType;
@@ -346,7 +351,7 @@ final class TypeNode
                 'expression' => new self(self::text($matches, 'types')),
             ];
 
-            $index += strlen(self::text($matches, 0));
+            $index += self::consumed(strlen(self::text($matches, 0)));
         }
     }
 
@@ -391,7 +396,7 @@ final class TypeNode
                 ];
             }
 
-            $index += $consumedValueLength + $consumedCommaLength;
+            $index += self::consumed($consumedValueLength + $consumedCommaLength);
         }
     }
 
@@ -423,7 +428,7 @@ final class TypeNode
                 'expression' => new self(self::text($matches, 'callable_argument_type')),
             ];
 
-            $index += $consumedValueLength + $consumedCommaLength;
+            $index += self::consumed($consumedValueLength + $consumedCommaLength);
         }
     }
 
@@ -457,8 +462,14 @@ final class TypeNode
                 'expression' => new self(self::text($matches, 'array_shape_inner_value')),
             ];
 
-            $index += $consumedValueLength + $consumedCommaLength;
+            $index += self::consumed($consumedValueLength + $consumedCommaLength);
         }
+    }
+
+    /** @throws \UnexpectedValueException when a part of a type could not be matched */
+    private static function consumed(int $length): int
+    {
+        return $length > 0 ? $length : throw new \UnexpectedValueException('Unable to parse a part of a PHPDoc type.');
     }
 
     /**

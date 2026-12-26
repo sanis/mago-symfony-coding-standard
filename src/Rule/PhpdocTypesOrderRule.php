@@ -41,7 +41,7 @@ final class PhpdocTypesOrderRule extends AbstractDocBlockRule
         foreach (AnnotationTypes::annotations($doc) as $annotation) {
             $types = AnnotationTypes::read($annotation);
             if (null !== $types) {
-                AnnotationTypes::write($doc, $annotation, $this->sort($types));
+                AnnotationTypes::write($doc, $annotation, $this->sortAnnotation($types));
             }
 
             // The parameters of a `@method` signature.
@@ -49,7 +49,7 @@ final class PhpdocTypesOrderRule extends AbstractDocBlockRule
             if (null !== $line) {
                 $line->content = Preg::replaceCallback(
                     '/\*\h*@method\h+'.TypeExpression::REGEX_TYPES.'\h+\K(?&callable)/',
-                    fn (array $matches): string => $this->sort($matches[0]),
+                    fn (array $matches): string => $this->sortParameters($matches[0]),
                     $line->content,
                 );
             }
@@ -58,13 +58,33 @@ final class PhpdocTypesOrderRule extends AbstractDocBlockRule
         return $doc->getContent();
     }
 
-    private function sort(string $types): string
+    private function sortParameters(string $signature): string
     {
-        return (new TypeNode($types))
-            ->sortTypes(
-                static fn (TypeNode $a, TypeNode $b): int => self::isNull($a) <=> self::isNull($b),
-            )
-            ->toString();
+        try {
+            return $this->sorted($signature)->toString();
+        } catch (\UnexpectedValueException) {
+            return $signature;
+        }
+    }
+
+    /** As in PHP-CS-Fixer, the outermost `|` or `&` loses the spaces around it. */
+    private function sortAnnotation(string $types): string
+    {
+        try {
+            $glue = (new TypeNode($types))->getTypesGlue() ?? '|';
+
+            return implode($glue, $this->sorted($types)->getTypes());
+        } catch (\UnexpectedValueException) {
+            // Text that only looks like a type, such as a description.
+            return $types;
+        }
+    }
+
+    private function sorted(string $types): TypeNode
+    {
+        return (new TypeNode($types))->sortTypes(
+            static fn (TypeNode $a, TypeNode $b): int => self::isNull($a) <=> self::isNull($b),
+        );
     }
 
     private static function isNull(TypeNode $type): bool

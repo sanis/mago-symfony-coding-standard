@@ -38,7 +38,10 @@ return [
         'phpdoc_return_self_reference',
         'Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure.',
     ),
-    'phpdoc_scalar' => Entry::extension('phpdoc_scalar'),
+    'phpdoc_scalar' => Entry::extension(
+        'phpdoc_scalar',
+        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`.',
+    ),
     'phpdoc_separation' => Entry::extension('phpdoc_separation'),
     'phpdoc_single_line_var_spacing' => Entry::extension('phpdoc_single_line_var_spacing'),
     'phpdoc_summary' => Entry::extension('phpdoc_summary'),
@@ -49,8 +52,14 @@ return [
     ),
     'phpdoc_trim' => Entry::extension('phpdoc_trim'),
     'phpdoc_trim_consecutive_blank_line_separation' => Entry::extension('phpdoc_trim_consecutive_blank_line_separation'),
-    'phpdoc_types' => Entry::extension('phpdoc_types'),
-    'phpdoc_types_order' => Entry::extension('phpdoc_types_order'),
+    'phpdoc_types' => Entry::extension(
+        'phpdoc_types',
+        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`.',
+    ),
+    'phpdoc_types_order' => Entry::extension(
+        'phpdoc_types_order',
+        'Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`.',
+    ),
     'phpdoc_var_annotation_correct_order' => Entry::extension('phpdoc_var_annotation_correct_order'),
     'phpdoc_var_without_name' => Entry::extension('phpdoc_var_without_name'),
 ];

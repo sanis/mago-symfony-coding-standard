@@ -25,9 +25,15 @@ abstract class AbstractTypeNameRule extends AbstractDocBlockRule
                 continue;
             }
 
-            $expression = (new TypeNode($types))->mapTypes(
-                fn (TypeNode $type): TypeNode => $type->isCompositeType() ? $type : new TypeNode($this->normalize($type->toString())),
-            );
+            try {
+                $expression = (new TypeNode($types))->mapTypes(
+                    fn (TypeNode $type): TypeNode => $type->isCompositeType() ? $type : new TypeNode($this->normalize($type->toString())),
+                );
+            } catch (\UnexpectedValueException) {
+                // Text that only looks like a type, such as a description.
+                continue;
+            }
+
             AnnotationTypes::write($doc, $annotation, $expression->toString());
         }
 

@@ -56,6 +56,8 @@ final class PhpdocRulesTest extends TestCase
             'inheritdoc-before-summary' => "/**\n * {@inheritDocs}\n */\nfunction f() {}",
             'summary-before-trim' => "/**\n *\n * List:\n * - a\n * - b\n */\nfunction f() {}",
             'types-before-order-and-align' => "/**\n * @param NULL|Integer \$a the a\n * @param Boolean \$bb the b\n * @return NULL|Double\n */\nfunction f(\$a, \$bb) {}",
+            'spaces-around-the-outer-glue' => "/**\n * @param int | null \$x\n * @return A & B\n * @var array<int | null> | string\n */\nfunction f(\$x) {}",
+            'nested-lists' => "\$a = 1;\n[/** @var int \$x */ [\$x], \$b] = \$z;\n[\$a, /** @var int \$y */ [\$y]] = \$z;\nforeach (\$z as [/** @var int \$v */ [\$v]]) {}\n['k' => /** @var int \$k */ [\$k]] = \$z;",
         ] as $name => $code) {
             $sources[$name] = "<?php\n\n$code\n";
         }
@@ -78,6 +80,15 @@ final class PhpdocRulesTest extends TestCase
         $fixed = (new MagoWorkspace())->fix($sources, '8.5', $rules, safety: []);
 
         self::assertSame([], array_keys(array_diff_assoc($fixed, $expected)));
+    }
+
+    /** PHP-CS-Fixer throws on these, so there is nothing to compare with. */
+    public function testTextThatOnlyLooksLikeATypeStaysAsItIs(): void
+    {
+        $sources = ['covariant' => "<?php\n\n/** @return Covariant mapper of INT|NULL */\nfunction f() {}\n"];
+        $rules = ['symfony/phpdoc_types', 'symfony/phpdoc_scalar', 'symfony/phpdoc_types_order'];
+
+        self::assertSame($sources, (new MagoWorkspace())->fix($sources, '8.5', $rules, safety: []));
     }
 
     /** @return list<string> the fixers of this group the extension ports, highest priority first */
