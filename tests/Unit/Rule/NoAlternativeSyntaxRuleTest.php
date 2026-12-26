@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use Sanis\MagoSymfony\Rewrite\Code;
+use Sanis\MagoSymfony\Rule\NoAlternativeSyntaxRule;
+
 final class NoAlternativeSyntaxRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -35,5 +38,22 @@ final class NoAlternativeSyntaxRuleTest extends AbstractRuleTestCase
 
                 PHP,
         );
+    }
+
+    public function testEachBlockIsOneFix(): void
+    {
+        $code = new Code(<<<'PHP'
+            <?php
+
+            if ($a):
+                foreach ($b as $c): endforeach;
+            elseif ($d):
+            else:
+            endif;
+
+            PHP);
+        (new \ReflectionMethod(NoAlternativeSyntaxRule::class, 'apply'))->invoke(new NoAlternativeSyntaxRule(), $code);
+
+        self::assertCount(2, $code->groups());
     }
 }

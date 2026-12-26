@@ -6,7 +6,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
     'braces_position' => Entry::formatter(),
-    'control_structure_braces' => Entry::extension('control_structure_braces', 'Unlike PHP-CS-Fixer, leaves a body that is a label, such as `if ($a) l: f();`, where `f()` always runs.'),
+    'control_structure_braces' => Entry::extension('control_structure_braces', 'Unlike PHP-CS-Fixer, leaves a statement with a label in place of a body, such as `if ($a) l: f();`, where `f()` always runs.'),
     'control_structure_continuation_position' => Entry::formatter(),
     'elseif' => Entry::extension('elseif'),
     'empty_loop_body' => Entry::extension('empty_loop_body', 'Unlike PHP-CS-Fixer, keeps the `;` of a `do` without braces, which it would turn into a parse error.'),
@@ -16,7 +16,7 @@ return [
     'no_empty_statement' => Entry::extension('no_empty_statement', 'Unlike PHP-CS-Fixer, keeps a `set;` hook after one such as `&get;`.'),
     'no_unneeded_braces' => Entry::extension('no_unneeded_braces', 'Unlike PHP-CS-Fixer, keeps `use A\\{function b};`, which it would turn into a parse error.'),
     'no_unneeded_control_parentheses' => Entry::formatter(),
-    'no_useless_else' => Entry::extension('no_useless_else', 'Unlike PHP-CS-Fixer, keeps the `else` after `$a or exit;`, and where the whole `if` is the body of a loop or condition without braces.'),
+    'no_useless_else' => Entry::extension('no_useless_else', 'Unlike PHP-CS-Fixer, keeps the `else` after `$a or exit;`, and where the whole `if` is the body of a loop or condition without braces, and one that another `else` follows.'),
     'no_useless_return' => Entry::extension('no_useless_return'),
     'single_line_throw' => Entry::extension('single_line_throw', 'Unlike PHP-CS-Fixer, leaves a `throw` whose line comment holds `*/`.'),
     'switch_case_semicolon_to_colon' => Entry::builtin('deprecated-switch-semicolon', '', '8.5'),

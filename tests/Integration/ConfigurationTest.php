@@ -151,6 +151,28 @@ final class ConfigurationTest extends TestCase
                 (new Checker())->testIt();
 
                 PHP,
+            'g g inner ' => <<<'PHP'
+                <?php
+
+                function labels($a, $b)
+                {
+                    if ($a) if ($b) l: echo 'g ';
+                    if ($a) return; else m: echo '';
+                }
+
+                function dangling($a, $b)
+                {
+                    if ($a) if ($b) echo 'inner '; else {} else echo 'outer ';
+                }
+
+                labels(false, false);
+                if (true):
+                    labels(true, false);
+                endif;
+                dangling(true, false);
+                dangling(true, true);
+
+                PHP,
             'ran 0 no,three,two,three,' => <<<'PHP'
                 <?php
 

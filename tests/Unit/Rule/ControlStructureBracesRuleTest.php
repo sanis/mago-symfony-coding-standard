@@ -41,6 +41,10 @@ final class ControlStructureBracesRuleTest extends AbstractRuleTestCase
 
                 for (;;);
 
+                while ($x) if ($b) l: g();
+
+                if ($a) { x(); } else m: g();
+
                 PHP,
         );
     }

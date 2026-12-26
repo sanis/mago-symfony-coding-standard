@@ -43,6 +43,12 @@ final class NoUselessElseRule extends AbstractCodeRule
                 continue;
             }
 
+            // Without this `else`, a following one would belong to the `if`
+            // before it. PHP-CS-Fixer misses this.
+            if ($this->isFollowedByElse($code, $next)) {
+                continue;
+            }
+
             if ($this->isEmptyElse($code, $next)) {
                 $this->clearElse($code, $index);
 
@@ -55,6 +61,13 @@ final class NoUselessElseRule extends AbstractCodeRule
                 $this->clearElse($code, $index);
             }
         }
+    }
+
+    private function isFollowedByElse(Code $code, int $body): bool
+    {
+        $end = $code->is($body, '{') ? $code->blockEnd($body) : $code->nextOf($body, ';', T_CLOSE_TAG);
+
+        return null !== $end && $code->is($code->next($end), T_ELSE, T_ELSEIF);
     }
 
     private function isEmptyElse(Code $code, int $next): bool

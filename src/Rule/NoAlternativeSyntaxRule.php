@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
 use Sanis\MagoSymfony\Rewrite\Token;
+use Sanis\MagoSymfony\Rewrite\Unfixable;
 
 /**
  * PHP-CS-Fixer `no_alternative_syntax` with its default `fix_non_monolithic_code: true`.
@@ -32,23 +33,27 @@ final class NoAlternativeSyntaxRule extends AbstractCodeRule
 
     protected function apply(Code $code): void
     {
+        // The change of each block still open, walking backwards: the opening
+        // and the end of one block must be fixed together or not at all.
+        $blocks = [];
         for ($index = $code->count() - 1; $index >= 0; --$index) {
             if ($code->is($index, T_ELSEIF)) {
                 $open = $code->next($index);
                 if (null !== $open && $code->is($open, '(')) {
-                    $this->closeBefore($code, $index, $code->next($code->blockEnd($open)));
+                    $this->closeBefore($code, $index, $code->next($code->blockEnd($open)), $blocks);
                 }
             } elseif ($code->is($index, T_ELSE)) {
-                $this->closeBefore($code, $index, $code->next($index));
+                $this->closeBefore($code, $index, $code->next($index), $blocks);
             } elseif ($code->is($index, T_IF, T_FOREACH, T_WHILE, T_FOR, T_SWITCH, T_DECLARE)) {
-                $this->openBlock($code, $index);
+                $this->openBlock($code, $index, $blocks);
             } elseif ($code->is($index, T_ENDIF, T_ENDFOREACH, T_ENDWHILE, T_ENDFOR, T_ENDSWITCH, T_ENDDECLARE)) {
-                $this->closeBlock($code, $index);
+                $blocks[] = $this->closeBlock($code, $index);
             }
         }
     }
 
-    private function openBlock(Code $code, int $index): void
+    /** @param list<int> $blocks */
+    private function openBlock(Code $code, int $index, array &$blocks): void
     {
         $colon = $code->next($code->blockEnd((int) $code->nextOf($index, '(')));
         if (null === $colon || !$code->is($colon, ':')) {
@@ -64,23 +69,27 @@ final class NoAlternativeSyntaxRule extends AbstractCodeRule
             $tokens[] = Token::of(' ', T_WHITESPACE);
         }
 
-        $code->change($index);
+        $code->resume(array_pop($blocks) ?? throw new Unfixable('A block without an end.'), $index);
         $code->clear($colon);
         $code->insert($colon, ...$tokens);
     }
 
-    private function closeBlock(Code $code, int $index): void
+    /** @return int the change the rest of the block belongs to */
+    private function closeBlock(Code $code, int $index): int
     {
         $semicolon = $code->next($index);
-        $code->change($index);
+        $change = $code->change($index);
         $code->set($index, '}');
         if (null !== $semicolon && $code->is($semicolon, ';')) {
             $code->clear($semicolon);
         }
+
+        return $change;
     }
 
     /** `else:` and `elseif (...):` close the block before them and open their own. */
-    private function closeBefore(Code $code, int $index, ?int $colon): void
+    /** @param list<int> $blocks */
+    private function closeBefore(Code $code, int $index, ?int $colon, array $blocks): void
     {
         if (null === $colon || !$code->is($colon, ':')) {
             return;
@@ -92,7 +101,7 @@ final class NoAlternativeSyntaxRule extends AbstractCodeRule
             $tokens[] = Token::of(' ', T_WHITESPACE);
         }
 
-        $code->change($index);
+        $code->resume($blocks[array_key_last($blocks)] ?? throw new Unfixable('A block without an end.'), $index);
         $code->clear($index);
         $code->insert($index, ...$tokens);
         $colon += count($tokens);

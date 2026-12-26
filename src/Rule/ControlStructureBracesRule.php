@@ -73,11 +73,6 @@ final class ControlStructureBracesRule extends AbstractCodeRule
                 continue;
             }
 
-            // A label is a whole statement, so what follows it is not part of the body.
-            if ($code->is($body, T_STRING) && ':' === $code->token((int) $code->next($body))->text) {
-                continue;
-            }
-
             $end = null;
             if ($code->is($body, T_IF, T_FOR, T_FOREACH, T_SWITCH, T_WHILE)) {
                 $conditionEnd = $code->blockEnd((int) $code->next($body));
@@ -91,6 +86,9 @@ final class ControlStructureBracesRule extends AbstractCodeRule
             }
 
             $end ??= $this->statementEnd($code, $parenthesisEnd);
+            if (null === $end) {
+                continue;
+            }
 
             $closing = [Token::of(' ', T_WHITESPACE), Token::of('}')];
             if (!$code->is($end, ';', '}')) {
@@ -110,7 +108,12 @@ final class ControlStructureBracesRule extends AbstractCodeRule
         return null !== $open && $code->is($open, '(') ? $code->blockEnd($open) : $index;
     }
 
-    private function statementEnd(Code $code, int $parenthesisEnd): int
+    /**
+     * @return int|null null where the statement holds a label without braces:
+     *                  a label is a whole statement, so what follows it always
+     *                  runs and belongs to no body. PHP-CS-Fixer misses this.
+     */
+    private function statementEnd(Code $code, int $parenthesisEnd): ?int
     {
         $next = $code->next($parenthesisEnd);
         if (null === $next) {
@@ -119,6 +122,10 @@ final class ControlStructureBracesRule extends AbstractCodeRule
 
         if ($code->is($next, '{')) {
             return $code->blockEnd($next);
+        }
+
+        if ($code->is($next, T_STRING) && ':' === $code->token((int) $code->next($next))->text) {
+            return null;
         }
 
         if ($code->is($next, ...self::CONTROL)) {
@@ -130,7 +137,7 @@ final class ControlStructureBracesRule extends AbstractCodeRule
                 default => [[], []],
             };
 
-            while ([] !== $continuations) {
+            while (null !== $end && [] !== $continuations) {
                 $continuation = $code->next($end);
                 if (null === $continuation || !$code->is($continuation, ...$continuations)) {
                     break;
