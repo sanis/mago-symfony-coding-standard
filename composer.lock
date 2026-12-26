@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5720995fc701e169e4abf71ecfea5661",
+    "content-hash": "b267e3f249c1fb71220d01d63eea7c4c",
     "packages": [
         {
             "name": "carthage-software/mago",
@@ -3212,6 +3212,19 @@
             "published-time": "2026-11-25T09:20:03+00:00"
         },
         {
+            "name": "symfony/demo",
+            "version": "dev-main",
+            "dist": {
+                "type": "zip",
+                "url": "https://github.com/symfony/demo/archive/2057831c670e25acfd093d3bf07ed4646f0f37fd.zip",
+                "reference": "2057831c670e25acfd093d3bf07ed4646f0f37fd"
+            },
+            "type": "library",
+            "license": [
+                "MIT"
+            ]
+        },
+        {
             "name": "symfony/deprecation-contracts",
             "version": "v3.8.1",
             "source": {
@@ -4526,7 +4539,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "symfony/demo": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

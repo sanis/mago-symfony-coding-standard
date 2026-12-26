@@ -1,0 +1,6 @@
+# Classes with #[AsCommand] live in `Command`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Symfony\\Component\\Console\\Attribute\\AsCommand"
+allow-from = ["**\\Command\\**", "**\\Tests\\**"]
+reason = "Console commands live in the Command directory."

@@ -1,0 +1,6 @@
+# Event subscribers live in `EventSubscriber`; those of forms may live in `Form`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface"
+allow-from = ["**\\EventSubscriber\\**", "**\\Form\\**", "**\\Tests\\**"]
+reason = "Event subscribers live in the EventSubscriber directory."

@@ -1,0 +1,6 @@
+# Security voters live in `Security`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Symfony\\Component\\Security\\Core\\Authorization\\Voter\\Voter"
+allow-from = ["**\\Security\\**", "**\\Tests\\**"]
+reason = "Voters live in the Security directory."

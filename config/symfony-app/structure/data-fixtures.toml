@@ -1,0 +1,6 @@
+# Fixture classes live in `DataFixtures`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Doctrine\\Bundle\\FixturesBundle\\Fixture"
+allow-from = ["**\\DataFixtures\\**", "**\\Tests\\**"]
+reason = "Fixtures live in the DataFixtures directory."

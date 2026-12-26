@@ -1,0 +1,26 @@
+# Symfony's best practices and the directory structure, for applications. It is
+# not for libraries or bundles, and does not include the coding standard.
+#
+#     extends = [
+#         "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+#         "vendor/sanis/mago-symfony-coding-standard/config/symfony-app.toml",
+#     ]
+#
+# `extends` adds to lists and never takes away, so to drop one directory's
+# `mago guard` rule, extend the files listed here yourself and leave it out.
+#
+# `docs/symfony-best-practices.md` in the package says what each rule covers.
+
+extends = [
+    "symfony-app/lint.toml",
+    "symfony-app/structure/command.toml",
+    "symfony-app/structure/controller.toml",
+    "symfony-app/structure/data-fixtures.toml",
+    "symfony-app/structure/entity.toml",
+    "symfony-app/structure/event-subscriber.toml",
+    "symfony-app/structure/form.toml",
+    "symfony-app/structure/migrations.toml",
+    "symfony-app/structure/repository.toml",
+    "symfony-app/structure/security.toml",
+    "symfony-app/structure/twig.toml",
+]

@@ -1,0 +1,6 @@
+# Twig extensions that extend AbstractExtension live in `Twig`.
+
+[[guard.perimeter.restrictions]]
+dependency = "Twig\\Extension\\AbstractExtension"
+allow-from = ["**\\Twig\\**", "**\\Tests\\**"]
+reason = "Twig extensions live in the Twig directory."
