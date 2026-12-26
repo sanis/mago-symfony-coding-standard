@@ -23,7 +23,7 @@ return [
             ->needing('read `.env*` and `config/` for hosts, DSNs and other values that differ by machine.'),
         Practice::leftOut('Use secrets for sensitive information', 'The practice is about where secrets are stored, which is not in the PHP code. Mago\'s `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is.')
             ->needing('scan `.env*` and `config/` for committed credentials, as a secret scanner does.'),
-        Practice::notPossible('Use parameters for application configuration', 'Parameters are defined in YAML.')
+        Practice::notPossible('Use parameters for application configuration', 'Which values are application configuration is a judgement.')
             ->needing('read `config/services*.yaml` and compare its parameters with the `%env()%` values.'),
         Practice::inPart('Use short and prefixed parameter names', 'A note, as the page says "consider": for a parameter name without any prefix. Any dotted name is accepted, as it may set a parameter of the framework or a bundle. How short a name is stays a judgement.', 'project/parameter-prefix'),
         Practice::notPossible('Use constants to define options that rarely change', 'Which option rarely changes is a judgement.'),

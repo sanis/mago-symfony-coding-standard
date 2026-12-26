@@ -25,7 +25,7 @@ Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 | --- | --- | --- | --- |
 | Use environment variables for infrastructure configuration | not possible |  | They are set in `.env` files and read in YAML. |
 | Use secrets for sensitive information | left out |  | The practice is about where secrets are stored, which is not in the PHP code. Mago's `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is. |
-| Use parameters for application configuration | not possible |  | Parameters are defined in YAML. |
+| Use parameters for application configuration | not possible |  | Which values are application configuration is a judgement. |
 | Use short and prefixed parameter names | checked in part | `project/parameter-prefix` | A note, as the page says "consider": for a parameter name without any prefix. Any dotted name is accepted, as it may set a parameter of the framework or a bundle. How short a name is stays a judgement. |
 | Use constants to define options that rarely change | not possible |  | Which option rarely changes is a judgement. |
 
