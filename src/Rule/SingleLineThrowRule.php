@@ -39,7 +39,10 @@ final class SingleLineThrowRule extends AbstractCodeRule
             $end = $code->next($index);
             while (null !== $end && !$code->is($end, ')', ']', ',', ';', T_CLOSE_TAG)) {
                 if ($code->isBlockStart($end)) {
-                    if ('{' === $code->token($end)->text) {
+                    if (
+                        '{' === $code->token($end)->text
+                        && !$code->is($code->previous($end), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
+                    ) {
                         break;
                     }
 

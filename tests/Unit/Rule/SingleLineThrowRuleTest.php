@@ -46,4 +46,43 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                 PHP,
         );
     }
+
+    public function testPassesOverTheBraceOfADynamicMember(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                throw $this->{$m}(1, 2);
+                throw $this?->{'a'.$m}(1);
+                throw $f->{'x'}->create(1);
+                throw new $this->{$m}(1);
+                throw $e::{$m}(
+                    1
+                );
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                throw $this->{$m}(
+                    1,
+                    2
+                );
+                throw $this?->{'a'.$m}(
+                    1
+                );
+                throw $f->{'x'}->create(
+                    1
+                );
+                throw new $this->{$m}(
+                    1
+                );
+                throw $e::{$m}(
+                    1
+                );
+
+                PHP,
+        );
+    }
 }
