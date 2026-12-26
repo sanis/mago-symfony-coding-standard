@@ -72,8 +72,12 @@ final class SelfAccessorRule extends AbstractCodeRule
                 }
             }
 
+            // A scope around the class does not change what `self` means in it.
+            $open = $tokens->all[$class->open]->pos;
+            $inside = array_filter($skipped, static fn (array $span): bool => $span[0] > $open);
+
             $namespace = $declarations->namespaceAt($class->keyword);
-            yield from $this->occurrences($tokens, $class, $namespace, [...$skipped, ...$nested]);
+            yield from $this->occurrences($tokens, $class, $namespace, [...$inside, ...$nested]);
         }
     }
 
@@ -130,10 +134,7 @@ final class SelfAccessorRule extends AbstractCodeRule
                 continue;
             }
 
-            // `new\Foo` must not become `newself`.
-            $glued = $previous === ($i - 1) && $tokens->is($previous, T_NEW, T_INSTANCEOF);
-
-            yield [$i, [[$i, $i, $glued ? ' self' : 'self']]];
+            yield [$i, [[$i, $i, 'self']]];
         }
     }
 

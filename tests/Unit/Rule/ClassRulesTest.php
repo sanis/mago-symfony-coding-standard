@@ -75,12 +75,38 @@ final class ClassRulesTest extends TestCase
     {
         yield 'reserved' => ['Int', '<?php class Number {}'];
         yield 'imported' => ['Foo', '<?php use Other\\Foo; class Bar extends Foo {}'];
+        yield 'class of PHP' => ['DateTime', '<?php class Clock {}'];
+        yield 'own parent' => ['Foo', '<?php namespace App; class Bar extends Foo {}'];
+        yield 'own parent, fully qualified' => ['Foo', '<?php class Bar extends \\Foo {}'];
+        yield 'own interface' => ['Foo', '<?php namespace App; interface Bar extends Baz, Foo {}'];
+        yield 'own trait' => ['Foo', '<?php namespace App; class Bar { use Foo; }'];
     }
 
     #[DataProvider('namesLeft')]
     public function testAClassIsNotNamedSoThatItDoesNotCompile(string $file, string $code): void
     {
         self::assertSame(0, (new MagoWorkspace())->report([$file => $code], '8.1', ['symfony/psr_autoloading'])[$file]);
+    }
+
+    /** @return iterable<string, array{string, string, string}> file name, code and fixed code */
+    public static function namesTaken(): iterable
+    {
+        yield 'only a function has the name' => ['Dump', '<?php use function Lib\\dump; class Dumper {}', '<?php use function Lib\\dump; class Dump {}'];
+        yield 'class of PHP in another namespace' => ['DateTime', '<?php namespace App; class Clock {}', '<?php namespace App; class DateTime {}'];
+        yield 'parent of another namespace' => ['Foo', '<?php namespace App; class Bar extends \\Foo {}', '<?php namespace App; class Foo extends \\Foo {}'];
+    }
+
+    #[DataProvider('namesTaken')]
+    public function testAClassIsNamedAfterItsFile(string $file, string $code, string $expected): void
+    {
+        self::assertSame($expected, (new MagoWorkspace())->fix([$file => $code], '8.1', ['symfony/psr_autoloading'])[$file]);
+    }
+
+    public function testAClassDeclaredInAFunctionUsesSelf(): void
+    {
+        $fixed = (new MagoWorkspace())->fix(['Case' => '<?php function load() { class A { function f() { return new A(); } } }'], '8.1', ['symfony/self_accessor']);
+
+        self::assertSame('<?php function load() { class A { function f() { return new self(); } } }', $fixed['Case']);
     }
 
     #[DataProvider('leftAlone')]

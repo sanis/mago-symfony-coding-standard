@@ -15,6 +15,9 @@ final class Declarations
     /** @var array<string, string> lowercased alias to lowercased fully qualified name */
     private array $imports = [];
 
+    /** @var array<string, true> lowercased aliases of the imported classes */
+    private array $classAliases = [];
+
     /** @var list<array{int, int, string|null}> first and last token index, and name, of classes, interfaces and enums */
     private array $classes = [];
 
@@ -73,6 +76,12 @@ final class Declarations
         return $this->imports;
     }
 
+    /** Whether an import gives a class, not a function or constant, this name. */
+    public function importsClass(string $alias): bool
+    {
+        return isset($this->classAliases[strtolower($alias)]);
+    }
+
     private function addClassLike(Tokens $tokens, int $index): ?int
     {
         $previous = $tokens->previous($index);
@@ -113,7 +122,7 @@ final class Declarations
             if ($ends || ',' === $token->text || '}' === $token->text) {
                 $listed = $listed || ',' === $token->text;
                 if ($importsClass || !$listed) {
-                    $this->import($prefix.$name, $alias);
+                    $this->import($prefix.$name, $alias, $importsClass);
                 }
 
                 if ($ends) {
@@ -141,13 +150,17 @@ final class Declarations
         }
     }
 
-    private function import(string $name, ?string $alias): void
+    private function import(string $name, ?string $alias, bool $isClass): void
     {
         if ('' === $name || str_ends_with($name, '\\')) {
             return;
         }
 
         $parts = explode('\\', $name);
-        $this->imports[strtolower($alias ?? end($parts))] = strtolower($name);
+        $alias = strtolower($alias ?? end($parts));
+        $this->imports[$alias] = strtolower($name);
+        if ($isClass) {
+            $this->classAliases[$alias] = true;
+        }
     }
 }

@@ -45,6 +45,9 @@ final class UpstreamCase
     public function id(): string
     {
         $content = [$this->input, $this->expected, $this->configuration, $this->whitespaces];
+        if (null !== $this->file) {
+            $content[] = $this->relativeFile();
+        }
         // Some configurations name directories of the installed package.
         array_walk_recursive($content, function (mixed &$value): void {
             if (\is_string($value)) {
