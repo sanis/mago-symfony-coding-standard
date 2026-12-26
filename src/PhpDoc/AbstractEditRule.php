@@ -44,10 +44,12 @@ abstract class AbstractEditRule implements Rule
             }
 
             $token = $tokens->all[$index];
-            $context->report(
-                Issue::new($this->message(), new Span($token->pos, $token->pos + strlen($token->text)))
-                    ->withEdit(TextEdit::replace(new Span($start, $end), $replacement)),
-            );
+            $issue = Issue::new($this->message(), new Span($token->pos, $token->pos + strlen($token->text)));
+            foreach ($this->textEdits($token, $start, $end, $replacement) as $edit) {
+                $issue = $issue->withEdit($edit);
+            }
+
+            $context->report($issue);
         }
     }
 
@@ -64,6 +66,16 @@ abstract class AbstractEditRule implements Rule
      *                                                what; one that changes nothing is not reported
      */
     abstract protected function edits(Tokens $tokens): iterable;
+
+    /**
+     * The edits of a fix that replaces `$start` to `$end` with `$replacement`.
+     *
+     * @return list<TextEdit>
+     */
+    protected function textEdits(\PhpToken $token, int $start, int $end, string $replacement): array
+    {
+        return [TextEdit::replace(new Span($start, $end), $replacement)];
+    }
 
     /**
      * Removes a comment and nothing else, except that two words it separated

@@ -46,6 +46,32 @@ final class NoEmptyPhpdocRuleTest extends AbstractRuleTestCase
         yield 'on a blank line' => ["<?php\nfoo();\n \n/** */\nbar();\n"];
     }
 
+    /** The preset leaves `no-empty-comment` on, which deletes the docblock too. */
+    #[DataProvider('besideTheBuiltInRule')]
+    public function testFixesBesideTheBuiltInRule(string $expected, string $code): void
+    {
+        $rules = ['no-empty-comment', 'symfony/'.$this->rule()];
+
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', $rules, safety: [])['Case']);
+    }
+
+    /** @return iterable<string, array{string, string}> the expected code and the code */
+    public static function besideTheBuiltInRule(): iterable
+    {
+        $oracle = new PhpCsFixerOracle(new SymfonyRuleSet());
+        $lines = [
+            'alone on its line' => "<?php\nfoo();\n/** */\nbar();\n",
+            'indented' => "<?php\nclass A\n{\n    public \$a;\n    /** */\n    public \$b;\n}\n",
+            'after trailing spaces' => "<?php\nfoo(); \n/** */\nbar();\n",
+        ];
+        foreach ($lines as $name => $code) {
+            yield $name => [$oracle->fix('no_empty_phpdoc', $code), $code];
+        }
+
+        // PHP-CS-Fixer writes `newFoo()` here; the port keeps the words apart.
+        yield 'between two words' => ["<?php\n\$a = new Foo();\n", "<?php\n\$a = new/** */Foo();\n"];
+    }
+
     #[DataProvider('docBlockLines')]
     public function testReportsTheLineOfTheDocblock(int $line, string $code): void
     {

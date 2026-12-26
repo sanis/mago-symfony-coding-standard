@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Mago\Sdk\Reporting\TextEdit;
+use Mago\Sdk\Span;
 use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -65,5 +67,22 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
 
             yield $index => [$start, $end, $replacement];
         }
+    }
+
+    /**
+     * The built-in `no-empty-comment` deletes the docblock too, and Mago skips
+     * a fix that overlaps another unless both make the very same edit. So the
+     * docblock is deleted by an edit of its own, apart from what changes around
+     * it; the replacement goes before it.
+     */
+    protected function textEdits(\PhpToken $token, int $start, int $end, string $replacement): array
+    {
+        $after = $token->pos + strlen($token->text);
+
+        return [
+            TextEdit::replace(new Span($start, $token->pos), $replacement),
+            TextEdit::delete(new Span($token->pos, $after)),
+            TextEdit::delete(new Span($after, $end)),
+        ];
     }
 }
