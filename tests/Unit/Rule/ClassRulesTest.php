@@ -109,6 +109,28 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php function load() { class A { function f() { return new self(); } } }', $fixed['Case']);
     }
 
+    /** @return iterable<string, array{string, string}> rule and a parameter PHP-CS-Fixer does not take for promoted */
+    public static function setOnlyParameters(): iterable
+    {
+        yield 'public(set)' => ['modifier_keywords', '<?php class A { public function __construct(public(set) int $a) {} }'];
+        yield 'protected(set)' => ['modifier_keywords', '<?php class A { public function __construct(protected(set) int $a) {} }'];
+        yield 'private(set)' => ['modifier_keywords', '<?php class A { public function __construct(private(set) int $a) {} }'];
+        yield 'protected(set) in a final class' => ['protected_to_private', '<?php final class A { public function __construct(protected(set) int $a) {} }'];
+    }
+
+    #[DataProvider('setOnlyParameters')]
+    public function testLeavesASetOnlyParameterAlone(string $rule, string $code): void
+    {
+        self::assertSame(0, (new MagoWorkspace())->report(['Case' => $code], '8.4', ['symfony/'.$rule])['Case']);
+    }
+
+    public function testAReadonlyParameterWithASetVisibilityIsStillPromoted(): void
+    {
+        $fixed = (new MagoWorkspace())->fix(['Case' => '<?php class A { public function __construct(readonly private(set) int $a) {} }'], '8.4', ['symfony/modifier_keywords']);
+
+        self::assertSame('<?php class A { public function __construct(public private(set) readonly int $a) {} }', $fixed['Case']);
+    }
+
     #[DataProvider('leftAlone')]
     public function testLeavesAlone(string $rule, string $code): void
     {

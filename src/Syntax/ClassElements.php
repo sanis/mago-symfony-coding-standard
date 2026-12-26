@@ -273,7 +273,8 @@ final class ClassElements
                 }
             }
 
-            if (null !== $variable && [] !== $modifiers) {
+            $promoting = array_filter($modifiers, static fn (Modifier $modifier): bool => !str_ends_with($modifier->name, '(set)'));
+            if (null !== $variable && [] !== $promoting) {
                 if (null !== $afterModifiers && !$tokens->is($afterModifiers, T_VARIABLE) && !in_array($tokens->all[$afterModifiers]->text, ['&', '...'], true)) {
                     $type = $afterModifiers;
                 }
