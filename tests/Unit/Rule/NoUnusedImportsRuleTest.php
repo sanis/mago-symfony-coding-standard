@@ -31,6 +31,52 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<?php\nuse A\\Foo;\nuse A\\Bar;\nclass B { public Foo&Bar \$x; }\n");
     }
 
+    #[RequiresPhp('>= 8.4.0')]
+    #[DataProvider('propertyHooks')]
+    public function testKeepsAnImportUsedByAPropertyHook(string $code): void
+    {
+        $this->assertAccepts($code);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function propertyHooks(): iterable
+    {
+        $types = [
+            'a union' => 'set(X|Y $v)',
+            'an intersection' => 'set(X&Y $v)',
+            'a union of an intersection' => 'set((X&Y)|null $v)',
+            'a final hook' => 'final set(X|Y $v)',
+            'a trailing comma' => 'set(X|Y $v,)',
+        ];
+        foreach ($types as $case => $hook) {
+            yield $case => ["<?php\nuse A\\X;\nuse A\\Y;\nclass B { public \$p { $hook { } } }\n"];
+        }
+
+        yield 'a constant as the default' => ["<?php\nuse const A\\X;\nclass B { public int \$p = X { get => 1; } }\n"];
+        yield 'a constant as the default of a promoted one' => [
+            "<?php\nuse const A\\X;\nclass B { public function __construct(public int \$p = X { get => 1; }) {} }\n",
+        ];
+    }
+
+    /** PHP-CS-Fixer removes these imports. */
+    #[DataProvider('byReferenceParameters')]
+    public function testKeepsTheTypeOfAByReferenceParameter(string $function): void
+    {
+        $this->assertAccepts("<?php\nuse A\\X;\n$function\n");
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function byReferenceParameters(): iterable
+    {
+        yield 'variadic' => ['function f(X &...$a) {}'];
+        yield 'of an arrow function' => ['$f = fn(X &$a) => 1;'];
+    }
+
+    public function testKeepsAConstantInABitOperationOfAnArrowFunction(): void
+    {
+        $this->assertAccepts("<?php\nuse const A\\X;\n\$f = fn(\$a) => X & \$a;\n");
+    }
+
     /** `static` also starts a typed property; here it does not. */
     #[DataProvider('usedConstants')]
     public function testKeepsAConstantUsedAfterStatic(string $code): void
@@ -39,7 +85,7 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
     }
 
     /** PHP 8.4's `private(set)` starts a typed property too. */
-    #[RequiresPhp('>= 8.4')]
+    #[RequiresPhp('>= 8.4.0')]
     #[DataProvider('asymmetricProperties')]
     public function testKeepsTheTypesOfAnAsymmetricProperty(string $member): void
     {

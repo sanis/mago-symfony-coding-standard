@@ -12,11 +12,11 @@ does.
 | `blank_line_between_import_groups` |  | partial | formatter | 12 of 13 |  |  |
 | `clean_namespace` |  | not possible |  | 0 |  | Spaces inside a namespaced name do not parse on PHP 8. |
 | `fully_qualified_strict_types` |  | done | this extension | 83 of 83 |  | Unlike PHP-CS-Fixer, keeps the backslash of a name `global_namespace_import` writes that way, so that the two do not undo each other, and writes no name that would start with `namespace\`. |
-| `global_namespace_import` | `{"import_classes":false,"import_constants":false,"import_functions":false}` | done | this extension | 15 of 15 |  |  |
+| `global_namespace_import` | `{"import_classes":false,"import_constants":false,"import_functions":false}` | done | this extension | 15 of 15 |  | Unlike PHP-CS-Fixer, adds the backslash to the type of a by-reference parameter that is variadic or of an arrow function, as in `function f(Foo &...$a)` and `fn(Foo &$a)`. |
 | `no_leading_import_slash` |  | done | this extension | 9 of 9 |  |  |
 | `no_leading_namespace_whitespace` |  | partial | formatter | 13 of 14 |  |  |
 | `no_unneeded_import_alias` |  | done | this extension | 7 of 7 |  |  |
-| `no_unused_imports` |  | done | this extension | 68 of 68 |  | Unlike PHP-CS-Fixer, reads the `function` or `const` of each name in a group, so that a used one stays. |
+| `no_unused_imports` |  | done | this extension | 68 of 68 |  | Unlike PHP-CS-Fixer, reads the `function` or `const` of each name in a group, so that a used one stays, and counts the type of a by-reference parameter as a use where that one is variadic or of an arrow function, as in `function f(Foo &...$a)` and `fn(Foo &$a)`. |
 | `ordered_imports` | `{"imports_order":["class","function","const"],"sort_algorithm":"alpha"}` | done | this extension | 47 of 47 |  | Unlike PHP-CS-Fixer, leaves imports alone where sorting would not parse or would import something else, and where a comment follows the `}` of a group. |
-| `single_import_per_statement` |  | done | this extension | 18 of 18 |  | Unlike PHP-CS-Fixer, leaves imports alone where splitting them would give code that does not parse or imports something else. |
+| `single_import_per_statement` |  | done | this extension | 18 of 18 |  | Unlike PHP-CS-Fixer, leaves imports alone where splitting them would give code that does not parse or imports something else, or would comment out code. |
 | `single_line_after_imports` |  | done | this extension | 36 of 36 |  |  |

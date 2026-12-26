@@ -57,9 +57,11 @@ final class SingleImportPerStatementRule extends AbstractImportRule
     {
         $prefix = '';
         $comment = '';
-        for ($i = $index + 1; !$tokens->hasRole($i, 'group-open'); ++$i) {
+        $lineComment = false;
+        for ($i = $index + 1; $i < $end && !$tokens->hasRole($i, 'group-open'); ++$i) {
             if ($tokens->isComment($i)) {
                 $comment .= $tokens->text($i);
+                $lineComment = $lineComment || !str_starts_with($tokens->text($i), '/*');
                 if (!$tokens->isWhitespace($i - 1) && !$tokens->isWhitespace($i + 1)) {
                     $prefix .= ' ';
                 }
@@ -71,6 +73,10 @@ final class SingleImportPerStatementRule extends AbstractImportRule
         $prefix = rtrim($prefix);
         $open = $i;
         $close = $tokens->blockEnd($open);
+        if ($open === $end || $close > $end) {
+            return;
+        }
+
         $statements = [];
         $statement = $prefix;
         for ($i = $open + 1; $i <= $close; ++$i) {
@@ -108,6 +114,17 @@ final class SingleImportPerStatementRule extends AbstractImportRule
         }
 
         if ('' !== $comment && [] !== $statements) {
+            $following = ';' === $tokens->text($end) ? $tokens->next($end) : null;
+            if (
+                $lineComment
+                && 1 === count($statements)
+                && null !== $following
+                && !$tokens->is($following, T_CLOSE_TAG)
+                && !str_contains($tokens->partialCode($end + 1, $following - 1), "\n")
+            ) {
+                return;
+            }
+
             $statements[0] .= ' '.$comment;
         }
 

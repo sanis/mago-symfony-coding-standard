@@ -62,6 +62,24 @@ final class ImportRulesTest extends TestCase
         self::assertSame(0, $mago->report(['Post' => $result], '8.1', ['symfony/ordered_imports'])['Post']);
     }
 
+    /** Mago hands the extension files with syntax errors too. */
+    #[DataProvider('unfinishedFiles')]
+    public function testAnUnfinishedFileDoesNotStopTheOthers(string $code): void
+    {
+        $sources = ['Unfinished' => $code, 'Finished' => "<?php\nuse B;\nuse A;\n\nnew A(new B());\n"];
+
+        self::assertSame(1, (new MagoWorkspace())->report($sources, '8.1', self::RULES)['Finished']);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function unfinishedFiles(): iterable
+    {
+        yield 'a group that is not closed' => ["<?php\nuse A\\{B, C;\n\nreturn [];\n"];
+        yield 'no `;` after a group' => ["<?php\nuse X\\{A, B}\nuse C;\n"];
+        yield 'a `use` in a group' => ["<?php\nuse A\\{B, use C};\n"];
+        yield 'a namespace that ends with the file' => ["<?php\nuse A\\B;\nnamespace B\n"];
+    }
+
     /** @return iterable<string, array{string, string}> the expected code and the code */
     public static function files(): iterable
     {

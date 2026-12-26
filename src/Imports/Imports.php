@@ -95,7 +95,7 @@ final class Imports
             }
 
             if ($tokens->hasRole($after, 'group-open')) {
-                $groupEnd = $tokens->blockEnd($after);
+                $groupEnd = min($tokens->blockEnd($after), $end);
                 for ($group = $after; $group < $groupEnd;) {
                     $chunk = (int) $tokens->next($group);
                     if ($tokens->hasRole($chunk, 'group-close')) {

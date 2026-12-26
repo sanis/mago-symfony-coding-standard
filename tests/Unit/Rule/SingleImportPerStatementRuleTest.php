@@ -32,4 +32,10 @@ final class SingleImportPerStatementRuleTest extends AbstractRuleTestCase
         yield 'a `function` without a space before it' => ["<?php\nuse A\\{function b, C};\n"];
         yield 'a comment that would hide the next import' => ["<?php\nuse A\\ // g\n{B}; use C\\D;\n"];
     }
+
+    /** PHP-CS-Fixer moves the comment in front of `new B()`. */
+    public function testLeavesAGroupWhoseCommentWouldHideCode(): void
+    {
+        $this->assertAccepts("<?php\nuse A\\ // why\n{B}; new B();\n");
+    }
 }

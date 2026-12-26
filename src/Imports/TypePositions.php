@@ -44,6 +44,8 @@ final class TypePositions
                 $this->catch($index);
             } elseif (T_ATTRIBUTE === $token->id) {
                 $this->attribute($index);
+            } elseif ('set' === strtolower($token->text) && $this->takesTypedParameter($index)) {
+                $this->signature($index, 'type');
             } elseif (T_ENUM === $token->id) {
                 $colon = $this->tokens->next((int) $this->tokens->next($index));
                 if ($this->tokens->is($colon, ':')) {
@@ -61,6 +63,25 @@ final class TypePositions
                 $this->member($index);
             }
         }
+    }
+
+    /** Whether a `(` after `$keyword` ends in a type and its variable, as of a `set` property hook. */
+    private function takesTypedParameter(int $keyword): bool
+    {
+        $open = $this->tokens->next($keyword);
+        if (!$this->tokens->is($open, '(')) {
+            return false;
+        }
+
+        $variable = $this->tokens->previous($this->tokens->blockEnd((int) $open));
+        if ($this->tokens->is($variable, ',')) {
+            $variable = $this->tokens->previous((int) $variable);
+        }
+
+        return (
+            $this->tokens->is($variable, T_VARIABLE)
+                && $this->tokens->is($this->tokens->previous((int) $variable), T_STRING, T_ARRAY, T_CALLABLE, ')')
+        );
     }
 
     private function signature(int $keyword, string $role): void

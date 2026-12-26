@@ -94,7 +94,7 @@ final class NoUnusedImportsRule extends AbstractImportRule
 
                 $previous = $tokens->previous($index);
                 if ($tokens->is($previous, T_NAMESPACE)) {
-                    $index = (int) $tokens->nextOf($index, ';', '{', T_CLOSE_TAG);
+                    $index = $tokens->nextOf($index, ';', '{', T_CLOSE_TAG) ?? $index;
 
                     continue;
                 }

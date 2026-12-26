@@ -65,7 +65,7 @@ final class Usages
         $tokens = $this->tokens;
         $next = $tokens->next($index);
         if (
-            $tokens->is($next, '(', '{', T_DOUBLE_COLON, T_ELLIPSIS, T_NS_SEPARATOR, T_VARIABLE)
+            $tokens->is($next, '(', T_DOUBLE_COLON, T_ELLIPSIS, T_NS_SEPARATOR, T_VARIABLE)
             || $this->isTypePunctuation($next, '|', '&')
             || $this->isReturnReference($next)
         ) {
@@ -105,11 +105,8 @@ final class Usages
         }
 
         // `FOO & $bar` is a parameter passed by reference, or a bit operation.
-        if ('&' === $tokens->text($next) && $tokens->is($tokens->next((int) $next), T_VARIABLE)) {
-            $check = $tokens->previousOf((int) $previous, ';', '{', '}', T_FUNCTION, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO);
-            if ($tokens->is($check, T_FUNCTION)) {
-                return false;
-            }
+        if ('&' === $tokens->text($next) && $tokens->hasRole($index, ...self::DECLARED_TYPE)) {
+            return false;
         }
 
         // `extends`, `implements` and trait `use` lists.
@@ -181,10 +178,8 @@ final class Usages
             return true;
         }
 
-        if ('&' === $tokens->text($next) && $tokens->is($tokens->next((int) $next), T_VARIABLE)) {
-            $check = $tokens->previousOf((int) $previous + 1, ';', '{', '}', T_FUNCTION, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO);
-
-            return $tokens->is($check, T_FUNCTION);
+        if ('&' === $tokens->text($next) && $tokens->hasRole($index, ...self::DECLARED_TYPE)) {
+            return true;
         }
 
         if (!$tokens->is($previous, ',')) {
