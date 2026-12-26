@@ -11,7 +11,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\PhpCsFixerOracle;
 use Sanis\MagoSymfony\Tests\Compatibility\SymfonyRuleSet;
 
 /** The rules that rewrite function calls, all at once on calls that more than one of them changes. */
-#[RequiresPhp('>= 8.5')]
+#[RequiresPhp('>= 8.5.0')]
 final class FunctionCallRulesTest extends TestCase
 {
     /** In the order of PHP-CS-Fixer's priorities. */
