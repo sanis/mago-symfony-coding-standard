@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Unit\Rule;
+
+final class PhpdocReturnSelfReferenceRuleTest extends AbstractRuleTestCase
+{
+    protected function rule(): string
+    {
+        return 'phpdoc_return_self_reference';
+    }
+
+    public function testFindsAMethodAfterBracesInsideStrings(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            class Foo
+            {
+                public function a($x) { return "{$x} ${x}"; }
+
+                /** @return %s */
+                public function b() {}
+            }
+
+            PHP;
+
+        $this->assertFixes(sprintf($code, '$this|null'), sprintf($code, '@this | null'));
+    }
+
+    public function testLeavesAFunctionThatIsNoMethod(): void
+    {
+        $this->assertAccepts("<?php\nclass Foo\n{\n    public function a()\n    {\n        /** @return @this */\n        function b() {}\n    }\n}\n");
+    }
+}
