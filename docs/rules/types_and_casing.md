@@ -9,19 +9,19 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `class_reference_name_casing` |  | needs an extension rule |  | 11 |  |  |
+| `class_reference_name_casing` |  | done | this extension | 11 of 11 |  | Unlike PHP-CS-Fixer, only names used as a class are changed: a constant, label or named argument such as `error` keeps its casing, as does an unqualified name that a grouped or comma-separated `use` imports. |
 | `constant_case` |  | done | formatter | 19 of 19 |  |  |
-| `integer_literal_case` |  | needs an extension rule |  | 11 |  |  |
+| `integer_literal_case` |  | done | this extension | 11 of 11 |  |  |
 | `lowercase_cast` |  | done | formatter | 40 of 40 |  |  |
 | `lowercase_keywords` |  | partial | formatter | 8 of 10 |  |  |
 | `lowercase_static_reference` |  | done | formatter | 22 of 22 |  |  |
-| `magic_constant_casing` |  | needs an extension rule |  | 13 |  |  |
-| `magic_method_casing` |  | needs an extension rule |  | 42 |  |  |
+| `magic_constant_casing` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, a static call of a method called `Class` and a member named like a magic constant keep their casing. |
+| `magic_method_casing` |  | done | this extension | 42 of 42 |  | Unlike PHP-CS-Fixer, the property in `new $a->__GET()` keeps its casing. |
 | `native_function_casing` |  | done | this extension | 7 of 7 |  |  |
 | `native_type_declaration_casing` |  | done | formatter | 56 of 56 |  |  |
-| `no_short_bool_cast` |  | needs an extension rule | `no-short-bool-cast` (no exact fix) | 3 of 3 |  |  |
+| `no_short_bool_cast` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, `!!$a instanceof A` is left alone, as a cast would bind to `$a` only. |
 | `no_unset_cast` |  | not possible |  | 0 |  | The `(unset)` cast does not compile on PHP 8. |
 | `nullable_type_declaration` |  | done | formatter | 13 of 13 |  |  |
-| `nullable_type_declaration_for_default_null_value` |  | needs an extension rule | `explicit-nullable-param`, PHP 8.4+ | 47 of 61 |  |  |
+| `nullable_type_declaration_for_default_null_value` |  | done | this extension | 61 of 61 |  |  |
 | `ordered_types` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | partial | formatter | 9 of 10 |  |  |
-| `short_scalar_cast` |  | needs an extension rule | `deprecated-cast`, PHP 8.5+ | 8 of 20 |  |  |
+| `short_scalar_cast` |  | done | this extension | 20 of 20 |  |  |

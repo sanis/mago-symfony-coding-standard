@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
-    'attribute_block_no_spaces' => Entry::formatter()->needsRule(),
+    'attribute_block_no_spaces' => Entry::extension('attribute_block_no_spaces'),
     'binary_operator_spaces' => Entry::formatter(),
-    'cast_spaces' => Entry::formatter()->needsRule(),
+    'cast_spaces' => Entry::extension('cast_spaces'),
     'compact_nullable_type_declaration' => Entry::formatter(),
     'concat_space' => Entry::formatter(),
     'declare_equal_normalize' => Entry::formatter(),
