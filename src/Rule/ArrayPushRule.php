@@ -111,7 +111,7 @@ final class ArrayPushRule extends AbstractFunctionCallRule
                 return true;
             }
 
-            if (in_array($tokens->all[$i]->text, ['(', '[', '{'], true)) {
+            if ($tokens->is($i, ord('('), ord('['), ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
                 $i = $tokens->blockEnd($i) ?? $argument[1];
             }
         }

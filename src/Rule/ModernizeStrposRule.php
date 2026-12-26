@@ -39,7 +39,7 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         foreach ($calls->named('strpos') as $call) {
-            if (2 !== count($call->arguments) || !$call->hasOnlyPlainArguments()) {
+            if (2 !== count($call->arguments)) {
                 continue;
             }
 

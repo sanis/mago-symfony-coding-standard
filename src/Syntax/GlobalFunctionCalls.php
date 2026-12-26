@@ -322,14 +322,14 @@ final class GlobalFunctionCalls
         $plain = true;
         $start = $open + 1;
         for ($i = $start; $i <= $close; ++$i) {
-            $token = $tokens->all[$i];
-            if ($i < $close && ($token->is([T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES, T_ATTRIBUTE]) || in_array($token->text, ['(', '[', '{'], true))) {
+            // By kind, not text: the literal parts of a string can read `,` or `(`.
+            if ($i < $close && $tokens->is($i, ord('('), ord('['), ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES, T_ATTRIBUTE)) {
                 $i = $tokens->blockEnd($i) ?? $close;
 
                 continue;
             }
 
-            if ($i < $close && ',' !== $token->text) {
+            if ($i < $close && !$tokens->is($i, ord(','))) {
                 continue;
             }
 

@@ -70,6 +70,17 @@ final class GlobalFunctionCallsTest extends TestCase
         self::assertSame([], $calls->named('d')[0]->arguments);
     }
 
+    public function testReadsNoPunctuationInsideStrings(): void
+    {
+        $tokens = new Tokens("<?php a(\"\$b,\$c\", \"(\$d)\", \"[\$e\", <<<X\n\$f, {\$g}]\nX);");
+        $call = (new GlobalFunctionCalls($tokens))->all()[0];
+
+        self::assertSame(
+            ['"$b,$c"', ' "($d)"', ' "[$e"', " <<<X\n\$f, {\$g}]\nX"],
+            array_map(static fn (array $argument): string => self::text($tokens, $argument), $call->arguments),
+        );
+    }
+
     /** @param array{int, int} $range */
     private static function text(Tokens $tokens, array $range): string
     {

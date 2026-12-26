@@ -35,6 +35,13 @@ final class FunctionCallRulesTest extends TestCase
         yield 'pow in pow' => ['pow_to_exponentiation', '$x = pow(pow($a, 2), 3);', '$x = ($a** 2)** 3;'];
         yield 'set_type_to_cast' => ['set_type_to_cast', 'settype($a, "integer"); settype($b, "null");', '$a = (int) $a; $b = null;'];
         yield 'string_length_to_empty' => ['string_length_to_empty', '$x = strlen($a) === 0 || 0 < \strlen($b . $c);', '$x = $a === \'\' || \'\' !== ($b . $c);'];
+        yield 'modernize_strpos of named arguments' => ['modernize_strpos', '$x = strpos(haystack: $a, needle: $b) === 0;', '$x = str_starts_with(haystack: $a, needle: $b)  ;'];
+        // Text inside an interpolated string is no punctuation.
+        yield 'array_push of a string' => ['array_push', 'array_push($a, "$b,$c");', '$a[] = "$b,$c";'];
+        yield 'modernize_strpos of brackets in a string' => ['modernize_strpos', '$x = strpos($a, "[$b]") !== false;', '$x = str_contains($a, "[$b]")  ;'];
+        yield 'modernize_strpos of a comma in a string' => ['modernize_strpos', '$x = strpos($a, "$b,$c") === 0;', '$x = str_starts_with($a, "$b,$c")  ;'];
+        yield 'modernize_types_casting of a string' => ['modernize_types_casting', '$x = intval("$a,$b");', '$x = (int) ("$a,$b");'];
+        yield 'string_length_to_empty of a string' => ['string_length_to_empty', '$x = strlen("($a)") === 0;', '$x = ("($a)") === \'\';'];
     }
 
     #[DataProvider('fixes')]
@@ -66,6 +73,7 @@ final class FunctionCallRulesTest extends TestCase
         yield 'pow of named or unpacked arguments' => ['pow_to_exponentiation', 'pow(...$a); pow(base: 2, exponent: 3); pow(2); pow(?, 2);'];
         yield 'set_type_to_cast used as a value' => ['set_type_to_cast', '$x = settype($a, "int"); settype($a, $type); settype($a, "resource"); \settype($a, "int");'];
         yield 'string_length_to_empty of two' => ['string_length_to_empty', '$x = strlen($a) === 2 || strlen($a) > 1 || 1 + strlen($a) === 0 || strlen(string: $a) === 0;'];
+        yield 'array_push of a value and a string' => ['array_push', 'array_push($a, $b, "[$c]");'];
     }
 
     #[DataProvider('lookAlikes')]
