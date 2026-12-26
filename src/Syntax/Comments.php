@@ -196,7 +196,10 @@ final class Comments
         while (
             null !== $close
             && null !== ($open = $this->blockStart($close))
-            && ($this->wrapsInstantiation($open) || $this->wrapsType($open))
+            && (
+                $this->wrapsInstantiation($open)
+                || $this->wrapsType($open)
+            )
         ) {
             $close = $this->tokens->nextOf($close, ')');
         }
@@ -207,26 +210,28 @@ final class Comments
     /** As PHP-CS-Fixer's `BraceClassInstantiationTransformer` tells these parentheses from others. */
     private function wrapsInstantiation(int $open): bool
     {
-        return $this->tokens->is($this->tokens->next($open), T_NEW)
-            && !$this->tokens->is(
-                $this->tokens->previous($open),
-                ord(')'),
-                ord(']'),
-                T_ARRAY,
-                T_CLASS,
-                T_ELSEIF,
-                T_FOR,
-                T_FOREACH,
-                T_IF,
-                T_STATIC,
-                T_STRING,
-                T_NAME_QUALIFIED,
-                T_NAME_FULLY_QUALIFIED,
-                T_NAME_RELATIVE,
-                T_SWITCH,
-                T_VARIABLE,
-                T_WHILE,
-            );
+        return (
+            $this->tokens->is($this->tokens->next($open), T_NEW)
+                && !$this->tokens->is(
+                    $this->tokens->previous($open),
+                    ord(')'),
+                    ord(']'),
+                    T_ARRAY,
+                    T_CLASS,
+                    T_ELSEIF,
+                    T_FOR,
+                    T_FOREACH,
+                    T_IF,
+                    T_STATIC,
+                    T_STRING,
+                    T_NAME_QUALIFIED,
+                    T_NAME_FULLY_QUALIFIED,
+                    T_NAME_RELATIVE,
+                    T_SWITCH,
+                    T_VARIABLE,
+                    T_WHILE,
+                )
+        );
     }
 
     /** As PHP-CS-Fixer's `DisjunctiveNormalFormTypeParenthesisTransformer` tells these parentheses from others. */
@@ -234,8 +239,11 @@ final class Comments
     {
         $close = $this->tokens->blockEnd($open);
 
-        return $this->isTypeUnion($this->tokens->previous($open))
-            || null !== $close && $this->isTypeUnion($this->tokens->next($close));
+        return (
+            $this->isTypeUnion($this->tokens->previous($open))
+                || null !== $close
+                && $this->isTypeUnion($this->tokens->next($close))
+        );
     }
 
     /** Whether the token is a `|` of a type, as PHP-CS-Fixer's `AbstractTypeTransformer` tells it. */
@@ -303,9 +311,11 @@ final class Comments
     {
         $lists = $this->destructurings ??= $this->destructurings();
 
-        return isset($lists[$open])
-            ? min(array_filter($lists, static fn (int $end): bool => $end > $open))
-            : null;
+        return (
+            isset($lists[$open])
+                ? min([$lists[$open], ...array_filter($lists, static fn (int $end): bool => $end > $open)])
+                : null
+        );
     }
 
     /**
@@ -327,7 +337,10 @@ final class Comments
             for ($i = $this->tokens->next($open); null !== $i && $i < $end; $i = $this->tokens->next($i)) {
                 if (
                     ord('[') === $this->tokens->all[$i]->id
-                    && (isset($lists[$previous]) || $this->tokens->is($previous, ord(',')))
+                    && (
+                        isset($lists[$previous])
+                        || $this->tokens->is($previous, ord(','))
+                    )
                 ) {
                     $lists[$i] = (int) $this->tokens->blockEnd($i);
                 }

@@ -29,8 +29,8 @@ final class SymfonyExtension
     }
 
     /**
-     * Every class in `Rule/`, so that adding a rule touches no shared list,
-     * in the order their fixes have precedence.
+     * Every class in `Rule/`, found by itself, in the order their fixes have
+     * precedence, see {@see FixerPriority}.
      *
      * @return list<Rule>
      */

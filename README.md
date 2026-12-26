@@ -288,8 +288,12 @@ To port a rule:
    list of known failures with the cause.
 4. Run `composer docs`.
 
-Rules of different groups share no file, apart from the generated numbers in
-this README. On a conflict there, take either side and run `composer docs`.
+If its fixes overlap with another rule's and the order matters, also give it
+PHP-CS-Fixer's priority in `src/FixerPriority.php`.
+
+Apart from that list, rules of different groups share no file but the generated
+numbers in this README. On a conflict in those numbers, take either side and run
+`composer docs`; in the priority list, keep both sides.
 
 ## License
 
