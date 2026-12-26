@@ -61,7 +61,7 @@ final class Shortener
     /**
      * @param array<string, string>                  $uses        short name by imported name
      * @param array<string, array{int, int, string}> $statements  an edit over each import, by lowercased short name
-     * @param array<string, string>                  $backslashed short name by global name that
+     * @param array<string, true>                    $backslashed lowercased global names that
      *                                                            `global_namespace_import` writes with a backslash
      * @param array<string, string>                  $aliases     imported name by lowercased short name, of
      *                                                            every import
@@ -238,7 +238,7 @@ final class Shortener
 
         // `global_namespace_import` writes such a name with a leading backslash,
         // and shortening it again would undo that for ever.
-        if ($mayBeBackslashed && str_starts_with($name, '\\') && ($this->backslashed[$resolved] ?? null) === $short) {
+        if ($mayBeBackslashed && str_starts_with($name, '\\') && $short === $resolved && isset($this->backslashed[strtolower($resolved)])) {
             return null;
         }
 

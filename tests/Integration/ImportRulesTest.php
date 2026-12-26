@@ -92,6 +92,13 @@ final class ImportRulesTest extends TestCase
             $file('use function trim;', '($a, $b): array', str_replace(' trim($a)', ' \\trim($a)', $body)),
             $file('use function trim;', '($a, $b): array', $body),
         ];
+
+        $method = $file('use Resource;', '($a): object', 'return new Resource();');
+        $documented = static fn (string $type): string => str_replace('    public function', "    /** @param $type \$a */\n    public function", $method);
+        yield 'a type another rule respells as `resource`' => [
+            $documented('\\resource'),
+            $documented('Resource'),
+        ];
     }
 
     /** Mago hands the extension files with syntax errors too. */
@@ -184,6 +191,10 @@ final class ImportRulesTest extends TestCase
         yield 'and one only a `@see` of it needs' => [
             $global('Resource', "/** @see Resource */\n\$a = 1;"),
             $global('Resource', "/** @see \\Resource */\n\$a = 1;"),
+        ];
+        yield 'the type `resource` keeps the backslash the other rule writes' => [
+            $global('Resource', "/** @param \\resource \$a */\nfunction f(\$a) { return new Resource(); }"),
+            $global('Resource', "/** @param resource \$a */\nfunction f(\$a) { return new Resource(); }"),
         ];
         yield 'an aliased global import is used to shorten' => [
             "<?php\nnamespace A;\n\nuse DateTime as DT;\n\nnew DT();\n",

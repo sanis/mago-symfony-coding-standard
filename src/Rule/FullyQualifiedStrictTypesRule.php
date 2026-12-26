@@ -53,7 +53,7 @@ final class FullyQualifiedStrictTypesRule extends AbstractImportRule
                     $aliases[strtolower($import->shortName)] = $name;
                     $statements[strtolower($import->shortName)] = $this->claim($tokens, $import);
                     if ($hasGlobalImportRule && !$import->aliased && GlobalImports::isGlobal($name)) {
-                        $backslashed[$name] = $import->shortName;
+                        $backslashed[strtolower($name)] = true;
                     }
                 }
             }
