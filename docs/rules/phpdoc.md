@@ -23,8 +23,8 @@ does.
 | `phpdoc_no_package` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
 | `phpdoc_no_useless_inheritdoc` |  | done | this extension | 13 of 13 |  |  |
 | `phpdoc_order` | `{"order":["param","return","throws"]}` | done | this extension | 9 of 9 |  |  |
-| `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops. |
-| `phpdoc_scalar` | `{"types":["boolean","callback","double","integer","never-return","never-returns","no-return","real","str"]}` | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops. |
+| `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
+| `phpdoc_scalar` | `{"types":["boolean","callback","double","integer","never-return","never-returns","no-return","real","str"]}` | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
 | `phpdoc_separation` | `{"groups":[["Annotation","NamedArgumentConstructor","Target"],["author","copyright","license"],["category","package","subpackage"],["property","property-read","property-write"],["deprecated","link","see","since"]],"skip_unlisted_annotations":false}` | done | this extension | 21 of 21 |  |  |
 | `phpdoc_single_line_var_spacing` |  | done | this extension | 2 of 2 |  |  |
 | `phpdoc_summary` |  | done | this extension | 8 of 8 |  |  |
@@ -32,7 +32,7 @@ does.
 | `phpdoc_to_comment` | `{"allow_before_return_statement":false}` | done | this extension | 14 of 14 |  |  |
 | `phpdoc_trim` |  | done | this extension | 5 of 5 |  |  |
 | `phpdoc_trim_consecutive_blank_line_separation` |  | done | this extension | 4 of 4 |  |  |
-| `phpdoc_types` |  | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops. |
-| `phpdoc_types_order` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps the `$1` of a literal type, which PHP-CS-Fixer drops. |
-| `phpdoc_var_annotation_correct_order` |  | done | this extension | 12 of 12 |  |  |
+| `phpdoc_types` |  | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
+| `phpdoc_types_order` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
+| `phpdoc_var_annotation_correct_order` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it never takes a line break for the type, such as after `@var $this` with a trailing space. |
 | `phpdoc_var_without_name` |  | done | this extension | 32 of 32 |  |  |

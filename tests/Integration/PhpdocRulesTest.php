@@ -57,6 +57,8 @@ final class PhpdocRulesTest extends TestCase
             'summary-before-trim' => "/**\n *\n * List:\n * - a\n * - b\n */\nfunction f() {}",
             'types-before-order-and-align' => "/**\n * @param NULL|Integer \$a the a\n * @param Boolean \$bb the b\n * @return NULL|Double\n */\nfunction f(\$a, \$bb) {}",
             'spaces-around-the-outer-glue' => "/**\n * @param int | null \$x\n * @return A & B\n * @var array<int | null> | string\n */\nfunction f(\$x) {}",
+            'name-removed-before-reorder' => "class A\n{\n    /**\n     * @var \$this|null \$parent \n     */\n    private \$parent;\n}",
+            'name-removed-before-reorder-two-spaces' => "class A\n{\n    /**\n     * @var \$this \$foo  \n     */\n    private \$foo;\n}",
             'nested-lists' => "\$a = 1;\n[/** @var int \$x */ [\$x], \$b] = \$z;\n[\$a, /** @var int \$y */ [\$y]] = \$z;\nforeach (\$z as [/** @var int \$v */ [\$v]]) {}\n['k' => /** @var int \$k */ [\$k]] = \$z;",
         ] as $name => $code) {
             $sources[$name] = "<?php\n\n$code\n";

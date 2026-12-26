@@ -38,7 +38,7 @@ final class PhpdocVarAnnotationCorrectOrderRule extends AbstractDocBlockRule
         }
 
         return Preg::replace(
-            '/(@(?:type|var)\s*)(\$\S+)(\h+)([^\$](?:[^<\s]|<[^>]*>)*)(\s|\*)/i',
+            '/(@(?:type|var)\s*)(\$\S+)(\h+)([^\$\v](?:[^<\s]|<[^>]*>)*)(\s|\*)/i',
             '$1$4$3$2$5',
             $docBlock,
         );
