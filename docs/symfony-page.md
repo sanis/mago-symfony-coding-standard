@@ -29,7 +29,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | `get_debug_type()`, not `::class`, for class names in messages. | needs an extension rule |  |  |
 | No `else`, `elseif` or `break` after a branch that returns or throws. | needs an extension rule | `no_useless_else` (needs an extension rule) | Disagreement: Symfony's set keeps some of them. |
 | No spaces around the brackets of an offset. | partial | `no_spaces_around_offset` (partial) |  |
-| A `use` statement for every class outside the global namespace. | needs an extension rule | `fully_qualified_strict_types` (needs an extension rule), `global_namespace_import` (needs an extension rule) |  |
+| A `use` statement for every class outside the global namespace. | done | `fully_qualified_strict_types` (done), `global_namespace_import` (done) |  |
 | `null` last in a union type, also in PHPDoc. | partial | `ordered_types` (partial), `phpdoc_types_order` (done) |  |
 
 ## Naming

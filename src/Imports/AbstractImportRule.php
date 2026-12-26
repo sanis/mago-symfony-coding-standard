@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Imports;
+
+use Mago\Sdk\Linter\LintContext;
+use Mago\Sdk\Linter\Rule;
+use Mago\Sdk\Linter\RuleDefinition;
+use Mago\Sdk\Reporting\Issue;
+use Mago\Sdk\Reporting\Level;
+use Mago\Sdk\Reporting\TextEdit;
+use Mago\Sdk\Span;
+use Mago\Sdk\Syntax\NodeKind;
+
+/**
+ * A rule about imports and class names.
+ *
+ * The rule changes a {@see Buffer} the way PHP-CS-Fixer changes its tokens, and
+ * what differs afterwards is reported. Mago applies the edits of one issue all
+ * or not at all, so edits that only make sense together share an issue.
+ */
+abstract class AbstractImportRule implements Rule
+{
+    final public function getDefinition(): RuleDefinition
+    {
+        return new RuleDefinition(
+            code: 'symfony/'.$this->fixerName(),
+            name: $this->name(),
+            description: $this->message(),
+            defaultLevel: Level::Warning,
+            defaultEnabled: true,
+            targets: [NodeKind::Program],
+        );
+    }
+
+    final public function lint(LintContext $context): void
+    {
+        foreach ($this->issues(new Buffer($context->file->contents)) as $edits) {
+            $context->cancellation->throwIfCancelled();
+
+            $issue = Issue::new($this->message(), new Span($edits[0][0], max($edits[0][1], $edits[0][0])));
+            foreach ($edits as [$start, $end, $replacement]) {
+                $issue = $issue->withEdit(TextEdit::replace(new Span($start, $end), $replacement));
+            }
+
+            $context->report($issue);
+        }
+    }
+
+    /** The PHP-CS-Fixer rule this one ports; the issue code is `symfony/` plus this. */
+    abstract protected function fixerName(): string;
+
+    abstract protected function name(): string;
+
+    abstract protected function message(): string;
+
+    /** Changes the tokens the way the fixer does. */
+    protected function apply(Buffer $tokens): void
+    {
+    }
+
+    /**
+     * The edits of each issue. By default there is one issue for each block of
+     * import statements that changes, with one edit over the whole block: of
+     * two rules that change a block, Mago then applies the one registered
+     * first, and the other one on what that left, as PHP-CS-Fixer runs its
+     * fixers one after another.
+     *
+     * @return iterable<list<array{int, int, string}>> start and end offset, and the new text
+     */
+    protected function issues(Buffer $tokens): iterable
+    {
+        $blocks = self::blocks($tokens);
+        $this->apply($tokens);
+
+        $changed = [];
+        foreach ($tokens->edits() as $edit) {
+            $block = 0;
+            foreach ($blocks as $number => [$start]) {
+                if ($start <= $edit[1]) {
+                    $block = $number;
+                }
+            }
+
+            $changed[$block][] = $edit;
+        }
+
+        foreach ($changed as $block => $edits) {
+            [$start, $end] = $blocks[$block] ?? [$edits[0][0], $edits[0][1]];
+            $start = min($start, $edits[0][0]);
+            $end = max($end, $edits[count($edits) - 1][1]);
+
+            $text = '';
+            $from = $start;
+            foreach ($edits as [$editStart, $editEnd, $replacement]) {
+                $text .= substr($tokens->code, $from, $editStart - $from).$replacement;
+                $from = $editEnd;
+            }
+
+            $text .= substr($tokens->code, $from, $end - $from);
+
+            // Some comments leave PHP-CS-Fixer's way of rewriting nothing that parses.
+            // A file this PHP cannot parse to begin with says nothing about the fix.
+            if (self::parses(substr_replace($tokens->code, $text, $start, $end - $start)) || !self::parses($tokens->code)) {
+                yield [[$start, $end, $text]];
+            }
+        }
+    }
+
+    private static function parses(string $code): bool
+    {
+        try {
+            \PhpToken::tokenize($code, \TOKEN_PARSE);
+
+            return true;
+        } catch (\ParseError) {
+            return false;
+        }
+    }
+
+    /** @return list<array{int, int}> where each run of adjacent import statements starts and ends */
+    private static function blocks(Buffer $tokens): array
+    {
+        $blocks = [];
+        $last = null;
+        $start = 0;
+        $number = -1;
+        foreach (Imports::indexes($tokens) as $index) {
+            $end = $tokens->nextOf($index, ';', T_CLOSE_TAG) ?? $index;
+            $token = $tokens->at($end);
+            if (null === $last || $tokens->next($last) !== $index) {
+                $start = (int) $tokens->at($index)->pos;
+                ++$number;
+            }
+
+            $blocks[$number] = [$start, (int) $token->pos + (';' === $token->text ? 1 : 0)];
+            $last = $end;
+        }
+
+        return array_values($blocks);
+    }
+}

@@ -79,14 +79,14 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 118 (36 by the formatter, 3 by built-in Mago rules, 79 by this extension) |
+| done | 126 (36 by the formatter, 3 by built-in Mago rules, 87 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 37 (22 with nothing yet, 15 covered in part) |
+| needs an extension rule | 29 (18 with nothing yet, 11 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 4 done, 9 partial, 9 reported without a fix, 19 needing an extension rule (17 with nothing yet, 2 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 5 done, 9 partial, 9 reported without a fix, 18 needing an extension rule (16 with nothing yet, 2 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -148,7 +148,6 @@ Elsewhere:
   PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
   changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as
   `foo() === 1`.
-- `no-redundant-use` removes an import and leaves the blank lines around it.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
