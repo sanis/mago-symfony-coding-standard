@@ -69,4 +69,24 @@ final class EmptyLoopConditionRuleTest extends AbstractRuleTestCase
         $this->assertKeepsBehaviour('abc', $program);
         $this->assertFixes(str_replace('for(;;){break;}', 'while (true){break;}', $program), $program);
     }
+
+    public function testKeepsWhatEndsADoFromBeingLost(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            do { break; } while (true) // c
+            ; echo 'a';
+            do { break; } while (true) # c
+            ; echo 'b';
+            do { break; } while (true) ?>
+            # c
+            <?php
+            do { break; } while (true);
+
+            PHP;
+
+        $this->assertKeepsBehaviour("ab# c\n", $program);
+        $this->assertFixes(str_replace('do { break; } while (true);', 'while (true) { break; }  ', $program), $program);
+    }
 }

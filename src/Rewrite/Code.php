@@ -131,11 +131,6 @@ final class Code
         return $this->is($previous, T_NEW);
     }
 
-    public function nextNonWhitespace(int $index): ?int
-    {
-        return $this->sibling($index, 1, [T_WHITESPACE]);
-    }
-
     public function previousNonWhitespace(int $index): ?int
     {
         return $this->sibling($index, -1, [T_WHITESPACE]);
@@ -224,19 +219,10 @@ final class Code
      * Starts a change: what is edited from here on belongs together, and is
      * reported at the token at `$index`.
      */
-    public function change(int $index): int
+    public function change(int $index): void
     {
         $this->change = count($this->anchors) + 1;
         $this->anchors[$this->change] = $this->offsetNear($index);
-
-        return $this->change;
-    }
-
-    /** Goes on with an earlier change, now reported at the token at `$index`. */
-    public function resume(int $change, int $index): void
-    {
-        $this->change = $change;
-        $this->anchors[$change] = $this->offsetNear($index);
     }
 
     public function clear(int $index): void

@@ -14,7 +14,7 @@ does.
 | `control_structure_continuation_position` |  | done | formatter | 10 of 10 |  |  |
 | `elseif` |  | done | this extension | 6 of 6 |  |  |
 | `empty_loop_body` | `{"style":"braces"}` | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, keeps the `;` of a `do` without braces, which it would turn into a parse error. |
-| `empty_loop_condition` |  | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error, and a condition that holds a line comment. |
+| `empty_loop_condition` |  | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error, a `do` loop that no `;` ends, and a loop with a line comment in what would be replaced. |
 | `include` |  | partial | formatter | 121 of 126 |  |  |
 | `no_alternative_syntax` |  | done | this extension | 15 of 15 |  | Unlike PHP-CS-Fixer, keeps an `if` whose braces would take the `else` of an `if` around it. |
 | `no_empty_statement` |  | done | this extension | 49 of 49 |  | Unlike PHP-CS-Fixer, keeps a `set;` hook after one such as `&get;`. |

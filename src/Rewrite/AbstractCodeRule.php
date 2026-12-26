@@ -22,6 +22,10 @@ use Mago\Sdk\Syntax\NodeKind;
  */
 abstract class AbstractCodeRule implements Rule
 {
+    private const MIN_ATTEMPTS = 64;
+
+    private const PARSED_BYTES = 5_000_000;
+
     final public function getDefinition(): RuleDefinition
     {
         return new RuleDefinition(
@@ -52,13 +56,7 @@ abstract class AbstractCodeRule implements Rule
             return;
         }
 
-        $groups = $code->groups();
-        // A last line of defence: no fix may turn a file that parses into one that does not.
-        if ([] === $groups || !Code::parses($code->text())) {
-            return;
-        }
-
-        foreach ($groups as $group) {
+        foreach (self::parsing($source, $code->groups()) as $group) {
             $issue = Issue::new($this->message(), new Span($group['offset'], $group['offset']));
             foreach ($group['edits'] as [$start, $end, $text]) {
                 $issue = $issue->withEdit(TextEdit::replace(new Span($start, $end), $text));
@@ -66,6 +64,43 @@ abstract class AbstractCodeRule implements Rule
 
             $context->report($issue);
         }
+    }
+
+    /**
+     * A last line of defence: no fix may turn a file that parses into one that
+     * does not.
+     *
+     * @param list<array{offset: int, edits: list<array{int, int, string}>}> $groups
+     *
+     * @return list<array{offset: int, edits: list<array{int, int, string}>}>
+     */
+    private static function parsing(string $source, array $groups): array
+    {
+        $kept = [];
+        $untried = [] === $groups ? [] : [$groups];
+        $attempts = max(self::MIN_ATTEMPTS, intdiv(self::PARSED_BYTES, max(1, strlen($source))));
+        for ($attempt = 0; $attempt < $attempts && [] !== $untried; ++$attempt) {
+            $batch = array_shift($untried);
+            if (Code::parses(self::patched($source, [...$kept, ...$batch]))) {
+                array_push($kept, ...$batch);
+            } elseif (count($batch) > 1) {
+                array_unshift($untried, ...array_chunk($batch, (int) ceil(count($batch) / 2)));
+            }
+        }
+
+        return $kept;
+    }
+
+    /** @param list<array{offset: int, edits: list<array{int, int, string}>}> $groups */
+    private static function patched(string $source, array $groups): string
+    {
+        $edits = array_merge(...array_column($groups, 'edits'));
+        rsort($edits);
+        foreach ($edits as [$start, $end, $text]) {
+            $source = substr_replace($source, $text, $start, $end - $start);
+        }
+
+        return $source;
     }
 
     /** The PHP-CS-Fixer rule this one ports; the issue code is `symfony/` plus this. */

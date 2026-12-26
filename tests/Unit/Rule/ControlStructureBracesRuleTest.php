@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
+
 final class ControlStructureBracesRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -97,5 +99,39 @@ final class ControlStructureBracesRuleTest extends AbstractRuleTestCase
             ),
             $program,
         );
+    }
+
+    public function testLeavesOutOnlyTheFixThatWouldBreakTheFile(): void
+    {
+        $program = <<<'PHP'
+            <?php
+
+            function f() { echo 'f'; }
+            $a = true;
+            $d = false;
+            if ($a) echo 1 // c ?>
+            <?php if ($a) f();
+            while ($d) f();
+
+            PHP;
+
+        $this->assertKeepsBehaviour('1f', $program);
+        $this->assertFixes(
+            str_replace(
+                ['if ($a) f();', 'while ($d) f();'],
+                ['if ($a) { f(); }', 'while ($d) { f(); }'],
+                $program,
+            ),
+            $program,
+        );
+    }
+
+    public function testReportsEveryFixThatKeepsTheFileWhole(): void
+    {
+        $source = "<?php\n".str_repeat("if (\$a) echo 1 // c ?>\n<?php if (\$a) f();\n", 30);
+
+        $reports = (new MagoWorkspace())->report(['Case' => $source], '8.1', ['symfony/control_structure_braces']);
+
+        self::assertSame(30, $reports['Case']);
     }
 }

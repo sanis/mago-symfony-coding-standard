@@ -53,10 +53,11 @@ final class EmptyLoopConditionRule extends AbstractCodeRule
             }
 
             $do = $this->doOfEndlessWhile($code, $index, $open, $end);
-            if (null !== $do && !$this->holdsLineComment($code, $index, $end)) {
+            $semicolon = $code->next($end);
+            if (null !== $do && $code->is($semicolon, ';') && !$this->holdsLineComment($code, $index, (int) $semicolon)) {
                 $code->change($do);
                 // Up to and including the `;`.
-                $this->clearAllButComments($code, $index, (int) $code->next($end));
+                $this->clearAllButComments($code, $index, (int) $semicolon);
                 $code->clear($do);
                 $this->insertWhileTrue($code, $do);
             }

@@ -6,8 +6,8 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
+use Sanis\MagoSymfony\Rewrite\Statement;
 use Sanis\MagoSymfony\Rewrite\Token;
-use Sanis\MagoSymfony\Rewrite\Unfixable;
 
 /**
  * PHP-CS-Fixer `no_break_comment` with its default `comment_text`.
@@ -33,7 +33,7 @@ final class NoBreakCommentRule extends AbstractCodeRule
 
     private const TEXT = 'no break';
 
-    private const WITH_CONDITION = [T_FOR, T_FOREACH, T_WHILE, T_IF, T_ELSEIF, T_SWITCH, T_FUNCTION, T_MATCH];
+    private const STRUCTURES = [T_DO, T_FOR, T_FOREACH, T_IF, T_SWITCH, T_WHILE, T_CLASS, T_FUNCTION, T_MATCH];
 
     protected function apply(Code $code): void
     {
@@ -90,9 +90,12 @@ final class NoBreakCommentRule extends AbstractCodeRule
         $comment = null;
 
         for ($i = $case + 1; $i < $code->count(); ++$i) {
-            if ($code->is($i, T_ELSE, T_DO, T_CLASS, ...self::WITH_CONDITION)) {
+            if ($code->is($i, ...self::STRUCTURES) && !$code->is($code->previous($i), T_DOUBLE_COLON)) {
                 $empty = false;
                 $i = $this->structureEnd($code, $i);
+                if (null === $i) {
+                    return;
+                }
             } elseif ($code->is($i, T_BREAK, T_CONTINUE, T_RETURN, T_EXIT, T_GOTO)) {
                 $fallsThrough = false;
             } elseif ($code->is($i, T_THROW)) {
@@ -253,34 +256,17 @@ final class NoBreakCommentRule extends AbstractCodeRule
         $code->clearAndMergeWhitespace($comment);
     }
 
-    private function structureEnd(Code $code, int $position): int
+    private function structureEnd(Code $code, int $position): ?int
     {
-        $keyword = $code->token($position)->id;
-        if (in_array($keyword, self::WITH_CONDITION, true)) {
-            $position = $code->blockEnd((int) $code->nextOf($position, '('));
-        } elseif (T_CLASS === $keyword) {
-            $open = (int) $code->next($position);
-            if ($code->is($open, '(')) {
-                $position = $code->blockEnd($open);
-            }
+        if (!$code->is($position, T_CLASS, T_FUNCTION, T_MATCH)) {
+            return Statement::at($code, $position)?->end;
         }
 
-        $position = (int) (T_FUNCTION === $keyword ? $code->nextOf($position, '{') : $code->next($position));
-        if (';' === $code->token($position)->text) {
-            return $position;
+        $open = $code->is($position, T_CLASS) ? $code->next($position) : $code->nextOf($position, '(');
+        if (null !== $open && $code->is($open, '(')) {
+            $position = $code->blockEnd($open);
         }
 
-        if ('{' !== $code->token($position)->text) {
-            return $code->nextOf($position, ';') ?? throw new Unfixable('A statement does not end.');
-        }
-
-        $position = $code->blockEnd($position);
-        if (T_DO === $keyword) {
-            $position = $code->blockEnd((int) $code->nextOf($position, '('));
-
-            return $code->nextOf($position, ';') ?? throw new Unfixable('A statement does not end.');
-        }
-
-        return $position;
+        return $code->blockEnd((int) $code->nextOf($position, '{'));
     }
 }

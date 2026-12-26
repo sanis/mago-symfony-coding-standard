@@ -10,7 +10,7 @@ return [
     'control_structure_continuation_position' => Entry::formatter(),
     'elseif' => Entry::extension('elseif'),
     'empty_loop_body' => Entry::extension('empty_loop_body', 'Unlike PHP-CS-Fixer, keeps the `;` of a `do` without braces, which it would turn into a parse error.'),
-    'empty_loop_condition' => Entry::extension('empty_loop_condition', 'Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error, and a condition that holds a line comment.'),
+    'empty_loop_condition' => Entry::extension('empty_loop_condition', 'Unlike PHP-CS-Fixer, keeps `for (;;):`, which it would turn into a parse error, a `do` loop that no `;` ends, and a loop with a line comment in what would be replaced.'),
     'include' => Entry::formatter(),
     'no_alternative_syntax' => Entry::extension('no_alternative_syntax', 'Unlike PHP-CS-Fixer, keeps an `if` whose braces would take the `else` of an `if` around it.'),
     'no_empty_statement' => Entry::extension('no_empty_statement', 'Unlike PHP-CS-Fixer, keeps a `set;` hook after one such as `&get;`.'),
