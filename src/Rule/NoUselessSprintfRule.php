@@ -215,8 +215,8 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         $opens =
             null === $before
             || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_RETURN, T_ECHO, T_DOUBLE_ARROW, ord('('), ord('['), ord(','), ord(';'), ord('{'), ord('}'))
-            // `and`, `or`, `xor` and `yield` bind weaker than `=`.
-            || $tokens->is($before, ord('=')) && !Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
+            // `and`, `or`, `xor` and `yield` bind weaker than an assignment.
+            || Precedence::isAssignment($tokens, $before) && !Precedence::needsParentheses($tokens, $first, $last, Precedence::WEAKER_THAN_ASSIGNMENT);
         // A statement that starts so is a declaration.
         if ($tokens->is($first, T_FUNCTION, T_STATIC, T_ATTRIBUTE)) {
             return false;

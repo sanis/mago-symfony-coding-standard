@@ -41,6 +41,10 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'nested sprintf' => ['no_useless_sprintf', '$x = \'a\'.sprintf(sprintf($b ?? \'c\'));', '$x = \'a\'.($b ?? \'c\');'];
         yield 'function_to_constant after a bitwise and' => ['function_to_constant', '$x = $a & pi();', '$x = $a & M_PI;'];
         yield 'function_to_constant of an imported global constant' => ['function_to_constant', 'namespace N; use const PHP_VERSION; $x = phpversion();', 'namespace N; use const PHP_VERSION; $x = PHP_VERSION;'];
+        yield 'function_to_constant where a const only reads the constant' => ['function_to_constant', 'const TAU = 2 * M_PI; $x = pi();', 'const TAU = 2 * M_PI; $x = M_PI;'];
+        yield 'function_to_constant of a constant imported under another name' => ['function_to_constant', 'use const PHP_VERSION as X; $x = phpversion();', 'use const PHP_VERSION as X; $x = PHP_VERSION;'];
+        yield 'sprintf after a compound assignment' => ['no_useless_sprintf', '$x .= sprintf(\'a\'.$b); $y ??= sprintf($c ?: $d);', '$x .= \'a\'.$b; $y ??= $c ?: $d;'];
+        yield 'sprintf of a weak operator after a compound assignment' => ['no_useless_sprintf', '$x .= sprintf($a and $b);', '$x .= ($a and $b);'];
         yield 'sprintf of an interpolated string' => ['no_useless_sprintf', '$x = \'a\'.sprintf("b $c");', '$x = \'a\'."b $c";'];
         yield 'sprintf of a magic constant' => ['no_useless_sprintf', '$x = \'a\'.sprintf(__CLASS__).sprintf(__DIR__);', '$x = \'a\'.__CLASS__.__DIR__;'];
         yield 'sprintf in a short echo tag' => ['no_useless_sprintf', '?><?= sprintf($a.$b) ?>', '?><?= $a.$b ?>'];
@@ -84,6 +88,9 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'get_class_to_class_keyword assigned by reference' => ['get_class_to_class_keyword', '$x = &get_class($a);'];
         yield 'sprintf assigned by reference' => ['no_useless_sprintf', '$x = &sprintf($a); $y = [1 => &sprintf(\'b\')];'];
         yield 'function_to_constant where the constant is imported from elsewhere' => ['function_to_constant', 'namespace N; use const Foo\PHP_VERSION; $x = phpversion();'];
+        yield 'function_to_constant where a group imports the constant from elsewhere' => ['function_to_constant', 'namespace N; use const Foo\\{BAR, PHP_VERSION}; $x = phpversion();'];
+        yield 'function_to_constant where a mixed group imports the constant' => ['function_to_constant', 'namespace N; use Foo\\{Bar, const PHP_VERSION}; $x = phpversion();'];
+        yield 'error_suppression assigned by reference' => ['error_suppression', '$x = &trigger_error(\'a\', E_USER_DEPRECATED);'];
     }
 
     #[DataProvider('lookAlikes')]

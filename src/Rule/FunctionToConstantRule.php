@@ -55,7 +55,7 @@ final class FunctionToConstantRule extends AbstractFunctionCallRule
                 continue;
             }
 
-            $replacement = $this->replacement($tokens, $call);
+            $replacement = $this->replacement($calls, $call);
             if (null === $replacement) {
                 continue;
             }
@@ -73,11 +73,12 @@ final class FunctionToConstantRule extends AbstractFunctionCallRule
         }
     }
 
-    private function replacement(Tokens $tokens, FunctionCall $call): ?string
+    private function replacement(GlobalFunctionCalls $calls, FunctionCall $call): ?string
     {
+        $tokens = $calls->tokens;
         $constant = self::CONSTANTS[$call->function] ?? null;
         if (null !== $constant) {
-            if ([] !== $call->arguments || !$call->qualified && ConstantNames::isTaken($tokens, $constant)) {
+            if ([] !== $call->arguments || !$call->qualified && ConstantNames::isTaken($calls, $constant)) {
                 return null;
             }
 
