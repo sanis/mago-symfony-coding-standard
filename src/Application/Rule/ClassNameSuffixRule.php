@@ -65,8 +65,10 @@ final class ClassNameSuffixRule extends AbstractClassRule
             }
         }
 
-        // On a method, `#[AsCommand]` says nothing about the name of the class.
-        if (in_array('Symfony\Component\Console\Attribute\AsCommand', $class->attributes, true)) {
+        // On a method, `#[AsCommand]` says nothing about the name of the class,
+        // and on the class of such methods it only groups them.
+        $command = 'Symfony\Component\Console\Attribute\AsCommand';
+        if (in_array($command, $class->attributes, true) && !in_array($command, $class->methodAttributes, true)) {
             return CommandClassRule::SUFFIXES;
         }
 

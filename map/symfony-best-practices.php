@@ -55,7 +55,7 @@ return [
     'Forms' => [
         Practice::inPart('Define your forms as PHP classes', 'Reports `createFormBuilder()` and `createFormFlowBuilder()` in a controller, not a builder taken from the form factory.', 'symfony-app/form-in-controller'),
         Practice::inPart('Add form buttons in templates', 'Reports buttons added in a form type. Buttons added in a controller are accepted, as the page asks for that when a form has several.', 'symfony-app/form-type-button'),
-        Practice::inPart('Define validation constraints on the underlying object', 'Reports `constraints` on a mapped field of a form type that sets `data_class`. Without an object there is nowhere else to put them.', 'symfony-app/form-field-constraint'),
+        Practice::inPart('Define validation constraints on the underlying object', 'Reports `constraints` on a mapped field of a form type that sets `data_class`, added directly in `buildForm()` or `buildFormFlow()`. Fields added in a closure or another method, such as an event listener, are not read: they may exist for some submissions only. Without an object there is nowhere else to put them.', 'symfony-app/form-field-constraint'),
         Practice::notPossible('Use a single action to render and process the form', 'Whether two actions split one form is not told by either. Symfony Demo renders its embedded comment form in one action and processes it in another.'),
     ],
     'Internationalization' => [
@@ -86,7 +86,7 @@ return [
         Practice::notPossible('`config/packages/`, `config/routes/`, `config/services.yaml`', 'YAML files.')->needing($fileExists),
         Practice::notPossible('`public/build/`, `public/index.php`', 'Built files and the front controller of the recipe.')->needing($fileExists),
         Practice::notPossible('`src/Kernel.php`', 'Mago cannot require that a file exists.')->needing($fileExists),
-        Practice::inPart('`src/Command/`', 'A class with `#[AsCommand]` lives in `Command` and is named `*Command`, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message.'.$suffix, 'structure/command.toml', 'symfony-app/command-class', 'symfony-app/class-name-suffix'),
+        Practice::inPart('`src/Command/`', 'A class that uses `#[AsCommand]` lives in `Command`. It is named `*Command` when the attribute is on the class and on none of its methods, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message.'.$suffix, 'structure/command.toml', 'symfony-app/command-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Controller/`', 'A class that uses `AbstractController` lives in `Controller`, or in `Twig`, where Symfony UX puts Live Components. Its name is not checked: invokable controllers often have no suffix.', 'structure/controller.toml', 'symfony-app/controller-base-class'),
         Practice::inPart('`src/DataFixtures/`', 'A `Fixture` lives in `DataFixtures` and is named `*Fixtures` (`*Fixture` is accepted too), and a class so named there is one.'.$suffix, 'structure/data-fixtures.toml', 'symfony-app/fixtures-class', 'symfony-app/class-name-suffix'),
         Practice::inPart('`src/Entity/`', 'A class mapped by a Doctrine attribute lives in `Entity`. What else `Entity` holds is free: enums, value objects and interfaces are common.', 'structure/entity.toml'),

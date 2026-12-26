@@ -129,10 +129,14 @@ final class RulesTest extends TestCase
                 $type.'final class SearchType extends AbstractType { public function buildForm($builder, $options) { $builder->add("query", null, ["constraints" => [new NotBlank()]]); } public function configureOptions($resolver) { $resolver->setDefaults(["data_class" => null]); } }',
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, [...$options["title"], "constraints" => []]); } '.$data.'}',
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["label" => "label.title"]); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->addEventListener(FormEvents::PRE_SUBMIT, function ($event) { $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]]); }); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->addEventListener(FormEvents::PRE_SUBMIT, fn ($event) => $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]])); } '.$data.'}',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->addEventListener(FormEvents::PRE_SUBMIT, [$this, "onPreSubmit"]); } public function onPreSubmit($event) { $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
             ],
             [
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", options: ["mapped" => true, "constraints" => new NotBlank()]); } public function configureOptions($resolver) { $resolver->setDefault("data_class", Post::class); } }',
+                $type.'final class OrderType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]])->addEventListener(FormEvents::PRE_SUBMIT, function ($event) { $event->getForm()->add("giftRecipient", null, ["constraints" => [new NotBlank()]]); }); } '.$data.'}',
                 'namespace App\Form; use Symfony\Component\Form\Flow\AbstractFlowType; final class SignUp extends AbstractFlowType { public function buildFormFlow($builder, $options) { $builder->add("title", null, ["constraints" => []]); } '.$data.'}',
             ],
         ];
@@ -302,6 +306,7 @@ final class RulesTest extends TestCase
                 $type.'abstract class BaseForm extends AbstractType {}',
                 'namespace App\DataFixtures; use Doctrine\Bundle\FixturesBundle\Fixture; final class UserFixture extends Fixture {}',
                 'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; final class Users { #[AsCommand("app:a")] public function add() {} }',
+                'namespace App\Command; use Symfony\Component\Console\Attribute\AsCommand; #[AsCommand("docker")] final class DockerCommands { #[AsCommand("compose:up")] public function up() {} }',
                 'namespace App\Form\EventListener; use Symfony\Component\EventDispatcher\EventSubscriberInterface; final class AddNameField implements EventSubscriberInterface {}',
                 'namespace App\Controller; use Symfony\Bundle\FrameworkBundle\Controller\AbstractController; final class Homepage extends AbstractController {}',
                 'namespace App\Form; use Symfony\Component\Form\AbstractExtension; final class Forms extends AbstractExtension {}',

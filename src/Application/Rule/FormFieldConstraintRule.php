@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Application\Rule;
 
 use Mago\Sdk\Linter\LintContext;
 use Mago\Sdk\Syntax\Node;
+use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Application\Syntax\Calls;
 use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
@@ -14,7 +15,9 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
  * "Define validation constraints on the underlying object".
  *
  * Only where there is an object to put them on: the form type sets `data_class`
- * and the field is mapped to it.
+ * and the field is mapped to it. Only fields that `buildForm()` or
+ * `buildFormFlow()` adds itself: one added in a closure or another method may
+ * exist for some submissions only.
  */
 final class FormFieldConstraintRule extends AbstractFormTypeRule
 {
@@ -42,7 +45,7 @@ final class FormFieldConstraintRule extends AbstractFormTypeRule
 
         foreach (Calls::methods($file, $class->node, 'add', 'create') as [, $call]) {
             $options = $call->getArgument(2, 'options')?->value;
-            if (null === $options || !Calls::isArray($options) || Calls::unpacks($file, $options)) {
+            if (!$this->isInBuildMethod($file, $call->node) || null === $options || !Calls::isArray($options) || Calls::unpacks($file, $options)) {
                 continue;
             }
 
@@ -52,6 +55,28 @@ final class FormFieldConstraintRule extends AbstractFormTypeRule
                 $this->report($context, $entries['constraints'][0]->span);
             }
         }
+    }
+
+    /** Whether the nearest function around a node is `buildForm()` or `buildFormFlow()`. */
+    private function isInBuildMethod(SourceFile $file, Node $node): bool
+    {
+        foreach ($file->getAncestors($node) as $ancestor) {
+            if (NodeKind::Closure === $ancestor->kind || NodeKind::ArrowFunction === $ancestor->kind) {
+                return false;
+            }
+
+            if (NodeKind::Method !== $ancestor->kind) {
+                continue;
+            }
+
+            foreach ($file->getChildren($ancestor) as $part) {
+                if (NodeKind::LocalIdentifier === $part->kind) {
+                    return in_array(strtolower($file->getText($part)), ['buildform', 'buildformflow'], true);
+                }
+            }
+        }
+
+        return false;
     }
 
     /** Through `setDefaults(['data_class' => ...])` or `setDefault('data_class', ...)`. */
