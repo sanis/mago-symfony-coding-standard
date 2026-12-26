@@ -11,17 +11,17 @@ does.
 | --- | --- | --- | --- | --- | --- | --- |
 | `class_attributes_separation` | `{"elements":{"method":"one"}}` | partial | formatter | 34 of 41 |  |  |
 | `class_definition` | `{"single_line":true}` | partial | formatter | 76 of 93 | 3 |  |
-| `modern_serialization_methods` |  | needs an extension rule |  | 3 |  |  |
-| `modifier_keywords` |  | needs an extension rule | formatter | 10 of 37 |  |  |
+| `modern_serialization_methods` |  | done | this extension, needs `--potentially-unsafe` | 3 of 3 |  | The method body is not changed, though `__serialize` has to return the data rather than property names. Unlike PHP-CS-Fixer, a `__wakeup` with parameters is left, and so is a method whose new name the class already has in another case. |
+| `modifier_keywords` |  | done | this extension | 37 of 37 |  |  |
 | `new_with_parentheses` | `{"anonymous_class":false}` | partial | formatter | 35 of 38 |  |  |
 | `no_blank_lines_after_class_opening` |  | done | formatter | 9 of 9 |  |  |
-| `no_null_property_initialization` |  | needs an extension rule | `no-null-property-init` (no exact fix) | 36 of 38 |  |  |
-| `no_php4_constructor` |  | needs an extension rule | `no-legacy-constructor` (no exact fix) | 16 of 24 | 1 |  |
-| `no_unneeded_final_method` |  | needs an extension rule | `no-redundant-final` (no exact fix) | 18 of 23 |  |  |
-| `ordered_class_elements` | `{"order":["use_trait"]}` | needs an extension rule |  | 7 |  | Symfony only asks for trait imports first. |
-| `ordered_traits` |  | needs an extension rule |  | 17 |  |  |
-| `protected_to_private` |  | needs an extension rule |  | 21 |  | Mago's `no-protected-in-final` can cause a fatal error when a used trait declares the same property, so it stays off. |
+| `no_null_property_initialization` |  | done | this extension | 38 of 38 |  |  |
+| `no_php4_constructor` |  | done | this extension, needs `--potentially-unsafe` | 24 of 24 |  | A `$this?->__construct()` in the renamed method stays, as in PHP-CS-Fixer, and then calls itself. Unlike PHP-CS-Fixer: a method is only removed when its body is nothing but the one call; `$this->__construct()` in a class without a parent is left; a method of the class itself named like the parent stays called; and only the class's own parent name counts. |
+| `no_unneeded_final_method` |  | done | this extension, needs `--potentially-unsafe` | 23 of 23 |  |  |
+| `ordered_class_elements` | `{"order":["use_trait"]}` | done | this extension | 7 of 7 |  | Symfony only asks for trait imports first. Unlike PHP-CS-Fixer, a class where the move would put code behind a `//` comment is left. |
+| `ordered_traits` |  | done | this extension, needs `--potentially-unsafe` | 17 of 17 |  |  |
+| `protected_to_private` |  | done | this extension | 21 of 21 |  | Unlike PHP-CS-Fixer, a `final` method or property is left, as `final private` is a warning or an error. |
 | `psr_autoloading` |  | needs an extension rule |  | 22 |  | Mago's `file-name` reports a mismatch but over-reports on these cases. |
-| `self_accessor` |  | needs an extension rule | `prefer-self`, needs `--potentially-unsafe` | 7 of 24 | 2 | With `--potentially-unsafe`, Mago also replaces the class name inside closures (`A::class`, `A::X`, `new A()`, `A::f()`), which means another class once the closure is rebound. |
-| `single_class_element_per_statement` |  | needs an extension rule |  | 43 |  |  |
+| `self_accessor` |  | done | this extension, needs `--potentially-unsafe` | 24 of 24 |  | Unlike PHP-CS-Fixer, a function declared inside a method is left, and so is a constant in a signature that has the name of the class. |
+| `single_class_element_per_statement` |  | done | this extension | 43 of 43 |  | Unlike PHP-CS-Fixer, a statement with attributes is left, and `final` and the type of a constant are repeated. |
 | `single_trait_insert_per_statement` |  | partial | formatter | 9 of 11 |  |  |

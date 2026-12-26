@@ -34,7 +34,6 @@ final class OrderedClassElementsRule extends AbstractCodeRule
         return 'Import traits before declaring anything else.';
     }
 
-
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
         $sortedUpTo = -1;
@@ -44,21 +43,22 @@ final class OrderedClassElementsRule extends AbstractCodeRule
                 continue;
             }
 
-            [$chunks, $isTrait] = $this->chunks($tokens, $class);
+            $chunks = $this->chunks($tokens, $class);
             if ([] === $chunks) {
                 continue;
             }
 
             $sortedUpTo = $chunks[array_key_last($chunks)][1];
 
-            $order = [...array_keys($isTrait, true, true), ...array_keys($isTrait, false, true)];
-            if (array_keys($chunks) === $order || $this->wouldCommentOut($tokens, $chunks, $order)) {
+            $reordered = $chunks;
+            usort($reordered, static fn (array $a, array $b): int => $b[2] <=> $a[2]);
+            if ($chunks === $reordered || $this->wouldCommentOut($tokens, $reordered, $sortedUpTo + 1)) {
                 continue;
             }
 
             $sorted = '';
-            foreach ($order as $i) {
-                $sorted .= $this->text($tokens, ...$chunks[$i]);
+            foreach ($reordered as [$first, $last]) {
+                $sorted .= $this->text($tokens, $first, $last);
             }
 
             yield [$class->keyword, [[$class->open + 1, $sortedUpTo, $sorted]]];
@@ -68,12 +68,11 @@ final class OrderedClassElementsRule extends AbstractCodeRule
     /**
      * Each member with what precedes it and the comments after it on its line.
      *
-     * @return array{list<array{int, int}>, list<bool>} first and last token, and whether it imports a trait
+     * @return list<array{int, int, bool}> first and last token, and whether it imports a trait
      */
     private function chunks(Tokens $tokens, ClassLike $class): array
     {
         $chunks = [];
-        $isTrait = [];
         $start = $class->open + 1;
         foreach ($class->members as $member) {
             if (ClassMember::PROMOTED_PROPERTY === $member->kind) {
@@ -90,27 +89,25 @@ final class OrderedClassElementsRule extends AbstractCodeRule
                 --$end;
             }
 
-            $chunks[] = [$start, $end];
-            $isTrait[] = ClassMember::TRAIT_USE === $member->kind;
+            $chunks[] = [$start, $end, ClassMember::TRAIT_USE === $member->kind];
             $start = $end + 1;
         }
 
-        return [$chunks, $isTrait];
+        return $chunks;
     }
 
     /**
      * Unlike upstream, leaves alone a class where the new order would put code
      * behind a `//` comment.
      *
-     * @param list<array{int, int}> $chunks
-     * @param list<int>             $order
+     * @param list<array{int, int, bool}> $chunks    in their new order
+     * @param int                         $following the token after the last of them
      */
-    private function wouldCommentOut(Tokens $tokens, array $chunks, array $order): bool
+    private function wouldCommentOut(Tokens $tokens, array $chunks, int $following): bool
     {
-        $following = $chunks[array_key_last($chunks)][1] + 1;
-        foreach ($order as $position => $i) {
-            $last = $tokens->all[$chunks[$i][1]];
-            $next = isset($order[$position + 1]) ? $chunks[$order[$position + 1]][0] : $following;
+        foreach ($chunks as $position => [, $end]) {
+            $last = $tokens->all[$end];
+            $next = $chunks[$position + 1][0] ?? $following;
             if ($last->is(T_COMMENT) && !str_starts_with($last->text, '/*') && 1 !== preg_match('/^\h*[\r\n]/', $tokens->all[$next]->text)) {
                 return true;
             }

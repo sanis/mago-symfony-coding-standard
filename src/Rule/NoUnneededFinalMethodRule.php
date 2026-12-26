@@ -56,7 +56,9 @@ final class NoUnneededFinalMethodRule extends AbstractCodeRule
                     continue;
                 }
 
-                $unneeded = T_ENUM === $class->kind || $class->isFinal()
+                $unneeded =
+                    T_ENUM === $class->kind
+                    || $class->isFinal()
                     || null !== $member->modifier('private') && 0 !== strcasecmp((string) $member->name, '__construct');
                 if ($unneeded) {
                     $last = $tokens->is($final->last + 1, T_WHITESPACE) ? $final->last + 1 : $final->last;

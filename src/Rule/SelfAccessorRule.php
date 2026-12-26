@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Linter\LintContext;
-use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
 use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\Declarations;
@@ -107,7 +107,8 @@ final class SelfAccessorRule extends AbstractCodeRule
                 continue;
             }
 
-            $matches = $token->is(T_STRING) && 0 === strcasecmp($token->text, $name)
+            $matches =
+                $token->is(T_STRING) && 0 === strcasecmp($token->text, $name)
                 || $token->is(T_NAME_FULLY_QUALIFIED) && 0 === strcasecmp($token->text, $qualified);
             $previous = $tokens->previous($i);
             $next = $tokens->next($i);
@@ -121,7 +122,8 @@ final class SelfAccessorRule extends AbstractCodeRule
 
             // Unlike upstream, a name in a signature also has to stand where a
             // type does, not where a constant of the same name would.
-            $isType = $i < $signatureEnd
+            $isType =
+                $i < $signatureEnd
                 && in_array($tokens->all[$previous]->text, ['(', ',', '?', '|', ':'], true)
                 && ($tokens->is($next, T_VARIABLE) || in_array($tokens->all[$next]->text, ['&', '...', '|', '{', ';'], true));
             if (!$isType && !$tokens->is($previous, T_INSTANCEOF, T_NEW) && !$tokens->is($next, T_DOUBLE_COLON)) {
@@ -129,7 +131,7 @@ final class SelfAccessorRule extends AbstractCodeRule
             }
 
             // `new\Foo` must not become `newself`.
-            $glued = $previous === $i - 1 && $tokens->is($previous, T_NEW, T_INSTANCEOF);
+            $glued = $previous === ($i - 1) && $tokens->is($previous, T_NEW, T_INSTANCEOF);
 
             yield [$i, [[$i, $i, $glued ? ' self' : 'self']]];
         }

@@ -34,7 +34,6 @@ final class ModifierKeywordsRule extends AbstractCodeRule
         return 'Declare the visibility, and order the modifiers.';
     }
 
-
     private const KINDS = [ClassMember::METHOD, ClassMember::PROPERTY, ClassMember::PROMOTED_PROPERTY, ClassMember::CONSTANT];
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
@@ -129,13 +128,13 @@ final class ModifierKeywordsRule extends AbstractCodeRule
     /**
      * Puts the keyword at `$from` in front of `$target`, a space apart.
      *
-     * @param list<string> $items
+     * @param array<int, string> $items
      *
      * @return int where the keyword to put the next one in front of now stands
      */
     private function place(array &$items, int $from, int $target): int
     {
-        if (' ' === ($items[$from + 1] ?? null) && ($from + 2 === $target || $from + 3 === $target && '&' === $items[$from + 2])) {
+        if (' ' === ($items[$from + 1] ?? null) && (($from + 2) === $target || ($from + 3) === $target && '&' === $items[$from + 2])) {
             return $from;
         }
 
