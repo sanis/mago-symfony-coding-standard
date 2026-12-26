@@ -108,11 +108,14 @@ final class RulesTest extends TestCase
             [
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", TextType::class); } }',
                 $type.'final class SaveType extends AbstractType { public function getParent(): string { return SubmitType::class; } }',
+                'namespace App\Form; use Symfony\Component\Form\Flow\AbstractFlowType; use Symfony\Component\Form\Flow\Type\NextFlowType; final class SignUpType extends AbstractFlowType { public function buildFormFlow($builder, $options) { $builder->add("next", NextFlowType::class); } }',
                 $controller.'final class A extends AbstractController { public function a() { $this->createForm(PostType::class)->add("publish", SubmitType::class); } }',
             ],
             [
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("save", SubmitType::class); } }',
                 'namespace App\Form; use Symfony\Component\Form\Extension\Core\Type as Core; final class PostType extends BaseType { public function buildForm($builder, $options) { $builder->add("reset", type: Core\ResetType::class); } }',
+                'namespace App\Form; use Symfony\Component\Form\Flow\AbstractFlowType; use Symfony\Component\Form\Extension\Core\Type\SubmitType; final class SignUp extends AbstractFlowType { public function buildFormFlow($builder, $options) { $builder->add("save", SubmitType::class); } }',
+                'namespace App\Form; use Symfony\Component\Form\Extension\Core\Type\SubmitType; final class SignUpType extends BaseFlowType { public function buildFormFlow($builder, $options) { $builder->add("save", SubmitType::class); } }',
             ],
         ];
 
@@ -130,6 +133,7 @@ final class RulesTest extends TestCase
             [
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", null, ["constraints" => [new NotBlank()]]); } '.$data.'}',
                 $type.'final class PostType extends AbstractType { public function buildForm($builder, $options) { $builder->add("title", options: ["mapped" => true, "constraints" => new NotBlank()]); } public function configureOptions($resolver) { $resolver->setDefault("data_class", Post::class); } }',
+                'namespace App\Form; use Symfony\Component\Form\Flow\AbstractFlowType; final class SignUp extends AbstractFlowType { public function buildFormFlow($builder, $options) { $builder->add("title", null, ["constraints" => []]); } '.$data.'}',
             ],
         ];
 
@@ -184,6 +188,7 @@ final class RulesTest extends TestCase
                 $render.'$this->render("Product/edit_form.html.twig"); } }',
                 $render.'$this->renderView("product/editForm.html.twig"); } }',
                 $render.'$this->stream("product/editForm.html.twig"); } }',
+                $render.'$this->twig->display("product/editForm.html.twig"); } }',
                 'namespace App\Mail; final class A { public function a() { $email->htmlTemplate("emails/sign-up.html.twig"); } }',
             ],
         ];
@@ -198,6 +203,7 @@ final class RulesTest extends TestCase
                 $render.'$this->render("blog/index.".$_format.".twig", ["tagName" => $tag]); } }',
                 $render.'$this->renderBlock("a.html.twig", "body", ["userName" => $name]); } }',
                 $render.'$this->stream("a.html.twig", ["userName" => $name]); } }',
+                $render.'$this->twig->display("a.html.twig", ["userName" => $name]); } }',
             ],
         ];
 
@@ -227,6 +233,8 @@ final class RulesTest extends TestCase
                 $test.'$client->request("GET", $router->generate("blog_index")); } }',
                 $test.'$client->request("POST", $this->generateUrl("blog_index")); } }',
                 $test.'$client->request(Request::METHOD_GET, $router->generate("blog_index")); } }',
+                $test.'$client->jsonRequest("GET", $router->generate("blog_index")); } }',
+                $test.'$client->xmlHttpRequest("GET", $this->generateUrl("blog_index")); } }',
             ],
         ];
 
@@ -301,6 +309,7 @@ final class RulesTest extends TestCase
             ],
             [
                 $type.'final class PostForm extends AbstractType {}',
+                'namespace App\Form; use Symfony\Component\Form\Flow\AbstractFlowType; final class SignUp extends AbstractFlowType {}',
                 'namespace App\Repository; use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository; final class Posts extends ServiceEntityRepository {}',
                 'namespace App\Security; use Symfony\Component\Security\Core\Authorization\Voter\Voter; final class PostAccess extends Voter {}',
                 'namespace App\DataFixtures; use Doctrine\Bundle\FixturesBundle\Fixture; final class Posts extends Fixture {}',

@@ -13,9 +13,9 @@ abstract class AbstractFormTypeRule extends AbstractClassRule
     final protected function check(LintContext $context, ClassDeclaration $class): void
     {
         $isFormType =
-            $class->extends('Symfony\Component\Form\AbstractType')
+            $class->extends('Symfony\Component\Form\AbstractType', 'Symfony\Component\Form\Flow\AbstractFlowType')
             || $class->implements('Symfony\Component\Form\FormTypeInterface')
-            || (str_ends_with($class->name, 'Type') && $class->hasMethod('buildForm'));
+            || (str_ends_with($class->name, 'Type') && ($class->hasMethod('buildForm') || $class->hasMethod('buildFormFlow')));
 
         if ($isFormType) {
             $this->checkFormType($context, $class);

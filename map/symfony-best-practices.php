@@ -46,7 +46,7 @@ return [
         Practice::leftOut('Use entity value resolvers if they are convenient', 'The page calls it optional.'),
     ],
     'Templates' => [
-        Practice::inPart('Use snake case for template names and variables', 'Checks the names and variables PHP passes to `render()` and the like, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables an email takes through `context()` are not read.', 'symfony-app/template-name', 'symfony-app/template-variable-name', 'twig-variable-name', 'twig-macro-argument-name')
+        Practice::inPart('Use snake case for template names and variables', 'Checks the template names PHP passes to `render()`, `renderView()`, `renderBlock()`, `renderBlockView()`, `stream()`, `display()`, `htmlTemplate()` and `textTemplate()`, the variables written there as an array literal, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables passed through `compact()` or an email\'s `context()` are not read.', 'symfony-app/template-name', 'symfony-app/template-variable-name', 'twig-variable-name', 'twig-macro-argument-name')
             ->needing('list the files under `templates/` and check each path.')
             ->foundInDemo('src/Controller/BlogController.php symfony-app/template-variable-name', 'it passes `tagName` to a template.'),
         Practice::notPossible('Prefix template fragments with an underscore', 'A fragment is one because another template includes it, and `mago twig:lint` reads one template at a time.')
@@ -78,7 +78,7 @@ return [
     'Tests' => [
         Practice::notPossible('Smoke test your URLs', 'Mago cannot require that a test exists.')
             ->needing('compare the routes of the application with the URLs its functional tests request.'),
-        Practice::inPart('Hard-code URLs in a functional test', 'Reports a URL generated from a route inside the call to `request()`, not one kept in a variable first. `tests` has to be among your source paths.', 'symfony-app/test-generated-url'),
+        Practice::inPart('Hard-code URLs in a functional test', 'Reports a URL generated from a route inside the call to `request()`, `jsonRequest()` or `xmlHttpRequest()`, not one kept in a variable first. `tests` has to be among your source paths.', 'symfony-app/test-generated-url'),
     ],
     'Directory structure' => [
         Practice::notPossible('`assets/`', 'No PHP code.')->needing($fileExists),

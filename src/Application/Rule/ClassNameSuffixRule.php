@@ -16,6 +16,7 @@ final class ClassNameSuffixRule extends AbstractClassRule
 {
     private const PARENTS = [
         'Symfony\Component\Form\AbstractType' => FormTypeClassRule::SUFFIXES,
+        'Symfony\Component\Form\Flow\AbstractFlowType' => FormTypeClassRule::SUFFIXES,
         'Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository' => RepositoryClassRule::SUFFIXES,
         'Symfony\Component\Security\Core\Authorization\Voter\Voter' => VoterClassRule::SUFFIXES,
         'Doctrine\Bundle\FixturesBundle\Fixture' => FixturesClassRule::SUFFIXES,

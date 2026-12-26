@@ -49,7 +49,7 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Use snake case for template names and variables | checked in part | `symfony-app/template-name`, `symfony-app/template-variable-name`, `twig-variable-name`, `twig-macro-argument-name` | Checks the names and variables PHP passes to `render()` and the like, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables an email takes through `context()` are not read. |
+| Use snake case for template names and variables | checked in part | `symfony-app/template-name`, `symfony-app/template-variable-name`, `twig-variable-name`, `twig-macro-argument-name` | Checks the template names PHP passes to `render()`, `renderView()`, `renderBlock()`, `renderBlockView()`, `stream()`, `display()`, `htmlTemplate()` and `textTemplate()`, the variables written there as an array literal, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables passed through `compact()` or an email's `context()` are not read. |
 | Prefix template fragments with an underscore | not possible |  | A fragment is one because another template includes it, and `mago twig:lint` reads one template at a time. |
 
 ## Forms
@@ -87,7 +87,7 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
 | Smoke test your URLs | not possible |  | Mago cannot require that a test exists. |
-| Hard-code URLs in a functional test | checked in part | `symfony-app/test-generated-url` | Reports a URL generated from a route inside the call to `request()`, not one kept in a variable first. `tests` has to be among your source paths. |
+| Hard-code URLs in a functional test | checked in part | `symfony-app/test-generated-url` | Reports a URL generated from a route inside the call to `request()`, `jsonRequest()` or `xmlHttpRequest()`, not one kept in a variable first. `tests` has to be among your source paths. |
 
 ## Directory structure
 

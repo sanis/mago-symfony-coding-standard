@@ -49,6 +49,7 @@ final class ApplicationPresetTest extends TestCase
         yield 'embeddable' => ['Entity', '#[\Doctrine\ORM\Mapping\Embeddable] class A {}'];
         yield 'event subscriber' => ['EventSubscriber', 'final class A implements \Symfony\Component\EventDispatcher\EventSubscriberInterface {}', ['Form\EventListener']];
         yield 'form type' => ['Form', 'final class A extends \Symfony\Component\Form\AbstractType {}'];
+        yield 'form flow type' => ['Form', 'final class A extends \Symfony\Component\Form\Flow\AbstractFlowType {}'];
         yield 'form type extension' => ['Form', 'final class A extends \Symfony\Component\Form\AbstractTypeExtension {}'];
         yield 'migration' => ['Migrations', 'final class A extends \Doctrine\Migrations\AbstractMigration {}'];
         yield 'repository' => ['Repository', 'final class A extends \Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository {}'];

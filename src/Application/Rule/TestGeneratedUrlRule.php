@@ -12,8 +12,8 @@ use Sanis\MagoSymfony\Application\Syntax\ClassDeclaration;
 /**
  * "Hard-code URLs in a functional test".
  *
- * Reports `request()` given a URL built from a route right there. A URL built
- * into a variable first is not followed.
+ * Reports `request()`, `jsonRequest()` or `xmlHttpRequest()` given a URL built
+ * from a route right there. A URL built into a variable first is not followed.
  */
 final class TestGeneratedUrlRule extends AbstractClassRule
 {
@@ -39,7 +39,7 @@ final class TestGeneratedUrlRule extends AbstractClassRule
         }
 
         $file = $context->file;
-        foreach (Calls::methods($file, $class->node, 'request') as [, $call]) {
+        foreach (Calls::methods($file, $class->node, 'request', 'jsonRequest', 'xmlHttpRequest') as [, $call]) {
             $url = $call->getArgument(1, 'uri')?->value;
             if (null === $url) {
                 continue;
