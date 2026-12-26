@@ -147,10 +147,11 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         $keep = !$this->isOperand($tokens, $first, $last) && !$this->standsAlone($tokens, $before, $after, $first, $last);
 
         $rewrite = new Rewrite($tokens);
-        // Every token of the call, and the parentheses around it, changed or not:
+        // Every token of the call, and what closes around it, changed or not:
         // no other fix may then decide in the same pass what surrounds the result.
         $from = null !== $before && '(' === $tokens->all[$before]->text ? $before : $outer->name;
-        $to = null !== $after && ')' === $tokens->all[$after]->text ? $after : $outer->close;
+        $closes = $tokens->is($after, ord(')')) || $tokens->is($after, ord(',')) && $tokens->is($tokens->next((int) $after), ord(')'));
+        $to = $closes ? (int) $after : $outer->close;
         for ($i = $from; $i <= $to; ++$i) {
             $rewrite->replace($i, $tokens->all[$i]->text);
         }

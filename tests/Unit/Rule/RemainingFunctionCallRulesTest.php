@@ -118,6 +118,7 @@ final class RemainingFunctionCallRulesTest extends TestCase
         yield 'is_null around sprintf' => [['no_useless_sprintf', 'is_null'], '$x = is_null(sprintf($a ?? \'b\'));', '$x = null === ($a ?? \'b\');'];
         yield 'intval around sprintf' => [['no_useless_sprintf', 'modernize_types_casting'], '$x = intval(sprintf($a.$b));', '$x = (int) ($a.$b);'];
         yield 'pow around sprintf' => [['no_useless_sprintf', 'pow_to_exponentiation'], '$x = pow(sprintf($a + $b), 2);', '$x = ($a + $b)** 2;'];
+        yield 'pow around sprintf before a trailing comma' => [['no_useless_sprintf', 'pow_to_exponentiation'], '$x = pow(2, sprintf($a + $b),);', '$x = 2**( $a + $b);'];
         yield 'an alias of implode' => [['implode_call', 'no_alias_functions'], '$x = join($a, \',\');', '$x = implode(\',\', $a);'];
     }
 
