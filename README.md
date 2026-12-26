@@ -168,15 +168,17 @@ includes = ["vendor"]
 It does not need the first line. Without it, Mago's own default lint rules run
 alongside this preset's.
 
-The checks are split over three commands:
+The checks are split over four commands:
 
 ```sh
 vendor/bin/mago lint --minimum-fail-level note
 vendor/bin/mago guard
 vendor/bin/mago twig:lint templates --minimum-fail-level note
+vendor/bin/symfony-project-check
 ```
 
-Mago's default Twig rules run alongside the two the preset enables.
+Mago's default Twig rules run alongside the two the preset enables. The last
+command is described [below](#project-files).
 
 `mago guard` warns that structural checks were skipped. That is expected: the
 preset holds only dependency restrictions.
@@ -202,10 +204,40 @@ preset holds only dependency restrictions.
   `Twig`, as Live Components do.
 - `mago twig:lint`: the variables templates set are snake_case.
 
-**Not checked:** anything in YAML or translation files, template file names, and
-whether a file or directory exists.
+**Not checked** by these: YAML and translation files, template file names, and
+whether a file or directory exists. `symfony-project-check` reads those.
 [docs/symfony-best-practices.md](docs/symfony-best-practices.md) has every
 section of the page and every directory, with what is checked and why not.
+
+### Project files
+
+```sh
+vendor/bin/symfony-project-check [--skip=<check>]... [<path>]
+```
+
+It reads the files of the application in the current directory, or in `<path>`.
+It does not boot the application, run its code or change anything, and it needs
+no `mago.toml`.
+
+| Check | Reports |
+| --- | --- |
+| `layout` | a missing `bin/console`, `config/`, `public/index.php` or `src/Kernel.php` |
+| `template-name` | names under `templates/` that are not snake_case |
+| `translation-format` | translation files that are not XLIFF |
+| `service-autowiring` | `config/services.yaml` without `autowire` or `autoconfigure` |
+| `public-service` | note: `public: true` services |
+| `parameter-prefix` | note: parameters without a prefix such as `app.` |
+| `single-firewall` | note: more than one firewall besides `dev` |
+| `password-hasher` | a password hasher other than `auto` |
+| `route-attribute` | YAML routes to controllers of the application |
+| `doctrine-attribute` | Doctrine mappings of the application that are not attributes |
+
+Only YAML is read of the configuration, not what it imports, and not the files
+and `when@` sections of `dev` and `test`.
+
+A problem makes it exit with 1. A note is advice and does not. It exits with 2
+when it cannot run: outside a Symfony application, or on YAML it cannot read.
+`--skip` switches a check off and may be repeated.
 
 The `symfony-app/*-class` rules only report a class that has no parent, and
 where an interface or attribute would do, none of those either. A project's own

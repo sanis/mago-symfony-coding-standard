@@ -1,0 +1,22 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Checks a Symfony application's files and YAML configuration against Symfony's
+ * best practices, without running any of it.
+ */
+
+declare(strict_types=1);
+
+use Sanis\MagoSymfony\Project\Command;
+
+// Composer's proxy in `vendor/bin/` sets the variable; the others are for running this file itself.
+foreach ([$_composer_autoload_path ?? null, __DIR__.'/../vendor/autoload.php', __DIR__.'/../../../autoload.php'] as $autoload) {
+    if (null !== $autoload && is_file($autoload)) {
+        require $autoload;
+
+        break;
+    }
+}
+
+exit((new Command(\STDOUT, \STDERR))->run(array_slice($_SERVER['argv'] ?? [], 1)));

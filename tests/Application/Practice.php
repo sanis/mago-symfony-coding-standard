@@ -9,8 +9,9 @@ namespace Sanis\MagoSymfony\Tests\Application;
  * directory of its default structure (`map/symfony-best-practices.php`).
  *
  * A check is a lint rule of the application extension (`symfony-app/...`), a
- * file of `config/symfony-app/structure/` holding a `mago guard` rule, or a
- * rule of `mago twig:lint` (`twig-...`).
+ * file of `config/symfony-app/structure/` holding a `mago guard` rule, a rule of
+ * `mago twig:lint` (`twig-...`), or a check of `bin/symfony-project-check`
+ * (`project/...`).
  */
 final class Practice
 {

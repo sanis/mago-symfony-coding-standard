@@ -5,9 +5,12 @@ Symfony 8.2, and every directory of its default structure.
 Written by `composer docs` from `map/symfony-best-practices.php`.
 
 Checks named `symfony-app/...` are lint rules, `structure/...` files hold
-`mago guard` rules, and `twig-...` are rules of `mago twig:lint`.
+`mago guard` rules, `twig-...` are rules of `mago twig:lint`, and
+`project/...` are checks of `vendor/bin/symfony-project-check`, which reads
+files Mago does not. It follows the `bin-dir`, `config-dir`, `public-dir` and
+`src-dir` of `composer.json`.
 
-Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
+Of 50 entries: 35 checked in part, 12 not possible, 3 left out.
 
 ## Creating the Project
 
@@ -23,7 +26,7 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 | Use environment variables for infrastructure configuration | not possible |  | They are set in `.env` files and read in YAML. |
 | Use secrets for sensitive information | left out |  | The practice is about where secrets are stored, which is not in the PHP code. Mago's `no-literal-password` rule, on by default, catches some passwords written in PHP (two on Symfony Demo, both in tests), and the preset leaves it as it is. |
 | Use parameters for application configuration | not possible |  | Parameters are defined in YAML. |
-| Use short and prefixed parameter names | left out |  | The page says "consider", and the names are in YAML. |
+| Use short and prefixed parameter names | checked in part | `project/parameter-prefix` | A note, as the page says "consider": a parameter whose name has no dot. One with a dot has a prefix, or sets a parameter of the framework or a bundle. How short a name is stays a judgement. |
 | Use constants to define options that rarely change | not possible |  | Which option rarely changes is a judgement. |
 
 ## Business Logic
@@ -31,17 +34,17 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
 | Don't create any bundle to organize your application logic | checked in part | `symfony-app/application-bundle` | Reports a class that extends `Bundle` or `AbstractBundle`, or implements `BundleInterface`, but not one that extends a bundle of another package. |
-| Use autowiring to automate the configuration of application services | not possible |  | Autowiring is turned on in `config/services.yaml`. |
-| Services should be private whenever possible | left out |  | The page says "whenever possible", and visibility is mostly set in YAML. `symfony-app/controller-container-get` covers what private services are for. |
+| Use autowiring to automate the configuration of application services | checked in part | `project/service-autowiring` | Reports a `config/services.yaml` that registers classes of `src/` without `autowire` or `autoconfigure`, under `_defaults` or on that resource. Services registered in PHP are not read. |
+| Services should be private whenever possible | checked in part | `project/public-service` | A note, as the page says "whenever possible": `public: true` in `config/services*.yaml` and `config/services/`. `symfony-app/controller-container-get` covers what private services are for. |
 | Configure your own services with minimal configuration | not possible |  | It is about the content and the format of `config/services.yaml`. |
-| Use attributes to define the Doctrine entity mapping | checked in part | `symfony-app/doctrine-annotation` | Reports mapping annotations. Mapping in XML or PHP files is not seen. |
+| Use attributes to define the Doctrine entity mapping | checked in part | `symfony-app/doctrine-annotation`, `project/doctrine-attribute` | Reports mapping annotations, a `type` other than `attribute` in `config/packages/` for an application namespace, and `*.orm.xml`, `*.orm.yaml` or `*.dcm.*` files in `config/` or `src/` that map a class of the application. Mapping a vendor's class is accepted, as it cannot have attributes. |
 
 ## Controllers
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
 | Make your controller extend the `AbstractController` base controller | checked in part | `symfony-app/controller-base-class` | Reports a controller with no parent: a class with a `#[Route]`, or named `*Controller` in `Controller`. One with another parent passes, as that one may extend it, and so does `#[AsController]`. |
-| Use attributes to configure routing, caching and security | checked in part | `symfony-app/controller-annotation` | Reports annotations. Routes and access rules in YAML or PHP files are not seen. |
+| Use attributes to configure routing, caching and security | checked in part | `symfony-app/controller-annotation`, `project/route-attribute` | Reports annotations, and a route in `config/routes*` YAML whose controller is a class of the application. Imports, template and redirect routes and controllers of bundles are accepted. |
 | Use dependency injection to get services | checked in part | `symfony-app/controller-container-get` | Reports `$this->container->get()` in a controller that neither declares `getSubscribedServices()` nor uses `ServiceMethodsSubscriberTrait` or the older `ServiceSubscriberTrait`. One that gets that method from a base class or another trait of its own is still reported. |
 | Use entity value resolvers if they are convenient | left out |  | The page calls it optional. |
 
@@ -49,7 +52,7 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Use snake case for template names and variables | checked in part | `symfony-app/template-name`, `symfony-app/template-variable-name`, `twig-variable-name`, `twig-macro-argument-name` | Checks the template names PHP passes to `render()`, `renderView()`, `renderBlock()`, `renderBlockView()`, `stream()`, `display()`, `htmlTemplate()` and `textTemplate()`, the variables written there as an array literal, and the variables templates set themselves. The names of template files and directories, names in YAML, `include()` or `#[Template]`, and variables passed through `compact()` or an email's `context()` are not read. |
+| Use snake case for template names and variables | checked in part | `symfony-app/template-name`, `symfony-app/template-variable-name`, `twig-variable-name`, `twig-macro-argument-name`, `project/template-name` | Checks the names of the `*.twig` files and directories under `templates/`, the template names PHP passes to `render()`, `renderView()`, `renderBlock()`, `renderBlockView()`, `stream()`, `display()`, `htmlTemplate()` and `textTemplate()`, the variables written there as an array literal, and the variables templates set themselves. `templates/bundles/`, `templates/components/`, `templates/broadcast/` and the component directories of `twig_component.yaml` keep the names Symfony prescribes. Names in YAML, `include()` or `#[Template]`, and variables passed through `compact()` or an email's `context()` are not read. |
 | Prefix template fragments with an underscore | not possible |  | A fragment is one because another template includes it, and `mago twig:lint` reads one template at a time. |
 
 ## Forms
@@ -65,15 +68,15 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Use the XLIFF format for your translation files | not possible |  | Mago reads PHP and Twig files. |
+| Use the XLIFF format for your translation files | checked in part | `project/translation-format` | Reports a file under `translations/` named `domain.locale.format` with another format Symfony loads, gettext's `.po` and `.mo` among them. The files of bundles and of other directories are not read. |
 | Use keys for translations instead of content strings | checked in part | `symfony-app/translation-key` | Reports a text with a space passed to `trans()`, `t()` or `TranslatableMessage`. A single word cannot be told from a key, and templates and form labels are not read. |
 
 ## Security
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| Define a single firewall | not possible |  | Firewalls are defined in `config/packages/security.yaml`. |
-| Use the `auto` password hasher | not possible |  | The hasher is set in `config/packages/security.yaml`. |
+| Define a single firewall | checked in part | `project/single-firewall` | A note, as two authentication systems are a reason for two: more than one firewall in `config/packages/` YAML, leaving out `dev` and those with `security: false`. |
+| Use the `auto` password hasher | checked in part | `project/password-hasher` | Reports another algorithm in `config/packages/` YAML. `when@test`, a hasher of your own (`id`), an algorithm from the environment and one another hasher migrates from are accepted. |
 | Use voters to implement fine-grained security restrictions | left out |  | The page says "if your security logic is complex", which is a judgement. |
 
 ## Web Assets
@@ -93,11 +96,11 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 
 | Practice | Coverage | Checked by | Notes |
 | --- | --- | --- | --- |
-| `assets/` | not possible |  | No PHP code. |
-| `bin/console` | not possible |  | Mago cannot require that a file exists. |
-| `config/packages/`, `config/routes/`, `config/services.yaml` | not possible |  | YAML files. |
-| `public/build/`, `public/index.php` | not possible |  | Built files and the front controller of the recipe. |
-| `src/Kernel.php` | not possible |  | Mago cannot require that a file exists. |
+| `assets/` | not possible |  | Only some applications have it, so it is not required. |
+| `bin/console` | checked in part | `project/layout` | Reports a missing file. |
+| `config/packages/`, `config/routes/`, `config/services.yaml` | checked in part | `project/layout` | Reports a missing `config/`. What is in it is not required, as configuration may be written in PHP. |
+| `public/build/`, `public/index.php` | checked in part | `project/layout` | Reports a missing `index.php`. `build/` holds built files and is not required. |
+| `src/Kernel.php` | checked in part | `project/layout` | Reports a missing file. |
 | `src/Command/` | checked in part | `structure/command.toml`, `symfony-app/command-class`, `symfony-app/class-name-suffix` | A class that uses `#[AsCommand]` lives in `Command`. It is named `*Command` when the attribute is on the class and on none of its methods, and a `*Command` there that has `__invoke` or `execute` is a console command. Without either it is taken for a message. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `src/Controller/` | checked in part | `structure/controller.toml`, `symfony-app/controller-base-class` | A class that uses `AbstractController` lives in `Controller`, or in `Twig`, where Symfony UX puts Live Components. Its name is not checked: invokable controllers often have no suffix. |
 | `src/DataFixtures/` | checked in part | `structure/data-fixtures.toml`, `symfony-app/fixtures-class`, `symfony-app/class-name-suffix` | A `Fixture` lives in `DataFixtures` and is named `*Fixtures` (`*Fixture` is accepted too), and a class so named there is one. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
@@ -108,44 +111,33 @@ Of 50 entries: 24 checked in part, 21 not possible, 5 left out.
 | `src/Repository/` | checked in part | `structure/repository.toml`, `symfony-app/repository-class`, `symfony-app/class-name-suffix` | A `ServiceEntityRepository` lives in `Repository`, and is named `*Repository`. A `*Repository` there is reported only when it has no parent, interface, trait or method: one that wraps the entity manager or returns its own data is accepted, whatever it does. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `src/Security/` | checked in part | `structure/security.toml`, `symfony-app/voter-class`, `symfony-app/class-name-suffix` | A `Voter` lives in `Security` and is named `*Voter`, and a `*Voter` there is one. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
 | `src/Twig/` | checked in part | `structure/twig.toml`, `symfony-app/twig-extension-class`, `symfony-app/class-name-suffix` | An `AbstractExtension` lives in `Twig` and is named `*Extension`, and a `*Extension` there adds to Twig, unless it is a Twig or Live Component. Services with `#[AsTwigFunction]` elsewhere are accepted. That name is the convention of MakerBundle and Symfony Demo, not a statement of the best practices page; `"symfony-app/class-name-suffix" = { enabled = false }` under `[linter.rules]` switches the check off. |
-| `templates/` | checked in part | `twig-variable-name`, `twig-macro-argument-name` | `mago twig:lint templates` checks the variables templates set. That templates live here is not checked. |
+| `templates/` | checked in part | `twig-variable-name`, `twig-macro-argument-name`, `project/template-name` | `mago twig:lint templates` checks the variables templates set, and the names of files and directories are checked. The directory is not required, and that templates live here is not checked. |
 | `tests/` | checked in part | `symfony-app/test-generated-url` | Only the URLs of functional tests are checked, not where a test lives. |
-| `translations/` | not possible |  | Translation files. |
+| `translations/` | checked in part | `project/translation-format` | The format of its files is checked. The directory is not required. |
 | `var/cache/`, `var/log/` | not possible |  | Generated while the application runs. |
 | `vendor/` | not possible |  | Installed by Composer. |
 
 ## What Mago cannot see
 
-What the page or the structure asks for that a check of its own could
-cover. None is built.
+What the page or the structure asks for that a check could cover, and that
+neither Mago nor `symfony-project-check` reads.
 
 | Practice | A check would have to |
 | --- | --- |
 | Use environment variables for infrastructure configuration | read `.env*` and `config/` for hosts, DSNs and other values that differ by machine. |
 | Use secrets for sensitive information | scan `.env*` and `config/` for committed credentials, as a secret scanner does. |
 | Use parameters for application configuration | read `config/services*.yaml` and compare its parameters with the `%env()%` values. |
-| Use short and prefixed parameter names | read the `parameters` of `config/services*.yaml` and require the `app.` prefix. |
-| Use autowiring to automate the configuration of application services | read `_defaults` of `config/services.yaml` for `autowire` and `autoconfigure`. |
-| Services should be private whenever possible | read `config/services*.yaml` for `public: true`. |
-| Use attributes to define the Doctrine entity mapping | find XML or PHP mapping files and the `type` of each mapping in `config/packages/doctrine.yaml`. |
-| Use attributes to configure routing, caching and security | read `config/routes*.yaml` for routes that point at application controllers. |
-| Use snake case for template names and variables | list the files under `templates/` and check each path. |
+| Use attributes to define the Doctrine entity mapping | read PHP mapping files and mappings configured in PHP or XML. |
+| Use attributes to configure routing, caching and security | read access rules in `security.yaml`, and routes written in PHP or XML. |
 | Prefix template fragments with an underscore | read every template's `include`, `embed` and `include()` and check the names they point at. |
-| Use the XLIFF format for your translation files | list the files under `translations/` and check their extensions. |
 | Use keys for translations instead of content strings | read the message ids of `translations/` and of the `trans` filter in templates. |
-| Define a single firewall | count the `firewalls` of `security.yaml`, leaving out `dev`. |
-| Use the `auto` password hasher | read `password_hashers` of `security.yaml`. |
 | Use AssetMapper to manage web assets | look for `symfony/asset-mapper` in `composer.json` and for a `webpack.config.js`. |
 | Smoke test your URLs | compare the routes of the application with the URLs its functional tests request. |
-| `assets/` | list the files and directories of the project. |
-| `bin/console` | list the files and directories of the project. |
-| `config/packages/`, `config/routes/`, `config/services.yaml` | list the files and directories of the project. |
-| `public/build/`, `public/index.php` | list the files and directories of the project. |
-| `src/Kernel.php` | list the files and directories of the project. |
-| `translations/` | list the files and directories of the project. |
 
 ## Findings in Symfony Demo
 
 The preset reports only this in <https://github.com/symfony/demo>:
 
 - `src/Controller/BlogController.php`, `symfony-app/template-variable-name`: it passes `tagName` to a template.
+
+`symfony-project-check` reports nothing there.

@@ -27,7 +27,10 @@ final class PracticeDocumentation
             'Written by `composer docs` from `map/symfony-best-practices.php`.',
             '',
             'Checks named `symfony-app/...` are lint rules, `structure/...` files hold',
-            '`mago guard` rules, and `twig-...` are rules of `mago twig:lint`.',
+            '`mago guard` rules, `twig-...` are rules of `mago twig:lint`, and',
+            '`project/...` are checks of `vendor/bin/symfony-project-check`, which reads',
+            'files Mago does not. It follows the `bin-dir`, `config-dir`, `public-dir` and',
+            '`src-dir` of `composer.json`.',
             '',
             sprintf(
                 'Of %d entries: %s.',
@@ -51,8 +54,8 @@ final class PracticeDocumentation
             '',
             '## What Mago cannot see',
             '',
-            'What the page or the structure asks for that a check of its own could',
-            'cover. None is built.',
+            'What the page or the structure asks for that a check could cover, and that',
+            'neither Mago nor `symfony-project-check` reads.',
             '',
             '| Practice | A check would have to |',
             '| --- | --- |',
@@ -70,6 +73,8 @@ final class PracticeDocumentation
                 $lines[] = sprintf('- `%s`, `%s`: %s', $path, $code, $why);
             }
         }
+
+        array_push($lines, '', '`symfony-project-check` reports nothing there.');
 
         return implode("\n", $lines)."\n";
     }
