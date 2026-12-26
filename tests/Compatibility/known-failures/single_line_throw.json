@@ -1,5 +1,11 @@
 {
     "missed": {
+        "The rule leaves a `throw` alone when a comment follows the `(` of a call on its line, which the formatter would split again.": [
+            "testFix:64600bc9a7",
+            "testFix:9f3eba259d",
+            "testFix:c9c0c03ffd",
+            "testFix:f66a031ce0"
+        ],
         "The rule leaves a `throw` alone when it holds a `match` or a closure with a body, which the formatter would split again.": [
             "testFix80:0237859c44",
             "testFix:9edf4bb6ad"

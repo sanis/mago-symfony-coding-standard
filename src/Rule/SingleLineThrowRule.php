@@ -14,6 +14,9 @@ use Sanis\MagoSymfony\Rewrite\Code;
  */
 final class SingleLineThrowRule extends AbstractCodeRule
 {
+    /** The `print-width` of `config/mago.toml`. */
+    private const PRINT_WIDTH = 1000;
+
     protected function fixerName(): string
     {
         return 'single_line_throw';
@@ -59,7 +62,12 @@ final class SingleLineThrowRule extends AbstractCodeRule
             }
 
             $last = (int) $code->previous($end);
-            if ($this->canJoin($code, $index, $last) && !$this->formatterSplits($code, $index, $last)) {
+            if (
+                $this->canJoin($code, $index, $last)
+                && !$this->stopsInsideTernary($code, $index, $end)
+                && !$this->formatterSplits($code, $index, $last)
+                && !$this->exceedsPrintWidth($code, $index, $end)
+            ) {
                 $code->change($index);
                 $this->join($code, $index, $last);
             }
@@ -79,25 +87,47 @@ final class SingleLineThrowRule extends AbstractCodeRule
         return true;
     }
 
+    /** Whether only the start of a ternary would be joined, up to a brace in it. */
+    private function stopsInsideTernary(Code $code, int $start, int $end): bool
+    {
+        if ('{' !== $code->token($end)->text) {
+            return false;
+        }
+
+        $unanswered = 0;
+        for ($i = $start; $i < $end; ++$i) {
+            if ($code->isBlockStart($i)) {
+                $i = $code->blockEnd($i);
+            } elseif ($code->is($i, '?')) {
+                ++$unanswered;
+            } elseif ($code->is($i, ':')) {
+                --$unanswered;
+            }
+        }
+
+        return $unanswered > 0;
+    }
+
     /** Whether `mago format` would break the joined lines again. */
     private function formatterSplits(Code $code, int $start, int $end): bool
     {
+        $open = [$start];
         for ($i = $start; $i < $end; ++$i) {
             $token = $code->token($i);
-            if (
-                '{' === $token->text
-                && $code->isBlockStart($i)
-                && 'dynamic' !== $token->role
-                && '' !== trim($code->text($i + 1, $code->blockEnd($i) - 1))
-            ) {
+            if ($code->isBlockStart($i)) {
+                $open[] = $i;
+                if ('{' === $token->text && 'dynamic' !== $token->role && '' !== trim($code->text($i + 1, $code->blockEnd($i) - 1))) {
+                    return true;
+                }
+            } elseif ($code->isBlockEnd($i)) {
+                array_pop($open);
+            }
+
+            if ($code->is($i, T_ATTRIBUTE) && $this->marksClosureOrClass($code, $i)) {
                 return true;
             }
 
-            if (
-                $code->isComment($i)
-                && in_array($code->token((int) $code->previous($i))->text, [',', '('], true)
-                && in_array($code->token((int) $code->next($i))->text, [')', ']'], true)
-            ) {
+            if ($code->isComment($i) && $this->splitsAtComment($code, $i, $open[count($open) - 1])) {
                 return true;
             }
         }
@@ -105,37 +135,136 @@ final class SingleLineThrowRule extends AbstractCodeRule
         return false;
     }
 
+    private function marksClosureOrClass(Code $code, int $attribute): bool
+    {
+        $marked = $code->next($code->blockEnd($attribute));
+        if ($code->is($marked, T_STATIC, T_READONLY)) {
+            $marked = $code->next((int) $marked);
+        }
+
+        return $code->is($marked, T_FUNCTION, T_CLASS);
+    }
+
+    /** @param int $open the nearest bracket around the comment, or the `throw` */
+    private function splitsAtComment(Code $code, int $comment, int $open): bool
+    {
+        $token = $code->token($comment);
+        $previous = $code->token((int) $code->previous($comment))->text;
+        $next = $code->token((int) $code->next($comment))->text;
+        $before = $code->previous($open);
+
+        if (in_array($previous, [',', '('], true) && in_array($next, [')', ']'], true)) {
+            return true;
+        }
+
+        if (
+            (
+                ',' === $previous
+                || ',' === $next
+            )
+            && (
+                'array' === $code->token($open)->role
+                || $code->is($before, T_ARRAY)
+            )
+        ) {
+            return true;
+        }
+
+        if (
+            '(' === $code->token($open)->text
+            && $comment === ($open + 2)
+            && $code->is($open + 1, T_WHITESPACE)
+            && !str_contains($code->token($open + 1)->text, "\n")
+            && (
+                $code->is($before, T_STRING, T_VARIABLE, T_STATIC, T_CLASS, T_EXIT)
+                || in_array($code->token((int) $before)->text, [')', ']', '}'], true)
+            )
+        ) {
+            return true;
+        }
+
+        return T_DOC_COMMENT === $token->id && ',' !== $previous && str_contains($token->text, "\n");
+    }
+
+    /** Whether the line with the joined `throw` would be wider than the formatter allows. */
+    private function exceedsPrintWidth(Code $code, int $start, int $end): bool
+    {
+        $line = '';
+        for ($i = $start - 1; $i >= 0 && !str_contains($line, "\n"); --$i) {
+            $line = $code->token($i)->text.$line;
+        }
+
+        $line = (string) preg_replace('/^.*\n/s', '', $line);
+
+        $last = (int) $code->previous($end);
+        for ($i = $start; $i <= $last; ++$i) {
+            $line .= $this->joinedText($code, $i);
+            if ($this->isLineComment($code, $i)) {
+                $line .= ' ';
+                ++$i;
+            }
+        }
+
+        for ($i = $last + 1, $count = $code->count(); $i < $count; ++$i) {
+            $text = $code->token($i)->text;
+            if ($i <= $end || !$code->isComment($i)) {
+                $line .= (string) preg_replace('/\s*\R\s*/', '', $text);
+            }
+
+            if ($i >= $end && str_contains($text, "\n")) {
+                break;
+            }
+        }
+
+        return mb_strwidth(rtrim($line), 'UTF-8') > self::PRINT_WIDTH;
+    }
+
     private function join(Code $code, int $start, int $end): void
     {
         for ($index = $start; $index < $end; ++$index) {
-            $text = $code->token($index)->text;
-
-            if ($code->is($index, T_COMMENT)) {
-                if (str_starts_with($text, '//') || str_starts_with($text, '#')) {
-                    $code->set($index, '/*'.substr($text, str_starts_with($text, '#') ? 1 : 2).' */', T_COMMENT);
-                    $code->clear($index + 1);
-                } elseif (1 === preg_match('/\R/', $text)) {
-                    $code->set($index, (string) preg_replace('/\R/', ' ', $text), T_COMMENT);
-                }
-
-                continue;
+            $token = $code->token($index);
+            $lineComment = $this->isLineComment($code, $index);
+            $joined = $this->joinedText($code, $index);
+            if ($joined !== $token->text) {
+                $code->set($index, $joined, '' === $joined ? 0 : $token->id);
             }
 
-            if (!$code->is($index, T_WHITESPACE) || 1 !== preg_match('/\R/', $text)) {
-                continue;
-            }
-
-            $previous = (int) $code->previousNonEmpty($index);
-            $next = (int) $code->nextNonEmpty($index);
-            if (
-                $code->is($previous, '[', '(', T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
-                || $code->is($next, '(', ')', ']', ',', ';', T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
-                && !$code->is($previous, T_FUNCTION)
-            ) {
-                $code->clear($index);
-            } else {
-                $code->set($index, ' ', T_WHITESPACE);
+            if ($lineComment) {
+                $code->clear($index + 1);
             }
         }
+    }
+
+    private function isLineComment(Code $code, int $index): bool
+    {
+        $text = $code->token($index)->text;
+
+        return $code->is($index, T_COMMENT) && (str_starts_with($text, '//') || str_starts_with($text, '#'));
+    }
+
+    /** What joining the lines makes of the token at `$index`. */
+    private function joinedText(Code $code, int $index): string
+    {
+        $text = $code->token($index)->text;
+        if ($this->isLineComment($code, $index)) {
+            return '/*'.substr($text, str_starts_with($text, '#') ? 1 : 2).' */';
+        }
+
+        if ($code->is($index, T_COMMENT)) {
+            return (string) preg_replace('/\R/', ' ', $text);
+        }
+
+        if (!$code->is($index, T_WHITESPACE) || 1 !== preg_match('/\R/', $text)) {
+            return $text;
+        }
+
+        $previous = (int) $code->previousNonEmpty($index);
+        $next = (int) $code->nextNonEmpty($index);
+
+        return $code->is($previous, '[', '(', T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
+        || $code->is($next, '(', ')', ']', ',', ';', T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
+        && !$code->is($previous, T_FUNCTION)
+            ? ''
+            : ' ';
     }
 }

@@ -22,7 +22,7 @@ does.
 | `no_unneeded_control_parentheses` | `{"statements":["break","clone","continue","echo_print","negative_instanceof","others","return","switch_case","yield","yield_from"]}` | partial | formatter | 159 of 162 | 3 |  |
 | `no_useless_else` |  | done | this extension | 115 of 115 |  | Unlike PHP-CS-Fixer, keeps the `else` after `$a or exit;`, and where the whole `if` is the body of a loop or condition without braces, one that another `else` follows, and one after a loop or `switch` that has no braces around it. |
 | `no_useless_return` |  | done | this extension | 6 of 6 |  |  |
-| `single_line_throw` |  | partial | this extension | 26 of 28 |  | Unlike PHP-CS-Fixer, leaves a `throw` whose line comment holds `*/`, and one that `mago format` would split again: with a closure, `match` or anonymous class whose braces are not empty, or a comment after the last argument. |
+| `single_line_throw` |  | needs an extension rule | this extension | 22 of 28 |  | Unlike PHP-CS-Fixer, leaves a `throw` whose line comment holds `*/`, and one that `mago format` would split again: with a closure, `match` or anonymous class whose braces are not empty, with an attribute on a closure or anonymous class, with one of the three in a ternary before its `:`, with a comment after the last argument, next to a comma in an array or on the line of the `(` of a call, with a `/** */` comment over several lines that follows no comma, or with a line wider than 1000 columns, the `print-width` of the preset, once joined. |
 | `switch_case_semicolon_to_colon` |  | done | `deprecated-switch-semicolon`, PHP 8.5+ | 12 of 12 |  |  |
 | `switch_case_space` |  | done | formatter | 12 of 12 |  |  |
 | `switch_continue_to_break` |  | partial | `switch-continue-to-break` | 9 of 9 | 2 |  |
