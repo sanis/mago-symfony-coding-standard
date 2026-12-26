@@ -44,6 +44,9 @@ final class SelfAccessorRule extends AbstractCodeRule
 
     private const SCOPES = [NodeKind::Closure, NodeKind::ArrowFunction, NodeKind::AnonymousClass, NodeKind::Function];
 
+    /** The parts of a signature that hold values and code, where no name is a type. */
+    private const VALUES = [NodeKind::AttributeList, NodeKind::FunctionLikeParameterDefaultValue, NodeKind::PropertyHookConcreteBody];
+
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
         $classes = (new ClassElements($tokens))->all;
@@ -51,12 +54,8 @@ final class SelfAccessorRule extends AbstractCodeRule
             return;
         }
 
-        $skipped = [];
-        foreach (self::SCOPES as $kind) {
-            foreach ($context->file->getNodes($kind) as $node) {
-                $skipped[] = [$node->span->start, $node->span->end];
-            }
-        }
+        $skipped = $this->spans($context, self::SCOPES);
+        $values = $this->spans($context, self::VALUES);
 
         $declarations = new Declarations($tokens);
         foreach ($classes as $class) {
@@ -69,28 +68,55 @@ final class SelfAccessorRule extends AbstractCodeRule
             $inside = array_values(array_filter($skipped, static fn (array $span): bool => $span[0] > $open));
 
             $namespace = $declarations->namespaceAt($class->keyword);
-            yield from $this->occurrences($tokens, $class, $namespace, $inside);
+            yield from $this->occurrences($tokens, $class, $namespace, $inside, $values);
         }
     }
 
     /**
+     * @param list<NodeKind> $kinds
+     *
+     * @return list<array{int, int}> start and end offsets
+     */
+    private function spans(LintContext $context, array $kinds): array
+    {
+        $spans = [];
+        foreach ($kinds as $kind) {
+            foreach ($context->file->getNodes($kind) as $node) {
+                $spans[] = [$node->span->start, $node->span->end];
+            }
+        }
+
+        return $spans;
+    }
+
+    /** @param list<array{int, int}> $spans */
+    private function isWithin(int $position, array $spans): bool
+    {
+        foreach ($spans as [$start, $end]) {
+            if ($position >= $start && $position < $end) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param list<array{int, int}> $skipped start and end offsets
+     * @param list<array{int, int}> $values  start and end offsets
      *
      * @return iterable<array{int, non-empty-list<array{int, int, string}>}>
      */
-    private function occurrences(Tokens $tokens, ClassLike $class, ?string $namespace, array $skipped): iterable
+    private function occurrences(Tokens $tokens, ClassLike $class, ?string $namespace, array $skipped, array $values): iterable
     {
         $name = (string) $class->name;
         $qualified = '\\'.(null === $namespace ? '' : $namespace.'\\').$name;
         $signatureEnd = -1;
-        $valueEnd = -1;
 
         for ($i = $class->open + 1; $i < $class->close; ++$i) {
             $token = $tokens->all[$i];
-            foreach ($skipped as [$start, $end]) {
-                if ($token->pos >= $start && $token->pos < $end) {
-                    continue 2;
-                }
+            if ($this->isWithin($token->pos, $skipped)) {
+                continue;
             }
 
             if ($token->is(T_FUNCTION)) {
@@ -102,14 +128,6 @@ final class SelfAccessorRule extends AbstractCodeRule
                 }
 
                 continue;
-            }
-
-            if ($i < $signatureEnd) {
-                if ('#[' === $token->text) {
-                    $valueEnd = max($valueEnd, (int) $tokens->blockEnd($i));
-                } elseif ('=' === $token->text) {
-                    $valueEnd = max($valueEnd, $this->defaultEnd($tokens, $i));
-                }
             }
 
             $matches =
@@ -129,7 +147,7 @@ final class SelfAccessorRule extends AbstractCodeRule
             // type does, not where a constant of the same name would.
             $isType =
                 $i < $signatureEnd
-                && $i > $valueEnd
+                && !$this->isWithin($token->pos, $values)
                 && in_array($tokens->all[$previous]->text, ['(', ',', '?', '|', ':'], true)
                 && ($tokens->is($next, T_VARIABLE) || in_array($tokens->all[$next]->text, ['&', '...', '|', '{', ';'], true));
             if (!$isType && !$tokens->is($previous, T_INSTANCEOF, T_NEW) && !$tokens->is($next, T_DOUBLE_COLON)) {
@@ -138,23 +156,6 @@ final class SelfAccessorRule extends AbstractCodeRule
 
             yield [$i, [[$i, $i, 'self']]];
         }
-    }
-
-    /** The `,` or `)` that ends a parameter's default value. */
-    private function defaultEnd(Tokens $tokens, int $equals): int
-    {
-        for ($i = $equals + 1, $count = count($tokens->all); $i < $count; ++$i) {
-            $text = $tokens->all[$i]->text;
-            if (',' === $text || ')' === $text) {
-                return $i;
-            }
-
-            if (in_array($text, ['(', '[', '#[', '{'], true)) {
-                $i = $tokens->blockEnd($i) ?? $count;
-            }
-        }
-
-        return $equals;
     }
 
     /** The `{` or `;` after the parameters and return type. */

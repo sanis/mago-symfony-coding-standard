@@ -258,6 +258,41 @@ final class ClassRulesTest extends TestCase
         self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', $rules)['Case']);
     }
 
+    /** @return iterable<string, array{string}> code with a constant, not a type, in a hook of a promoted parameter */
+    public static function constantsInHooks(): iterable
+    {
+        yield 'get expression' => ['<?php class Flags { function __construct(public int $a { get => $this->a ? 1 : FLAGS; }) {} }'];
+        yield 'set expression' => ['<?php class Flags { function __construct(public int $a { set(int $v) => $v ? 1 : FLAGS; }) {} }'];
+        yield 'first argument' => ['<?php class Flags { function __construct(public int $a { get { return f(FLAGS | B); } }) {} }'];
+        yield 'later argument' => ['<?php class Flags { function __construct(public int $a { get { return g(1, FLAGS | B); } }) {} }'];
+        yield 'inside a ternary' => ['<?php class Flags { function __construct(public int $a { get { return $this->a ? FLAGS | B : 1; } }) {} }'];
+    }
+
+    #[DataProvider('constantsInHooks')]
+    public function testLeavesAConstantInAHookAlone(string $code): void
+    {
+        self::assertSame(0, (new MagoWorkspace())->report(['Case' => $code], '8.4', ['symfony/self_accessor'])['Case']);
+    }
+
+    /** @return iterable<string, array{string, string}> code and fixed code */
+    public static function typesAroundHooks(): iterable
+    {
+        yield 'set parameter and a later parameter' => [
+            '<?php class Flags { function __construct(public ?Flags $a { set(?Flags $v) { $this->a = $v ?: FLAGS; } }, Flags $b) {} }',
+            '<?php class Flags { function __construct(public ?self $a { set(?self $v) { $this->a = $v ?: FLAGS; } }, self $b) {} }',
+        ];
+        yield 'default in front of the hooks' => [
+            '<?php class Flags { function __construct(public ?Flags $a = null { set(?Flags $v) => $v; }) {} }',
+            '<?php class Flags { function __construct(public ?self $a = null { set(?self $v) => $v; }) {} }',
+        ];
+    }
+
+    #[DataProvider('typesAroundHooks')]
+    public function testTypesAroundHooksUseSelf(string $code, string $expected): void
+    {
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.4', ['symfony/self_accessor'])['Case']);
+    }
+
     /** @return iterable<string, array{string, string, string}> rule, code and fixed code */
     public static function computedNames(): iterable
     {
