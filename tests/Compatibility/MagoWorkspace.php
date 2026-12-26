@@ -171,7 +171,7 @@ final class MagoWorkspace
     }
 
     /**
-     * @param array<array-key, string> $sources keys must be usable as file names, or as a directory and a file name
+     * @param array<array-key, string> $sources keys must be usable as relative paths without `.php`
      *
      * @return array<array-key, string>
      */
@@ -188,7 +188,7 @@ final class MagoWorkspace
             foreach ($sources as $name => $source) {
                 $file = $directory.'/src/'.$name.'.php';
                 if (!is_dir(dirname($file))) {
-                    mkdir(dirname($file));
+                    mkdir(dirname($file), 0o777, true);
                 }
 
                 file_put_contents($file, $source);
@@ -204,12 +204,8 @@ final class MagoWorkspace
 
             return $results;
         } finally {
-            foreach (array_keys($sources) as $name) {
-                $file = $directory.'/src/'.$name.'.php';
-                @unlink($file);
-                if (dirname($file) !== $directory.'/src') {
-                    @rmdir(dirname($file));
-                }
+            foreach ($this->entries($directory.'/src') as $entry) {
+                $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
             }
 
             @unlink($directory.'/mago.toml');
@@ -266,13 +262,23 @@ final class MagoWorkspace
     private function fingerprint(string $directory): string
     {
         $hashes = [];
-        // `GLOB_BRACE` is not available everywhere, and a name may start with a dot.
-        foreach (['/src/*.php', '/src/*/*.php', '/src/*/.php'] as $pattern) {
-            foreach (glob($directory.$pattern) ?: [] as $file) {
-                $hashes[] = md5_file($file);
+        foreach ($this->entries($directory.'/src') as $entry) {
+            if ($entry->isFile()) {
+                $hashes[$entry->getPathname()] = md5_file($entry->getPathname());
             }
         }
 
+        ksort($hashes);
+
         return implode('', $hashes);
+    }
+
+    /** @return \RecursiveIteratorIterator<\RecursiveDirectoryIterator> everything below a directory, children first */
+    private function entries(string $directory): \RecursiveIteratorIterator
+    {
+        return new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
     }
 }

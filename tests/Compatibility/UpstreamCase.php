@@ -23,6 +23,24 @@ final class UpstreamCase
     ) {
     }
 
+    /**
+     * The file the upstream test names, relative to the installed package, or
+     * only its base name when it names none there. Never absolute, never `..`.
+     */
+    public function relativeFile(): ?string
+    {
+        if (null === $this->file) {
+            return null;
+        }
+
+        $path = realpath($this->file);
+        $root = realpath($this->installedIn).\DIRECTORY_SEPARATOR;
+
+        return false !== $path && str_starts_with($path, $root)
+            ? str_replace(\DIRECTORY_SEPARATOR, '/', substr($path, strlen($root)))
+            : basename($this->file);
+    }
+
     /** Stable across runs, across checkouts and across data provider reordering. */
     public function id(): string
     {
