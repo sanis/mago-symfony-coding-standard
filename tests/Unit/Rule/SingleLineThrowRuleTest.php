@@ -145,6 +145,30 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                     #[B] $x) => 1);
                 throw new E(#[A]
                     #[B] fn () => 1);
+                throw new E(
+                    <<<EOT
+                    a
+                    EOT,
+                    ['name' => $name]
+                );
+                throw new E(
+                    $strict ? <<<EOT
+                    a
+                    EOT : 'b'
+                );
+                throw new E(
+                    $strict ? 'a
+                    b' : 'c'
+                );
+                throw new E(
+                    "a
+                    $b",
+                    'c
+                    d'
+                );
+                throw new E(
+                    $t->trans($many ? 'a' : 'b', ['c' => 1, 'd' => 2])
+                );
 
                 PHP,
         );
@@ -161,6 +185,8 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                 throw new E(#[A] fn () => 1);
                 throw $a ? $b : new class(1) {};
                 throw $a ?: function () {};
+                throw new E($a ? Foo::class : Bar::class, ['b' => 1]);
+                throw new E($a ? 'b' : 'c', fn() => 1, fn() => 2);
 
                 PHP,
             <<<'PHP'
@@ -182,6 +208,15 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                     : new class(1) {};
                 throw $a
                     ?: function () {};
+                throw new E(
+                    $a ? Foo::class : Bar::class,
+                    ['b' => 1]
+                );
+                throw new E(
+                    $a ? 'b' : 'c',
+                    fn() => 1,
+                    fn() => 2
+                );
 
                 PHP,
         );
@@ -339,6 +374,27 @@ final class SingleLineThrowRuleTest extends AbstractRuleTestCase
                     if (13 === $code) {
                         throw new \RuntimeException($place->wrap(fn (#[Why]
                         #[Also] int $x): int => $x));
+                    }
+
+                    if (14 === $code) {
+                        throw new \RuntimeException(<<<EOT
+                            No $name.
+                            Try again.
+                            EOT, ['name' => $name]);
+                    }
+
+                    if (15 === $code) {
+                        throw new \RuntimeException($name ? <<<EOT
+                            No name.
+                            Try again.
+                            EOT : 'Short');
+                    }
+
+                    if (16 === $code) {
+                        throw new \RuntimeException($place->trans(
+                            $name ? 'many' : 'one',
+                            ['name' => $name, 'type' => 'user'],
+                        ), ['name' => $name]);
                     }
 
                     if (10 === $code) {

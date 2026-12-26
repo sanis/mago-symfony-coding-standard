@@ -73,6 +73,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
                 $this->canJoin($code, $index, $last)
                 && !$this->stopsInsideTernary($code, $index, $end)
                 && !$this->formatterSplits($code, $index, $last)
+                && !$this->splitsAtMix($code, $index, $last)
                 && !$this->exceedsPrintWidth($code, $index, $end)
             ) {
                 $code->change($index);
@@ -144,6 +145,61 @@ final class SingleLineThrowRule extends AbstractCodeRule
         }
 
         return false;
+    }
+
+    /** Whether `mago format` would break a `throw` that mixes these parts again. */
+    private function splitsAtMix(Code $code, int $start, int $end): bool
+    {
+        $strings = 0;
+        $items = 0;
+        $unanswered = 0;
+        $ternary = false;
+        for ($i = $start; $i <= $end; ++$i) {
+            $literalEnd = $this->literalEnd($code, $i);
+            if (($literalEnd > $i || $code->is($i, T_CONSTANT_ENCAPSED_STRING)) && str_contains($code->text($i, $literalEnd), "\n")) {
+                if ($unanswered > 0) {
+                    return true;
+                }
+
+                ++$strings;
+            } elseif ($code->is($i, '?')) {
+                ++$unanswered;
+            } elseif ($code->is($i, ':') && 'type' !== $code->token($i)->role) {
+                --$unanswered;
+                $ternary = true;
+            } elseif (
+                $code->is($i, T_DOUBLE_ARROW, T_FN, T_FUNCTION, T_CLASS)
+                && !$code->is($code->previous($i), T_DOUBLE_COLON)
+                && !$code->is($code->next($i), ':')
+            ) {
+                $items += $code->is($i, T_FN) ? -1 : 1;
+            }
+
+            $i = $literalEnd;
+        }
+
+        return $strings > 0 && ($strings + $items) > 1 || $ternary && $items > 1;
+    }
+
+    /** The closing token of an interpolated string or heredoc, otherwise `$start`. */
+    private function literalEnd(Code $code, int $start): int
+    {
+        $close = match ($code->token($start)->id) {
+            ord('"') => '"',
+            T_START_HEREDOC => T_END_HEREDOC,
+            default => null,
+        };
+        if (null === $close) {
+            return $start;
+        }
+
+        for ($end = $start + 1; !$code->is($end, $close); ++$end) {
+            if ($code->isBlockStart($end)) {
+                $end = $code->blockEnd($end);
+            }
+        }
+
+        return $end;
     }
 
     private function splitsAtAttribute(Code $code, int $attribute): bool
