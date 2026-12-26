@@ -74,8 +74,7 @@ return [
         PageItem::notChecked('Exceptions suffixed `Exception`.', Entry::planned()),
         PageItem::notChecked('Attributes about service configuration prefixed `As`.', Entry::impossible('What an attribute is for cannot be read from its code.')),
         PageItem::notChecked('Attributes about controller arguments prefixed `Map`.', Entry::impossible('What an attribute is for cannot be read from its code.')),
-        PageItem::notChecked('UpperCamelCase PHP file names.', Entry::reports('file-name'))
-            ->proven('<?php final class Example {}', '<?php final class Other {}')
+        PageItem::checkedBy('UpperCamelCase PHP file names.', 'psr_autoloading')
             ->noting('A file named after its class, whose name is checked above.'),
         PageItem::notChecked('snake_case names for Twig templates and web assets.', Entry::impossible('They are not PHP files.')),
         PageItem::checkedBy('`bool`, `int` and `float` in PHPDoc and casts.', 'phpdoc_scalar', 'short_scalar_cast'),

@@ -55,6 +55,34 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php class A { static/**/int $a; static int $b; const/**/C = 1; const D = 2; }', $fixed['Case']);
     }
 
+    public function testAClassKeepsThePrefixItsDirectoriesGive(): void
+    {
+        $mago = new MagoWorkspace();
+        $sources = [
+            'Basic/Foo' => '<?php class BASIC_FOO {}',
+            'Basic/Bar' => '<?php namespace Basic; class BASIC_BAR {}',
+        ];
+
+        self::assertSame(
+            ['Basic/Foo' => '<?php class Basic_Foo {}', 'Basic/Bar' => '<?php namespace Basic; class Bar {}'],
+            $mago->fix($sources, '8.1', ['symfony/psr_autoloading']),
+        );
+        self::assertSame($sources, $mago->fix($sources, '8.1', ['symfony/psr_autoloading'], safety: []));
+    }
+
+    /** @return iterable<string, array{string, string}> file name and code */
+    public static function namesLeft(): iterable
+    {
+        yield 'reserved' => ['Int', '<?php class Number {}'];
+        yield 'imported' => ['Foo', '<?php use Other\\Foo; class Bar extends Foo {}'];
+    }
+
+    #[DataProvider('namesLeft')]
+    public function testAClassIsNotNamedSoThatItDoesNotCompile(string $file, string $code): void
+    {
+        self::assertSame(0, (new MagoWorkspace())->report([$file => $code], '8.1', ['symfony/psr_autoloading'])[$file]);
+    }
+
     #[DataProvider('leftAlone')]
     public function testLeavesAlone(string $rule, string $code): void
     {
