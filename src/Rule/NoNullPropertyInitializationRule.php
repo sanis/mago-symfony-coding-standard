@@ -33,7 +33,6 @@ final class NoNullPropertyInitializationRule extends AbstractCodeRule
         return 'A property without a type is `null` already.';
     }
 
-
     private const MODIFIERS = ['public', 'protected', 'private', 'static', 'var'];
 
     protected function changes(Tokens $tokens, LintContext $context): iterable

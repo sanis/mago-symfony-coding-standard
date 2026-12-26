@@ -35,7 +35,6 @@ final class ProtectedToPrivateRule extends AbstractCodeRule
         return 'Nothing can inherit this member, so make it `private`.';
     }
 
-
     private const KINDS = [ClassMember::METHOD, ClassMember::PROPERTY, ClassMember::PROMOTED_PROPERTY, ClassMember::CONSTANT];
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
