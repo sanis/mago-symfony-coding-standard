@@ -36,6 +36,63 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         yield 'before another import' => ["<?php use A\\{B} // c ?>\n<?php use A\\C;\nnew C();\n"];
     }
 
+    /**
+     * PHP-CS-Fixer removes the import of the current namespace twice, the
+     * second time with the line break that ends the comment before it.
+     */
+    #[DataProvider('commentsBeforeAnImportOfTheOwnNamespace')]
+    public function testLeavesAnImportWhoseRemovalWouldCommentOutTheNext(string $code): void
+    {
+        $this->assertAccepts($code);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function commentsBeforeAnImportOfTheOwnNamespace(): iterable
+    {
+        yield 'a comment on its own line' => [
+            "<?php\nnamespace App\\Entity;\n\n// Entities\nuse App\\Entity\\User;\nuse Doctrine\\ORM\\Mapping as ORM;\n\n#[ORM\\Entity]\nclass Post {}\n",
+        ];
+        yield 'a trailing comment on the import before' => [
+            "<?php\nnamespace N;\n\nuse Y\\A; // a\nuse N\\B;\nuse Y\\C;\n\nnew A(new C());\n",
+        ];
+    }
+
+    #[DataProvider('importsNextToSuchAnImport')]
+    public function testRemovesTheOtherImportsNextToSuchAnImport(string $comment, string $next): void
+    {
+        $file = "<?php\nnamespace N;\n\n$comment c\nuse N\\B;\n%suse Y\\C;\n\nnew C();\n";
+
+        $this->assertFixes(sprintf($file, ''), sprintf($file, "$next\n"));
+    }
+
+    /** @return iterable<string, array{string, string}> the comment's sign and the import after the kept one */
+    public static function importsNextToSuchAnImport(): iterable
+    {
+        yield 'one of another namespace' => ['//', 'use Y\\Unused;'];
+        yield 'one of the own namespace' => ['#', 'use function N\\f;'];
+    }
+
+    #[DataProvider('importsFollowedByAComment')]
+    public function testRemovesAnImportOfTheOwnNamespaceFollowedByAComment(string $input): void
+    {
+        $this->assertFixes("<?php\nnamespace N;\n\n// c\n// b\nuse Y\\C;\n\nnew C();\n", $input);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function importsFollowedByAComment(): iterable
+    {
+        yield 'on its line' => ["<?php\nnamespace N;\n\n// c\nuse N\\B; // b\nuse Y\\C;\n\nnew C();\n"];
+        yield 'on the next' => ["<?php\nnamespace N;\n\n// c\nuse N\\B;\n// b\nuse Y\\C;\n\nnew C();\n"];
+    }
+
+    public function testRemovesAnImportWhoseCommentKeepsItsLineBreak(): void
+    {
+        $this->assertFixes(
+            "<?php\nnamespace N;\n\n// c\n\$x = 1;\n",
+            "<?php\nnamespace N;\n\n// c\nuse N\\B;\n\n\$x = 1;\n",
+        );
+    }
+
     /** The `}` of `"$x}"` is a part of the string, not the end of the namespace. */
     public function testReadsABracketInAStringAsText(): void
     {

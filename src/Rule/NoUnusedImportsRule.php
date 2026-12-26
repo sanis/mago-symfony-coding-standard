@@ -65,7 +65,39 @@ final class NoUnusedImportsRule extends AbstractImportRule
                 $name = ltrim($import->fullName, '\\');
                 if (!$import->aliased && str_starts_with($name, $namespace->name.'\\') && !str_contains(substr($name, strlen($namespace->name) + 1), '\\')) {
                     $this->remove($tokens, $import);
+                    $this->restoreIfCommentedOut($tokens, $import);
                 }
+            }
+        }
+    }
+
+    private function restoreIfCommentedOut(Buffer $tokens, Import $import): void
+    {
+        $comment = $tokens->nonEmptySibling($import->start, -1);
+        if (null === $comment || !$tokens->isComment($comment) || str_starts_with($tokens->text($comment), '/*')) {
+            return;
+        }
+
+        $following = $tokens->nonEmptySibling($import->end - 1, 1);
+        if (null === $following || $tokens->is($following, T_CLOSE_TAG) || $tokens->isComment($following) && !str_starts_with($tokens->text($following), '/*')) {
+            return;
+        }
+
+        if ('' === trim($tokens->text($following)) && false !== strpbrk($tokens->text($following), "\r\n")) {
+            return;
+        }
+
+        $from = $import->start - 1;
+        while (false === strpbrk((string) $tokens->at($from)->original, "\r\n")) {
+            --$from;
+        }
+
+        for ($index = $from; $index <= $import->end + 1 && $index < $tokens->count(); ++$index) {
+            $original = (string) $tokens->at($index)->original;
+            if ('' === trim($original)) {
+                $tokens->set($index, $original, T_WHITESPACE);
+            } elseif ($index <= $import->end) {
+                $tokens->set($index, $original);
             }
         }
     }
