@@ -12,7 +12,7 @@ does.
 | `align_multiline_comment` |  | done | formatter | 13 of 13 |  |  |
 | `general_phpdoc_tag_rename` | `{"replacements":{"inheritDocs":"inheritDoc"}}` | done | this extension | 2 of 2 |  |  |
 | `no_blank_lines_after_phpdoc` |  | done | this extension | 6 of 6 |  |  |
-| `no_empty_phpdoc` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. |
+| `no_empty_phpdoc` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. The built-in `no-empty-comment`, which stays on for other comments, reports an empty docblock as well. |
 | `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; and counts a parameter in a comment right after the `)` as declared. |
 | `phpdoc_align` |  | needs an extension rule |  | 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |

@@ -10,7 +10,7 @@ return [
     'no_blank_lines_after_phpdoc' => Entry::extension('no_blank_lines_after_phpdoc'),
     'no_empty_phpdoc' => Entry::extension(
         'no_empty_phpdoc',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. The built-in `no-empty-comment`, which stays on for other comments, reports an empty docblock as well.',
     ),
     'no_superfluous_phpdoc_tags' => Entry::extension(
         'no_superfluous_phpdoc_tags',
