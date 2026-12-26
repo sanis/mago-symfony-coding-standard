@@ -129,6 +129,10 @@ final class ChecksTest extends TestCase
             ['config/services.yaml' => "imports:\n    - { resource: services.php }\nservices:\n    App\\Mailer:\n        arguments: ['@mailer']\n"],
             [],
         ];
+        yield 'classes of a library' => [
+            ['config/services.yaml' => "services:\n    Acme\\Lib\\:\n        resource: '../vendor/acme/lib/src/'\n"],
+            [],
+        ];
         yield 'no autowiring' => [
             ['config/services.yaml' => "services:\n    _defaults:\n        autoconfigure: true\n    App\\:\n        resource: '../src/'\n"],
             ['config/services.yaml:2 problem service-autowiring'],

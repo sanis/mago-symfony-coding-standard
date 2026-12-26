@@ -42,6 +42,8 @@ final class ServiceAutowiringCheck implements CheckInterface
                 if (
                     '_instanceof' !== $id
                     && is_string($resource)
+                    // A library's own `src/` is not the application's.
+                    && 1 !== preg_match('~(^|/)vendor/~', $resource)
                     && 1 === preg_match('~(^|/)'.preg_quote($project->dir('src'), '~').'(/|$)~', $resource)
                     && true !== ($definition[$option] ?? null)
                 ) {
