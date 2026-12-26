@@ -55,16 +55,12 @@ deprecated-switch-semicolon = { enabled = true }
 explicit-nullable-param = { enabled = true }
 no-alternative-syntax = { enabled = true }
 no-empty-comment = { enabled = true }
-no-legacy-constructor = { enabled = true }
 no-noop = { enabled = true }
-no-null-property-init = { enabled = true }
 no-redundant-binary-string-prefix = { enabled = true }
-no-redundant-final = { enabled = true }
 no-redundant-use = { enabled = true }
 no-short-bool-cast = { enabled = true }
 no-unused-closure-capture = { enabled = true }
 prefer-pre-increment = { enabled = true }
-prefer-self = { enabled = true }
 switch-continue-to-break = { enabled = true }
 
 # Built-in rules that check what the Symfony coding standard page asks for and
@@ -84,6 +80,10 @@ variable-name = { enabled = true, camel = true, either = false }
 
 # Rules of the extension do the work of these, as PHP-CS-Fixer does it.
 no-alias-function = { enabled = false }
+no-legacy-constructor = { enabled = false }
+no-null-property-init = { enabled = false }
+no-redundant-final = { enabled = false }
+prefer-self = { enabled = false }
 str-contains = { enabled = false }
 str-starts-with = { enabled = false }
 

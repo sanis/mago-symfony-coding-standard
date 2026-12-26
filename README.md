@@ -117,8 +117,8 @@ Elsewhere:
   declaration without `;`, and adds no `;`, which leaves invalid code.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions a namespace declares in other
-  files, and `prefer-self` replaces the class name inside closures (`A::class`,
-  `A::X`, `new A()`, `A::f()`) even where they may be rebound.
+  files, and `symfony/modern_serialization_methods` renames `__sleep` without
+  changing what it returns, though `__serialize` has to return the data.
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
   becomes `null === $a.'x'`, and both then give another result. With a comparison
   after it, as in `is_null($a).'x' === '1'`, the second does not parse.
