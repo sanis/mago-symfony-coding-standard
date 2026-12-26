@@ -2,8 +2,9 @@
 
 ## PHP-CS-Fixer
 
-The rules in `src/Rule/`, the docblock model in `src/PhpDoc/` and
-`src/Syntax/Comments.php` are ported from
+The rules in `src/Rule/`, the docblock model in `src/PhpDoc/`,
+`src/Syntax/Comments.php` and the detection of global function calls in
+`src/Syntax/` are ported from
 [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) 3.94.2. Its test
 suite, a development dependency, supplies the cases of the compatibility harness.
 

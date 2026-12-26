@@ -17,7 +17,7 @@ does.
 | `lowercase_static_reference` |  | done | formatter | 22 of 22 |  |  |
 | `magic_constant_casing` |  | needs an extension rule |  | 13 |  |  |
 | `magic_method_casing` |  | needs an extension rule |  | 42 |  |  |
-| `native_function_casing` |  | needs an extension rule |  | 7 |  |  |
+| `native_function_casing` |  | done | this extension | 7 of 7 |  |  |
 | `native_type_declaration_casing` |  | done | formatter | 56 of 56 |  |  |
 | `no_short_bool_cast` |  | needs an extension rule | `no-short-bool-cast` (no exact fix) | 3 of 3 |  |  |
 | `no_unset_cast` |  | not possible |  | 0 |  | The `(unset)` cast does not compile on PHP 8. |
