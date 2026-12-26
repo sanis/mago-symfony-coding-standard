@@ -40,6 +40,9 @@ final class ClassRulesTest extends TestCase
         yield 'calls in a nested class' => ['no_php4_constructor', '<?php class A extends B { function f() { return new class { function g() { $this->B(); parent::B(); } }; } }'];
         yield 'final members' => ['protected_to_private', '<?php final class A { final protected $a; final protected function f() {} }'];
         yield 'code behind a comment' => ['ordered_class_elements', "<?php class A {\n    public \$a; // c\n    use T; public \$b;\n}"];
+        yield 'attribute behind a comment' => ['ordered_class_elements', "<?php class A { #[B] public \$a;\n use T; // c\n}"];
+        yield 'return type on the old constructor' => ['no_php4_constructor', '<?php class A { function A(): void {} }'];
+        yield 'return type behind a wrapping constructor' => ['no_php4_constructor', '<?php class A { function __construct($a) { $this->A($a); } function A($a): void {} }'];
         yield 'attributes' => ['single_class_element_per_statement', '<?php class A { #[B] public $a, $b; }'];
         yield 'parent call without a parent' => ['no_php4_constructor', '<?php class A { function A() { $this->__construct(); } }'];
         yield 'more than the one call' => ['no_php4_constructor', '<?php class A { function A($a) { if ($a) { $this->__construct($a); } } function __construct($a) {} }'];
@@ -170,6 +173,20 @@ final class ClassRulesTest extends TestCase
     public function testKeepsACommentInsideARewrittenCall(string $code, string $expected): void
     {
         self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/no_php4_constructor'])['Case']);
+    }
+
+    /** @return iterable<string, array{string, string, string}> rule, code and what PHP-CS-Fixer makes of it */
+    public static function fixedDespiteTheGuards(): iterable
+    {
+        yield 'a // comment behind another' => ['ordered_class_elements', "<?php class A { // e\n public \$a;\n use T; // f\n}", "<?php class A {\n use T; // f // e\n public \$a;\n}"];
+        yield 'a # comment behind another' => ['ordered_class_elements', "<?php class A { # e\n public \$a;\n use T; // f\n}", "<?php class A {\n use T; // f # e\n public \$a;\n}"];
+        yield 'a removed method with a return type' => ['no_php4_constructor', '<?php class A { function A($a): void { $this->__construct($a); } function __construct($a) {} }', '<?php class A { function __construct($a) {} }'];
+    }
+
+    #[DataProvider('fixedDespiteTheGuards')]
+    public function testFixesWhatStaysValid(string $rule, string $code, string $expected): void
+    {
+        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/'.$rule])['Case']);
     }
 
     public static function computedNames(): iterable
