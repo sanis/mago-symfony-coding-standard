@@ -26,4 +26,4 @@ does.
 | `switch_case_semicolon_to_colon` |  | done | `deprecated-switch-semicolon`, PHP 8.5+ | 12 of 12 |  |  |
 | `switch_case_space` |  | done | formatter | 12 of 12 |  |  |
 | `switch_continue_to_break` |  | partial | `switch-continue-to-break` | 9 of 9 | 2 |  |
-| `yoda_style` |  | done | this extension | 111 of 111 |  | Unlike PHP-CS-Fixer, leaves a comparison alone when its right side is an expression such as `$a[0] + 1` or `$o->$name`, since swapping would change the order of evaluation, and adds a space where swapping would join two words, as in `return$a===null;`. |
+| `yoda_style` |  | done | this extension | 111 of 111 |  | Unlike PHP-CS-Fixer, adds a space where swapping would join two words, as in `return$a===null;`, and leaves a comparison alone when its right side is an expression such as `$a[0] + 1` or `$o->$name`, since swapping would change the order of evaluation, or starts with `include`, `require`, `print`, `yield` or `throw`, which PHP-CS-Fixer would turn into a parse error. |
