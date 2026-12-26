@@ -36,7 +36,7 @@ does.
 | `no_useless_sprintf` |  | needs an extension rule |  | 8 |  |  |
 | `pow_to_exponentiation` |  | done | this extension, needs `--potentially-unsafe` | 40 of 40 |  | Unlike PHP-CS-Fixer, puts the result in parentheses before another `**`, an offset, a member or a call, and an `is_null()` operand in parentheses, which `is_null` needs. |
 | `semicolon_after_instruction` |  | needs an extension rule |  | 7 |  |  |
-| `set_type_to_cast` |  | done | this extension, needs `--potentially-unsafe` | 18 of 18 |  | Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...` or one in a `for` header. |
+| `set_type_to_cast` |  | done | this extension, needs `--potentially-unsafe` | 18 of 18 |  | Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header. |
 | `standardize_increment` |  | needs an extension rule |  | 82 |  |  |
 | `standardize_not_equals` |  | needs an extension rule |  | 1 |  |  |
 | `static_lambda` |  | needs an extension rule |  | 16 |  | Mago's `prefer-static-closure` over-reports on these cases. |

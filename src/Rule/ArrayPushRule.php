@@ -43,7 +43,12 @@ final class ArrayPushRule extends AbstractFunctionCallRule
 
             // Only a statement of its own: the call's value must go unused.
             $before = $this->before($tokens, $call->name);
-            if (null !== $before && !$tokens->is($before, T_OPEN_TAG) && !in_array($tokens->all[$before]->text, [';', '{', '}', ')'], true)) {
+            if (
+                null !== $before
+                && !$tokens->is($before, T_OPEN_TAG)
+                && !in_array($tokens->all[$before]->text, [';', '{', '}', ')'], true)
+                || self::inForHeader($tokens, $call->name)
+            ) {
                 continue;
             }
 

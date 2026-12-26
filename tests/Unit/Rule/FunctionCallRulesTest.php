@@ -36,6 +36,8 @@ final class FunctionCallRulesTest extends TestCase
         yield 'set_type_to_cast' => ['set_type_to_cast', 'settype($a, "integer"); settype($b, "null");', '$a = (int) $a; $b = null;'];
         yield 'string_length_to_empty' => ['string_length_to_empty', '$x = strlen($a) === 0 || 0 < \strlen($b . $c);', '$x = $a === \'\' || \'\' !== ($b . $c);'];
         yield 'modernize_strpos of named arguments' => ['modernize_strpos', '$x = strpos(haystack: $a, needle: $b) === 0;', '$x = str_starts_with(haystack: $a, needle: $b)  ;'];
+        yield 'array_push in the body of a for' => ['array_push', 'for ($i = 0; $i < 2; ++$i) array_push($b, $i);', 'for ($i = 0; $i < 2; ++$i) $b[] = $i;'];
+        yield 'set_type_to_cast after a for header' => ['set_type_to_cast', 'for (;;) { settype($a, "int"); }', 'for (;;) { $a = (int) $a; }'];
         // Text inside an interpolated string is no punctuation.
         yield 'array_push of a string' => ['array_push', 'array_push($a, "$b,$c");', '$a[] = "$b,$c";'];
         yield 'modernize_strpos of brackets in a string' => ['modernize_strpos', '$x = strpos($a, "[$b]") !== false;', '$x = str_contains($a, "[$b]")  ;'];
@@ -86,6 +88,8 @@ final class FunctionCallRulesTest extends TestCase
     {
         yield 'array_push whose result is used' => ['array_push', '$n = array_push($a, $b);'];
         yield 'array_push of several values' => ['array_push', 'array_push($a, $b, $c); array_push($a, ...$b); array_push($a[f()], $b, );'];
+        yield 'array_push as a for condition' => ['array_push', 'for ($i = 0; array_push($a, $i); ) {}'];
+        yield 'set_type_to_cast as a for condition' => ['set_type_to_cast', 'for (; settype($a, "int"); ) {} for ($i = f(1); settype($b, "int"); ++$i): endfor;'];
         yield 'is_null of a named argument' => ['is_null', '$x = is_null(value: $a);'];
         yield 'is_null of the namespace' => ['is_null', 'namespace N; is_null($a); function is_null($a) {}'];
         yield 'modernize_strpos in arithmetic' => ['modernize_strpos', '$x = strpos($a, $b) === 0 + 1; $y = strpos($a, $b) == 0;'];

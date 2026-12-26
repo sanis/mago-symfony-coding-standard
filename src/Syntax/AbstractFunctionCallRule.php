@@ -88,4 +88,16 @@ abstract class AbstractFunctionCallRule implements Rule
 
         return null;
     }
+
+    /** Whether a token is between the parentheses of a `for`, where `;` ends no statement. */
+    final protected static function inForHeader(Tokens $tokens, int $index): bool
+    {
+        for ($i = 0; $i < $index; ++$i) {
+            if ($tokens->is($i, T_FOR) && $index < (int) $tokens->blockEnd((int) $tokens->next($i))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

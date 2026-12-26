@@ -122,6 +122,8 @@ Elsewhere:
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
   becomes `null === $a.'x'`, and both then give another result. With a comparison
   after it, as in `is_null($a).'x' === '1'`, the second does not parse.
+- As PHP-CS-Fixer, `strlen($a) === 0` becomes `$a === ''` and `strlen($a) > 0`
+  becomes `$a !== ''`, which give another result where `$a` is `null` or `false`.
 - Unlike PHP-CS-Fixer, the rules write no unqualified function name that a
   declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they

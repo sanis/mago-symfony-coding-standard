@@ -107,8 +107,8 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
     }
 
     /**
-     * The comparison with `''` that means the same, if any. A length can be
-     * neither below 0 nor compared with 1 for anything but being empty or not.
+     * The comparison with `''` that means the same for a string, if any. A length
+     * can be neither below 0 nor compared with 1 for anything but being empty or not.
      */
     private static function replacement(string $operator, string $operand, bool $yoda): ?string
     {

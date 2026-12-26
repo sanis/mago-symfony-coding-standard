@@ -111,7 +111,14 @@ final class Rewrite
     /** Adds a space where removing tokens would join two into one, as in `return!$a` or `1 .$b`. */
     private function apart(int $first, int $last, string $text): string
     {
-        $before = $this->tokens->all[$first - 1] ?? null;
+        $previous = $first - 1;
+        if (')' === $this->tokens->all[$last]->text && ')' === ($this->tokens->all[$previous]->text ?? null)) {
+            while (in_array($this->tokens->all[$previous]->text ?? null, [')', ','], true) || $this->tokens->is($previous, T_WHITESPACE)) {
+                --$previous;
+            }
+        }
+
+        $before = $this->tokens->all[$previous] ?? null;
         $after = $this->tokens->all[$last + 1] ?? null;
         $left = $before->text ?? '';
         $right = $after->text ?? '';

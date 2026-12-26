@@ -32,7 +32,7 @@ return [
     'no_useless_sprintf' => Entry::planned(),
     'pow_to_exponentiation' => Entry::extension('pow_to_exponentiation', 'Unlike PHP-CS-Fixer, puts the result in parentheses before another `**`, an offset, a member or a call, and an `is_null()` operand in parentheses, which `is_null` needs.')->potentiallyUnsafe(),
     'semicolon_after_instruction' => Entry::planned(),
-    'set_type_to_cast' => Entry::extension('set_type_to_cast', 'Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...` or one in a `for` header.')->potentiallyUnsafe(),
+    'set_type_to_cast' => Entry::extension('set_type_to_cast', 'Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header.')->potentiallyUnsafe(),
     'standardize_increment' => Entry::planned(),
     'standardize_not_equals' => Entry::planned(),
     'static_lambda' => Entry::planned('Mago\'s `prefer-static-closure` over-reports on these cases.'),

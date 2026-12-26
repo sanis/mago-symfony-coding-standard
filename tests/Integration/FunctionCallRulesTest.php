@@ -88,6 +88,30 @@ final class FunctionCallRulesTest extends TestCase
         self::assertSame(self::evaluate($source), self::evaluate($fixed), $fixed);
     }
 
+    public function testBracketsRemovedByTwoRulesJoinNoTokens(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            $a = 12;
+
+            return [
+                0<strlen(strval($a))or(false),
+                0<strlen(strval($a ))and(true),
+                0<strlen(intval($a,))xor(true),
+                pow(2, intval(5)).'x',
+            ];
+
+            PHP;
+        $rules = ['symfony/modernize_types_casting', 'symfony/pow_to_exponentiation', 'symfony/string_length_to_empty'];
+
+        $fixed = (new MagoWorkspace())->fix(['Case' => $source], '8.5', $rules, safety: ['--potentially-unsafe'])['Case'];
+
+        self::assertStringNotContainsString('strlen(', $fixed);
+        self::assertStringNotContainsString('pow(', $fixed);
+        self::assertSame(self::evaluate($source), self::evaluate($fixed), $fixed);
+    }
+
     private static function evaluate(string $source): mixed
     {
         return eval(substr($source, strlen('<?php')));

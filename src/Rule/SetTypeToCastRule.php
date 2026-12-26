@@ -60,6 +60,7 @@ final class SetTypeToCastRule extends AbstractFunctionCallRule
                 || null !== $after
                 && ';' !== $tokens->all[$after]->text
                 && !$tokens->is($after, T_CLOSE_TAG)
+                || self::inForHeader($tokens, $call->name)
             ) {
                 continue;
             }
