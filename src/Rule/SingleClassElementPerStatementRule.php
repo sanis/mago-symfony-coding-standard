@@ -89,13 +89,28 @@ final class SingleClassElementPerStatementRule extends AbstractCodeRule
         }
 
         $prefix = '';
+        $dropped = false;
         for ($i = $member->first; $i < $name; ++$i) {
-            if (!$tokens->all[$i]->is([T_COMMENT, T_DOC_COMMENT])) {
-                $prefix .= $tokens->all[$i]->text;
+            if ($tokens->all[$i]->is([T_COMMENT, T_DOC_COMMENT])) {
+                $dropped = true;
+
+                continue;
             }
+
+            $prefix .= $this->apart($prefix, $tokens->all[$i]->text, $dropped).$tokens->all[$i]->text;
+            $dropped = false;
         }
 
+        // Unlike upstream, words that only a comment separated stay apart.
+        $prefix .= $this->apart($prefix, $tokens->all[$name]->text, $dropped);
+
         return $prefix;
+    }
+
+    /** A space, if a dropped comment was all there was between the two. */
+    private function apart(string $before, string $after, bool $dropped): string
+    {
+        return $dropped && '' === trim(substr($before, -1)) || !$dropped || '' === trim($after[0]) ? '' : ' ';
     }
 
     /** The whitespace in front of the statement, without blank lines. */

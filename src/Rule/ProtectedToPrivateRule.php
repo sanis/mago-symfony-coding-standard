@@ -44,7 +44,13 @@ final class ProtectedToPrivateRule extends AbstractCodeRule
                 continue;
             }
 
+            // Unlike upstream: a trait's constant has to keep the visibility the enum repeats.
+            $traits = $class->has(ClassMember::TRAIT_USE);
             foreach ($class->members as $member) {
+                if ($traits && ClassMember::CONSTANT === $member->kind) {
+                    continue;
+                }
+
                 if (!in_array($member->kind, self::KINDS, true) || null !== $member->modifier('final')) {
                     continue;
                 }
