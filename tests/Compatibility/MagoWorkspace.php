@@ -18,8 +18,10 @@ final class MagoWorkspace
     private readonly string $worker;
 
     /** @param list<string> $phpOptions options for the PHP that runs the worker */
-    public function __construct(?string $worker = null, private readonly array $phpOptions = [])
-    {
+    public function __construct(
+        ?string $worker = null,
+        private readonly array $phpOptions = [],
+    ) {
         $this->root = dirname(__DIR__, 2);
         $this->worker = $worker ?? $this->root.'/bin/worker.php';
     }
