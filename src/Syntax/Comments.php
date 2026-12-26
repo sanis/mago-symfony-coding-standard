@@ -38,6 +38,17 @@ final class Comments
         'T_INCLUDE_ONCE',
     ];
 
+    /** What names a type or a part of it. */
+    private const TYPE_NAMES = [
+        T_ARRAY,
+        T_CALLABLE,
+        T_STATIC,
+        T_STRING,
+        T_NAME_QUALIFIED,
+        T_NAME_FULLY_QUALIFIED,
+        T_NAME_RELATIVE,
+    ];
+
     private const ASSIGNMENTS = [
         '=',
         '+=',
@@ -126,7 +137,7 @@ final class Comments
             if ($this->tokens->is($next, T_ATTRIBUTE)) {
                 $end = $this->tokens->blockEnd($next);
                 $next = null === $end ? null : $this->tokens->next($end);
-            } elseif (ord('(') === $this->tokens->all[$next]->id) {
+            } elseif (ord('(') === $this->tokens->all[$next]->id && !$this->wrapsType($next)) {
                 $next = $this->tokens->next($next);
             } else {
                 break;
@@ -178,11 +189,15 @@ final class Comments
         return false;
     }
 
-    /** Where PHP-CS-Fixer stops looking for names: the first `)`, unless it closes a `(new ...)`. */
+    /** Where PHP-CS-Fixer stops looking for names: the first `)`, unless it closes a `(new ...)` or `(A&B)` type. */
     private function firstCloseParenthesis(int $from): ?int
     {
         $close = $this->tokens->nextOf($from, ')');
-        while (null !== $close && $this->wrapsInstantiation($this->blockStart($close))) {
+        while (
+            null !== $close
+            && null !== ($open = $this->blockStart($close))
+            && ($this->wrapsInstantiation($open) || $this->wrapsType($open))
+        ) {
             $close = $this->tokens->nextOf($close, ')');
         }
 
@@ -190,10 +205,9 @@ final class Comments
     }
 
     /** As PHP-CS-Fixer's `BraceClassInstantiationTransformer` tells these parentheses from others. */
-    private function wrapsInstantiation(?int $open): bool
+    private function wrapsInstantiation(int $open): bool
     {
-        return null !== $open
-            && $this->tokens->is($this->tokens->next($open), T_NEW)
+        return $this->tokens->is($this->tokens->next($open), T_NEW)
             && !$this->tokens->is(
                 $this->tokens->previous($open),
                 ord(')'),
@@ -213,6 +227,75 @@ final class Comments
                 T_VARIABLE,
                 T_WHILE,
             );
+    }
+
+    /** As PHP-CS-Fixer's `DisjunctiveNormalFormTypeParenthesisTransformer` tells these parentheses from others. */
+    private function wrapsType(int $open): bool
+    {
+        $close = $this->tokens->blockEnd($open);
+
+        return $this->isTypeUnion($this->tokens->previous($open))
+            || null !== $close && $this->isTypeUnion($this->tokens->next($close));
+    }
+
+    /** Whether the token is a `|` of a type, as PHP-CS-Fixer's `AbstractTypeTransformer` tells it. */
+    private function isTypeUnion(?int $pipe): bool
+    {
+        if (null === $pipe || ord('|') !== $this->tokens->all[$pipe]->id) {
+            return false;
+        }
+
+        $typeParts = [ord('|'), '&', ord('('), ord(')'), ...self::TYPE_NAMES];
+
+        $before = $this->tokens->previous($pipe);
+        while ($this->tokens->is($before, ...$typeParts)) {
+            $before = $this->tokens->previous((int) $before);
+        }
+
+        // A return type or the type of a constant.
+        if ($this->tokens->is($before, T_CONST) || $this->startsReturnType($before)) {
+            return true;
+        }
+
+        // The type of a parameter or a property.
+        $after = $this->tokens->next($pipe);
+        while ($this->tokens->is($after, ...$typeParts)) {
+            $after = $this->tokens->next((int) $after);
+        }
+
+        if (!$this->tokens->is($after, T_VARIABLE)) {
+            return $this->tokens->is($after, T_ELLIPSIS);
+        }
+
+        $last = $this->tokens->previous((int) $after);
+        if (!$this->tokens->is($last, '&')) {
+            return $this->tokens->is($last, ord(')'), ...self::TYPE_NAMES);
+        }
+
+        // A reference in a signature, not a bitwise "and".
+        for ($i = $pipe - 1; $i >= 0; --$i) {
+            if ($this->tokens->is($i, ord('{'), ord('}'), ord(';'), T_CLOSE_TAG, T_FN, T_FUNCTION)) {
+                return $this->tokens->is($i, T_FN, T_FUNCTION);
+            }
+        }
+
+        return false;
+    }
+
+    /** As PHP-CS-Fixer's `TypeColonTransformer` tells the `:` of a return type from others. */
+    private function startsReturnType(?int $colon): bool
+    {
+        $close = $this->tokens->is($colon, ord(':')) ? $this->tokens->previous((int) $colon) : null;
+        $open = $this->tokens->is($close, ord(')')) ? $this->blockStart((int) $close) : null;
+        $previous = null === $open ? null : $this->tokens->previous($open);
+        // The name of the function and the `&` of a returned reference.
+        foreach ([T_STRING, '&'] as $optional) {
+            if ($this->tokens->is($previous, $optional)) {
+                $previous = $this->tokens->previous((int) $previous);
+            }
+        }
+
+        return $this->tokens->is($previous, T_FUNCTION, T_FN, T_USE);
     }
 
     /** Where PHP-CS-Fixer stops looking for names: the first `]` closing a list, even a nested one. */

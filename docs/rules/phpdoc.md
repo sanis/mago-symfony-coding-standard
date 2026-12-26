@@ -29,7 +29,7 @@ does.
 | `phpdoc_single_line_var_spacing` |  | done | this extension | 2 of 2 |  |  |
 | `phpdoc_summary` |  | done | this extension | 8 of 8 |  |  |
 | `phpdoc_tag_type` | `{"tags":{"inheritDoc":"inline"}}` | done | this extension | 2 of 2 |  |  |
-| `phpdoc_to_comment` | `{"allow_before_return_statement":false}` | done | this extension | 14 of 14 |  | Unlike PHP-CS-Fixer, it leaves `/***/` alone, which would otherwise lose its end. |
+| `phpdoc_to_comment` | `{"allow_before_return_statement":false}` | done | this extension | 14 of 14 |  |  |
 | `phpdoc_trim` |  | done | this extension | 5 of 5 |  |  |
 | `phpdoc_trim_consecutive_blank_line_separation` |  | done | this extension | 4 of 4 |  |  |
 | `phpdoc_types` |  | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. |

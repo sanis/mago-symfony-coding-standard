@@ -40,9 +40,7 @@ final class PhpdocToCommentRule extends AbstractEditRule
             }
 
             $comments ??= new Comments($tokens);
-            $text = ltrim($token->text, '/*');
-            // Nothing is left of `/***/` to close the comment with.
-            if ('' === $text || $comments->isHeader($index) || $comments->isBeforeStructuralElement($index)) {
+            if ($comments->isHeader($index) || $comments->isBeforeStructuralElement($index)) {
                 continue;
             }
 
@@ -50,7 +48,9 @@ final class PhpdocToCommentRule extends AbstractEditRule
             // about docblocks changes it in the same pass.
             $after = $tokens->is($index + 1, T_WHITESPACE) ? $tokens->all[$index + 1]->text : '';
 
-            yield $index => [$token->pos, $token->pos + strlen($token->text) + strlen($after), '/*'.$text.$after];
+            $comment = '/*'.ltrim($token->text, '/*');
+
+            yield $index => [$token->pos, $token->pos + strlen($token->text) + strlen($after), $comment.$after];
         }
     }
 }

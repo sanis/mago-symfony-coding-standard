@@ -46,10 +46,7 @@ return [
     'phpdoc_single_line_var_spacing' => Entry::extension('phpdoc_single_line_var_spacing'),
     'phpdoc_summary' => Entry::extension('phpdoc_summary'),
     'phpdoc_tag_type' => Entry::extension('phpdoc_tag_type'),
-    'phpdoc_to_comment' => Entry::extension(
-        'phpdoc_to_comment',
-        'Unlike PHP-CS-Fixer, it leaves `/***/` alone, which would otherwise lose its end.',
-    ),
+    'phpdoc_to_comment' => Entry::extension('phpdoc_to_comment'),
     'phpdoc_trim' => Entry::extension('phpdoc_trim'),
     'phpdoc_trim_consecutive_blank_line_separation' => Entry::extension('phpdoc_trim_consecutive_blank_line_separation'),
     'phpdoc_types' => Entry::extension(

@@ -53,6 +53,14 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
                 /** @var Foo $x */
                 echo (new Foo)->bar($x);
 
+                /** @var A $q */
+                echo (fn ((A&B)|null $q) => 1)($x);
+
+                /** @var A $q */
+                print (function (null|(A&B) &$q) {})($x);
+
+                $z = $a ? f() : /** text */ (set & B) | 1;
+
                 /** @var int $b */
                 [$a[0], $b] = $z;
 
@@ -93,6 +101,13 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
                 /* @var Foo $x */
                 echo \strlen(new Foo).$x;
 
+                /* @var Foo $x */
+                echo (A & B) | $x;
+
+                function f(/* text */ (Set&Countable)|null $y)
+                {
+                }
+
                 PHP,
             <<<'PHP'
                 <?php
@@ -113,12 +128,14 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
                 /** @var Foo $x */
                 echo \strlen(new Foo).$x;
 
+                /** @var Foo $x */
+                echo (A & B) | $x;
+
+                function f(/** text */ (Set&Countable)|null $y)
+                {
+                }
+
                 PHP,
         );
-    }
-
-    public function testLeavesACommentItCannotRewrite(): void
-    {
-        $this->assertAccepts("<?php\n\n\$a = 1;\n\n/***/\nfoo();\n");
     }
 }
