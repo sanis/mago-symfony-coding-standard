@@ -131,6 +131,28 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php class A { public function __construct(public private(set) readonly int $a) {} }', $fixed['Case']);
     }
 
+    /** @return iterable<string, array{string}> trait imports PHP-CS-Fixer finds in order */
+    public static function traitsInOrder(): iterable
+    {
+        yield 'backslashes in the first statement' => ['<?php class A { use \X, \Y; use X\Z; }'];
+        yield 'backslash on a later name' => ['<?php class A { use A, \B; use AA; }'];
+        yield 'relative name' => ['<?php class A { use namespace\B; use C; }'];
+        yield 'relative name in a list' => ['<?php class A { use namespace\B, C; }'];
+    }
+
+    #[DataProvider('traitsInOrder')]
+    public function testLeavesTraitImportsInOrder(string $code): void
+    {
+        self::assertSame(0, (new MagoWorkspace())->report(['Case' => $code], '8.1', ['symfony/ordered_traits'])['Case']);
+    }
+
+    public function testTraitImportsSortByTheNamesAsWritten(): void
+    {
+        $fixed = (new MagoWorkspace())->fix(['Case' => '<?php class A { use X\Z; use \X, \Y; }'], '8.1', ['symfony/ordered_traits']);
+
+        self::assertSame('<?php class A { use \X, \Y; use X\Z; }', $fixed['Case']);
+    }
+
     #[DataProvider('leftAlone')]
     public function testLeavesAlone(string $rule, string $code): void
     {

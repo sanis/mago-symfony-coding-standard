@@ -105,8 +105,9 @@ final class OrderedTraitsRule extends AbstractCodeRule
             }
         }
 
+        $spelled = static fn (string $name): string => (string) preg_replace('/^namespace(?=\\\\)/i', '', $name);
         $ordered = array_values($names);
-        usort($ordered, static fn (string $a, string $b): int => strcasecmp(ltrim($a, '\\'), ltrim($b, '\\')));
+        usort($ordered, static fn (string $a, string $b): int => strcasecmp(ltrim($spelled($a), '\\'), ltrim($spelled($b), '\\')));
         $replacements = array_combine(array_keys($names), $ordered);
 
         $code = '';
@@ -114,6 +115,6 @@ final class OrderedTraitsRule extends AbstractCodeRule
             $code .= $replacements[$i] ?? $tokens->all[$i]->text;
         }
 
-        return [ltrim(implode('', array_map(static fn (string $name): string => ltrim($name, '\\'), $ordered)), '\\'), $code];
+        return [ltrim(implode('', array_map($spelled, $ordered)), '\\'), $code];
     }
 }

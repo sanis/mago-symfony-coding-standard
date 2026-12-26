@@ -64,20 +64,12 @@ final class SelfAccessorRule extends AbstractCodeRule
                 continue;
             }
 
-            // A named class declared inside a method of this one is another class.
-            $nested = [];
-            foreach ($classes as $other) {
-                if ($other->keyword > $class->open && $other->close < $class->close) {
-                    $nested[] = [$tokens->all[$other->keyword]->pos, $tokens->all[$other->close]->pos + 1];
-                }
-            }
-
             // A scope around the class does not change what `self` means in it.
             $open = $tokens->all[$class->open]->pos;
-            $inside = array_filter($skipped, static fn (array $span): bool => $span[0] > $open);
+            $inside = array_values(array_filter($skipped, static fn (array $span): bool => $span[0] > $open));
 
             $namespace = $declarations->namespaceAt($class->keyword);
-            yield from $this->occurrences($tokens, $class, $namespace, [...$inside, ...$nested]);
+            yield from $this->occurrences($tokens, $class, $namespace, $inside);
         }
     }
 

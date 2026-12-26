@@ -88,9 +88,6 @@ final class NoNullPropertyInitializationRule extends AbstractCodeRule
                 }
 
                 $current = $tokens->next($current);
-                if (null !== $current && $tokens->is($current, T_STATIC)) {
-                    $current = $tokens->next($current);
-                }
             }
         }
     }
