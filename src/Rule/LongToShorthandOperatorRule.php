@@ -17,8 +17,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 /**
  * PHP-CS-Fixer `long_to_shorthand_operator`: `$a = $a + 1` becomes `$a += 1`.
  *
- * Unlike PHP-CS-Fixer, leaves a target that holds a call, `++`, `--` or an
- * assignment, which would then run once instead of twice, and `&`, `|` and `^`
+ * Unlike PHP-CS-Fixer, leaves a target that holds a call, backticks, `++`, `--`
+ * or an assignment, which would then run once instead of twice, and `&`, `|` and `^`
  * of an offset with a quoted string.
  *
  * Ported from `LongToShorthandOperatorFixer` and `AbstractShortOperatorFixer`
@@ -86,6 +86,7 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
                 || null === $rightLast
                 || !$this->startsStatement($tokens, $nodes, $node, $start)
                 || $this->hasSideEffects($tokens, $start, $end)
+                || $this->misleadsReadingBack($tokens, $nodes, $leftFirst, $leftLast)
             ) {
                 continue;
             }
@@ -101,6 +102,7 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
             } elseif (
                 in_array($symbol, self::COMMUTATIVE, true)
                 && $this->isPlain($left, $leftFirst, $leftLast)
+                && !$tokens->is($rightFirst, ord('('))
                 && Operands::equal($tokens, $start, $end, $rightFirst, $rightLast)
             ) {
                 [$from, $to] = [$rightFirst, $rightLast];
@@ -147,8 +149,35 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
     private function hasSideEffects(Tokens $tokens, int $first, int $last): bool
     {
         for ($i = $first; $i <= $last; ++$i) {
-            if ($tokens->is($i, ord('('), ord('='), T_INC, T_DEC, T_NEW, T_YIELD, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_EVAL)) {
+            if ($tokens->is($i, ord('('), ord('`'), ord('='), T_INC, T_DEC, T_NEW, T_YIELD, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_EVAL, ...Tokens::COMPOUND_ASSIGNMENTS)) {
                 return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * PHP-CS-Fixer finds the start of the left operand by reading back from the
+     * operator. It stops short at `?->`, and at `::` steps over the token before
+     * it, which it only recovers from if more of the operand stands before that,
+     * as in `Foo\A::$b` or `$a->b::$c`, so it leaves the others.
+     */
+    private function misleadsReadingBack(Tokens $tokens, Nodes $nodes, int $first, int $last): bool
+    {
+        foreach ($nodes->outsideBrackets($first, $last) as $i) {
+            if ($tokens->is($i, T_NULLSAFE_OBJECT_OPERATOR)) {
+                return true;
+            }
+
+            if ($tokens->is($i, T_DOUBLE_COLON)) {
+                $class = (int) $tokens->previous($i);
+                if (
+                    !$tokens->is($class, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED)
+                    && !$tokens->is($tokens->previous($class), T_OBJECT_OPERATOR, ord('$'))
+                ) {
+                    return true;
+                }
             }
         }
 
@@ -201,7 +230,7 @@ final class LongToShorthandOperatorRule extends AbstractTokenRule
         return $first === $last
             || in_array(
                 $operand->kind,
-                [NodeKind::Access, NodeKind::ArrayAccess, NodeKind::Call, NodeKind::Parenthesized, NodeKind::Array],
+                [NodeKind::Access, NodeKind::ArrayAccess, NodeKind::Call, NodeKind::Parenthesized],
                 true,
             );
     }

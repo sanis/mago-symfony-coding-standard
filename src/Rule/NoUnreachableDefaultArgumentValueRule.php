@@ -10,6 +10,7 @@ use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Nodes;
+use Sanis\MagoSymfony\Syntax\Operands;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -60,7 +61,7 @@ final class NoUnreachableDefaultArgumentValueRule extends AbstractTokenRule
                     continue;
                 }
 
-                if (!$required || $this->givesNull($nodes, $parameter, $default)) {
+                if (!$required || $this->givesNull($tokens, $nodes, $parameter, $default)) {
                     continue;
                 }
 
@@ -99,15 +100,24 @@ final class NoUnreachableDefaultArgumentValueRule extends AbstractTokenRule
     }
 
     /** Whether the default `null` makes a type accept `null` that does not say so. */
-    private function givesNull(Nodes $nodes, Node $parameter, Node $default): bool
+    private function givesNull(Tokens $tokens, Nodes $nodes, Node $parameter, Node $default): bool
     {
         $type = $nodes->child($parameter, NodeKind::Hint);
-        if (null === $type || 'null' !== strtolower(ltrim($nodes->text($default), "= \t\r\n"))) {
+        if (null === $type || '=null' !== $this->code($tokens, $nodes, $default)) {
             return false;
         }
 
-        $name = strtolower($nodes->text($type));
+        $name = $this->code($tokens, $nodes, $type);
 
-        return !str_starts_with($name, '?') && !in_array('null', array_map('trim', explode('|', $name)), true);
+        return !str_starts_with($name, '?') && !in_array('null', explode('|', $name), true);
+    }
+
+    /** A node's code in lowercase, without comments and whitespace. */
+    private function code(Tokens $tokens, Nodes $nodes, Node $node): string
+    {
+        $first = $nodes->first($node);
+        $last = $nodes->last($node);
+
+        return null === $first || null === $last ? '' : strtolower(implode('', Operands::code($tokens, $first, $last)));
     }
 }

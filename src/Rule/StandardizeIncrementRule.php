@@ -64,7 +64,7 @@ final class StandardizeIncrementRule extends AbstractTokenRule
             $rewrite = new Rewrite($tokens);
             for ($i = (int) $tokens->previous($operator) + 1; $i <= $one; ++$i) {
                 // Comments and line breaks stay.
-                if ($tokens->is($i, T_COMMENT, T_DOC_COMMENT) || $tokens->is($i, T_WHITESPACE) && false !== strpbrk($tokens->all[$i]->text, "\r\n")) {
+                if ($tokens->is($i, T_COMMENT, T_DOC_COMMENT) || $tokens->is($i, T_WHITESPACE) && $this->keepsLine($tokens, $i)) {
                     continue;
                 }
 
@@ -77,6 +77,16 @@ final class StandardizeIncrementRule extends AbstractTokenRule
 
             yield $operator => $rewrite;
         }
+    }
+
+    /** Line breaks alone, or the one that ends a `//` or `#` comment. */
+    private function keepsLine(Tokens $tokens, int $whitespace): bool
+    {
+        return (
+            '' === trim($tokens->all[$whitespace]->text, "\r\n")
+                || $tokens->is($whitespace - 1, T_COMMENT)
+                && !str_starts_with($tokens->all[$whitespace - 1]->text, '/*')
+        );
     }
 
     private function endsExpression(Tokens $tokens, ?int $index): bool

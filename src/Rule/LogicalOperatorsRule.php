@@ -22,8 +22,6 @@ final class LogicalOperatorsRule extends AbstractTokenRule
 {
     private const LOGICAL = ['and', 'or', 'xor', '&&', '||'];
 
-    private const COMPOUND_ASSIGNMENTS = [T_PLUS_EQUAL, T_MINUS_EQUAL, T_MUL_EQUAL, T_DIV_EQUAL, T_MOD_EQUAL, T_POW_EQUAL, T_CONCAT_EQUAL, T_AND_EQUAL, T_OR_EQUAL, T_XOR_EQUAL, T_SL_EQUAL, T_SR_EQUAL, T_COALESCE_EQUAL];
-
     protected function fixerName(): string
     {
         return 'logical_operators';
@@ -116,7 +114,7 @@ final class LogicalOperatorsRule extends AbstractTokenRule
         }
 
         foreach ($nodes->outsideBrackets($first, $last) as $index) {
-            if ($tokens->is($index, ord('='), ord('?'), T_COALESCE, T_PRINT, T_YIELD, T_YIELD_FROM, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_FN, ...self::COMPOUND_ASSIGNMENTS)) {
+            if ($tokens->is($index, ord('='), ord('?'), T_COALESCE, T_PRINT, T_YIELD, T_YIELD_FROM, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_FN, ...Tokens::COMPOUND_ASSIGNMENTS)) {
                 return true;
             }
         }

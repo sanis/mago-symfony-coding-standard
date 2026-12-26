@@ -35,7 +35,7 @@ final class Operands
     }
 
     /** @return list<string> */
-    private static function code(Tokens $tokens, int $first, int $last): array
+    public static function code(Tokens $tokens, int $first, int $last): array
     {
         while ($tokens->is($first, ord('(')) && $tokens->blockEnd($first) === $last) {
             $first = (int) $tokens->next($first);

@@ -19,8 +19,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * `$this` is declared `static`.
  *
  * Unlike PHP-CS-Fixer, it also leaves one that calls an instance method of its
- * class through `self::` or the like, and one that is bound to an object where
- * it stands.
+ * class through `self::`, `static::` or the class's name, and one that is bound
+ * to an object where it stands or passed to `Closure::bind()` by name.
  *
  * Ported from `StaticLambdaFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -62,14 +62,12 @@ final class StaticLambdaRule extends AbstractTokenRule
 
             $first = $nodes->first($body);
             $last = $nodes->last($body);
-            $end = $nodes->last($function);
             if (
                 null === $first
                 || null === $last
-                || null === $end
                 || $this->mayReachThis($tokens, $nodes, $first, $last)
                 || $this->callsInstanceMethod($tokens, $nodes, $function, $first, $last)
-                || $this->isBound($tokens, $keyword, $end)
+                || $this->isBound($tokens, $nodes, $function)
             ) {
                 continue;
             }
@@ -130,7 +128,7 @@ final class StaticLambdaRule extends AbstractTokenRule
         return false;
     }
 
-    /** Whether the body calls a method that the class around declares without `static`. */
+    /** Whether the body calls, on its own class, a method declared there without `static`. */
     private function callsInstanceMethod(Tokens $tokens, Nodes $nodes, Node $function, int $first, int $last): bool
     {
         $class = null;
@@ -159,8 +157,14 @@ final class StaticLambdaRule extends AbstractTokenRule
             }
         }
 
+        $own = ['self', 'static'];
+        $className = $nodes->child($class, NodeKind::LocalIdentifier);
+        if (null !== $className) {
+            $own[] = strtolower($nodes->text($className));
+        }
+
         for ($i = $first; $i <= $last; ++$i) {
-            if (!$tokens->is($i, T_DOUBLE_COLON)) {
+            if (!$tokens->is($i, T_DOUBLE_COLON) || !in_array(strtolower($tokens->all[(int) $tokens->previous($i)]->text), $own, true)) {
                 continue;
             }
 
@@ -174,13 +178,21 @@ final class StaticLambdaRule extends AbstractTokenRule
     }
 
     /** `(function () {})->bindTo($a)`, `->call($a)` and `Closure::bind(function () {}, $a)`. */
-    private function isBound(Tokens $tokens, int $keyword, int $end): bool
+    private function isBound(Tokens $tokens, Nodes $nodes, Node $function): bool
     {
-        $after = $tokens->next($end);
-        while ($tokens->is($after, ord(')'))) {
-            $after = $tokens->next((int) $after);
+        // Parentheses around the closure alone, not those of a call it is passed to.
+        $wrapped = $function;
+        while (NodeKind::Parenthesized === ($parent = $nodes->parent($wrapped))?->kind) {
+            $wrapped = $parent;
         }
 
+        $first = $nodes->first($wrapped);
+        $last = $nodes->last($wrapped);
+        if (null === $first || null === $last) {
+            return false;
+        }
+
+        $after = $tokens->next($last);
         if ($tokens->is($after, T_OBJECT_OPERATOR)) {
             $method = $tokens->next((int) $after);
             if (null !== $method && in_array(strtolower($tokens->all[$method]->text), ['bindto', 'call'], true)) {
@@ -188,15 +200,47 @@ final class StaticLambdaRule extends AbstractTokenRule
             }
         }
 
-        $open = $tokens->previous($keyword);
-        $name = null === $open || !$tokens->is($open, ord('(')) ? null : $tokens->previous($open);
-        if (null === $name || 'bind' !== strtolower($tokens->all[$name]->text) || !$tokens->is($tokens->previous($name), T_DOUBLE_COLON)) {
+        if (null === $parent || !$this->isArgumentOfClosureBind($nodes, $parent)) {
             return false;
         }
 
-        $comma = $tokens->next($end);
+        // By name, the arguments come in any order.
+        if (NodeKind::NamedArgument === $parent->kind) {
+            return true;
+        }
 
-        return $tokens->is($comma, ord(',')) && !$this->isNull($tokens, $tokens->next((int) $comma));
+        return (
+            $tokens->is($tokens->previous($first), ord('('))
+                && $tokens->is($after, ord(','))
+                && !$this->isNull($tokens, $tokens->next((int) $after))
+        );
+    }
+
+    private function isArgumentOfClosureBind(Nodes $nodes, Node $argument): bool
+    {
+        if (NodeKind::PositionalArgument !== $argument->kind && NodeKind::NamedArgument !== $argument->kind) {
+            return false;
+        }
+
+        // The argument stands in an `Argument`, that in the list, and that in the call.
+        $call = $argument;
+        for ($level = 0; $level < 3 && null !== $call; ++$level) {
+            $call = $nodes->parent($call);
+        }
+
+        if (NodeKind::StaticMethodCall !== $call?->kind) {
+            return false;
+        }
+
+        $class = $nodes->children($call)[0] ?? null;
+        $method = $nodes->child($call, NodeKind::ClassLikeMemberSelector);
+
+        return (
+            null !== $class
+                && null !== $method
+                && 'closure' === strtolower(ltrim($nodes->text($class), '\\'))
+                && 'bind' === strtolower($nodes->text($method))
+        );
     }
 
     private function isNull(Tokens $tokens, ?int $index): bool

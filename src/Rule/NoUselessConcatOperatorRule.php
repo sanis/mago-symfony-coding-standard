@@ -135,7 +135,7 @@ final class NoUselessConcatOperatorRule extends AbstractTokenRule
     {
         $first = $nodes->first($node);
         $last = $nodes->last($node);
-        if (null === $first || null === $last) {
+        if (null === $first || null === $last || !in_array($node->kind, [NodeKind::Literal, NodeKind::CompositeString], true)) {
             return null;
         }
 
@@ -180,8 +180,8 @@ final class NoUselessConcatOperatorRule extends AbstractTokenRule
         $leftParts = $this->parts($left);
         $rightParts = $this->parts($right);
         // A variable at the end could take what follows for its own name or offset.
-        $variables = array_filter([$leftParts, $rightParts], static fn (array $parts): bool => [] !== array_filter($parts, is_array(...)));
-        if ([] !== $variables && $this->endsWithVariable($left) && !$this->maySucceedVariable([] !== array_filter($leftParts, is_array(...)) ? $right : $left)) {
+        [$holder, $other] = [] !== array_filter($leftParts, is_array(...)) ? [$left, $right] : [$right, $left];
+        if ($this->endsWithVariable($holder) && !$this->maySucceedVariable($other)) {
             return null;
         }
 

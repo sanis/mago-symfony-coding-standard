@@ -38,14 +38,9 @@ abstract class AbstractTokenRule implements Rule
         foreach ($this->fixes($tokens, $context->file) as $index => $rewrite) {
             $context->cancellation->throwIfCancelled();
 
-            $edits = $rewrite->edits();
-            if ([] === $edits) {
-                continue;
-            }
-
             $token = $tokens->all[$index];
             $issue = Issue::new($this->message(), new Span($token->pos, $token->pos + strlen($token->text)));
-            foreach ($edits as $edit) {
+            foreach ($rewrite->edits() as $edit) {
                 $issue = $issue->withEdit($edit->withSafety($this->safety()));
             }
 
@@ -60,7 +55,7 @@ abstract class AbstractTokenRule implements Rule
 
     abstract protected function message(): string;
 
-    /** @return iterable<int, Rewrite> the changes of one issue, by the token to report on */
+    /** @return iterable<int, Rewrite> the changes of one issue, none to only report it, by the token to report on */
     abstract protected function fixes(Tokens $tokens, SourceFile $file): iterable;
 
     /** `PotentiallyUnsafe` for a rule PHP-CS-Fixer calls risky. */

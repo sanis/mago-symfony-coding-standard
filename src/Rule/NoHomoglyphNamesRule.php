@@ -44,13 +44,14 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $blocked = $this->blocked($tokens);
+        [$read, $taken] = $this->kept($tokens);
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(self::NAMES)) {
                 continue;
             }
 
-            if (array_intersect_key(array_flip($this->bareNames($token->text)), $blocked)) {
+            $names = array_flip($this->bareNames($token->text));
+            if (array_intersect_key($names, $read)) {
                 continue;
             }
 
@@ -60,7 +61,9 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
             }
 
             $rewrite = new Rewrite($tokens);
-            $rewrite->replace($index, $replaced);
+            if (!array_intersect_key($names, $taken)) {
+                $rewrite->replace($index, $replaced);
+            }
 
             yield $index => $rewrite;
         }
@@ -69,17 +72,19 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
     /**
      * The lowercased names that stay as they are: those `"${name}"` reads, which
      * is not renamed, and those whose ASCII spelling the file has already, in
-     * this or another look-alike form, so that renaming would merge two.
+     * this or another look-alike form, so that renaming would merge two. The
+     * latter are still reported.
      *
-     * @return array<string, true>
+     * @return array{array<string, true>, array<string, true>}
      */
-    private function blocked(Tokens $tokens): array
+    private function kept(Tokens $tokens): array
     {
-        $blocked = [];
+        $read = [];
+        $taken = [];
         $spellings = [];
         foreach ($tokens->all as $token) {
             if ($token->is(T_STRING_VARNAME)) {
-                $blocked[strtolower($token->text)] = true;
+                $read[strtolower($token->text)] = true;
             } elseif ($token->is(self::NAMES)) {
                 foreach ($this->bareNames($token->text) as $name) {
                     $spellings[strtolower($this->ascii($name))][$name === $this->ascii($name) ? strtolower($name) : $name] = true;
@@ -90,12 +95,12 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
         foreach ($spellings as $forms) {
             if (count($forms) > 1) {
                 foreach (array_keys($forms) as $form) {
-                    $blocked[strtolower((string) $form)] = true;
+                    $taken[strtolower((string) $form)] = true;
                 }
             }
         }
 
-        return $blocked;
+        return [$read, $taken];
     }
 
     /** @return list<string> the lowercased names in a variable or a qualified name */
