@@ -10,7 +10,12 @@ use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
-/** What the rules that rename test methods need to know about a test class. */
+/**
+ * What the rules that rename test methods need to know about a test class.
+ *
+ * The new names are those of `PhpUnitTestAnnotationFixer` and
+ * `PhpUnitMethodCasingFixer` (MIT, see THIRD_PARTY_NOTICES.md).
+ */
 final class TestMethods
 {
     private function __construct()
