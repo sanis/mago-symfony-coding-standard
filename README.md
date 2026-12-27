@@ -10,7 +10,7 @@ still covered only in part or not at all; the numbers are under
 
 ## Install
 
-Needs PHP 8.3 or later and Mago 1.69.1 or a later 1.x release. Code written for
+Needs PHP 8.3 or later and Mago 1.72.0 or a later 1.x release. Code written for
 an older PHP version can still be checked: set `php-version` to it and run Mago
 with PHP 8.3 or later. Composer refuses the package when the PHP version it
 resolves for, `config.platform.php` if set and otherwise the one it runs on, is
@@ -166,7 +166,8 @@ Elsewhere:
 
 Eight built-in rules stay off because their fixes damage code:
 
-- `no-is-null` can drop parentheses the code needs.
+- `no-is-null` writes `return!is_null($a)` as `returnnull !== $a`, and adds no
+  parentheses where a following `->` or `[` needs them.
 - `braced-string-interpolation` rewrites `"$name"`.
 - `no-redundant-string-concat` joins strings split over lines.
 - `no-protected-in-final` can cause a fatal error when a used trait declares the
