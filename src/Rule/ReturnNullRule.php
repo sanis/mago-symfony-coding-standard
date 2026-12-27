@@ -236,7 +236,7 @@ final class ReturnNullRule extends AbstractReportRule
         $types = [];
         foreach ($members as $member) {
             $parenthesized = str_starts_with($member, '(') && str_ends_with($member, ')');
-            array_push($types, ...($parenthesized ? $this->members(trim(substr($member, 1, -1))) : [$member]));
+            array_push($types, ...$parenthesized ? $this->members(trim(substr($member, 1, -1))) : [$member]);
         }
 
         return $types;
