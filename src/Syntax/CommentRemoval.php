@@ -24,7 +24,8 @@ final class CommentRemoval
     /**
      * @param array<int, string> $replacements
      *
-     * @return list<string> the tokens that are no whitespace and no comment
+     * @return list<array{int, string}> the kind and text of each token that is
+     *                                  no whitespace and no comment
      */
     private static function read(Tokens $tokens, array $replacements): array
     {
@@ -33,13 +34,13 @@ final class CommentRemoval
             $code .= $replacements[$index] ?? $token->text;
         }
 
-        $texts = [];
+        $read = [];
         foreach (\PhpToken::tokenize($code) as $token) {
             if (!$token->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT])) {
-                $texts[] = $token->text;
+                $read[] = [$token->id, $token->text];
             }
         }
 
-        return $texts;
+        return $read;
     }
 }

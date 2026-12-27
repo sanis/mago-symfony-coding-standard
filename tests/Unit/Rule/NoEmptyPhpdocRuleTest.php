@@ -49,6 +49,7 @@ final class NoEmptyPhpdocRuleTest extends AbstractRuleTestCase
         yield 'a cast that would not parse' => ['f(INT/** */);'];
         yield 'the same before the name' => ['f(/** */INT);'];
         yield 'two pluses' => ['$a = $b+/** */+$c;'];
+        yield 'a constant that would turn into a variable name' => ['echo "${a/** */}";'];
     }
 
     #[DataProvider('besideStrings')]

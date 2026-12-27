@@ -25,6 +25,7 @@ final class NoEmptyCommentRuleTest extends TestCase
         yield 'a cast with a space after the name' => ['(INT /**/) + 1;'];
         yield 'a cast that would not parse' => ['f(INT/**/);'];
         yield 'the same before the name' => ['f(/**/INT);'];
+        yield 'a constant that would turn into a variable name' => ['echo "${a/**/}";'];
     }
 
     #[DataProvider('keptApart')]
