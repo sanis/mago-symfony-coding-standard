@@ -338,7 +338,7 @@ final class MagoWorkspace
         // else, such as a crashed worker or a broken configuration, would
         // otherwise look like a case that fails.
         if ($status > 1 || $status < 0 || str_contains($output, 'No rules found')) {
-            throw new \RuntimeException(sprintf("mago %s exited with %d:\n%s", $arguments[0], $status, $output));
+            throw new \RuntimeException(sprintf("Running \"mago %s\" exited with %d:\n%s", $arguments[0], $status, $output));
         }
 
         return $output;

@@ -48,7 +48,10 @@ integrations = ["symfony"]
 
 # Rules of the extension for the Symfony coding standard page that are off,
 # because Symfony's own code often does otherwise; see `docs/symfony-page.md`.
+"symfony/exception_message_sprintf" = { enabled = false }
 "symfony/method_visibility_order" = { enabled = false }
+"symfony/phpdoc_reference_tags" = { enabled = false }
+"symfony/phpdoc_reference_types" = { enabled = false }
 "symfony/test_helper_void_return" = { enabled = false }
 
 # Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some

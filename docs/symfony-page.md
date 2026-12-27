@@ -23,10 +23,10 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Public, then protected, then private methods; constructor, `setUp()` and `tearDown()` first. | reported | `symfony/class_member_order`, `symfony/method_visibility_order` (no fix) | `class_member_order` reports a late constructor, and in classes whose parent ends in `Test` or `TestCase` a late `setUp()` or `tearDown()`. `method_visibility_order` reports the order by visibility; it is off in the preset, as about one in five Symfony 8.2 classes with methods of several visibilities orders them otherwise. |
 | Arguments on one line with the name, except promoted constructor properties, one per line. | partial | `method_argument_space` (done) | Disagreement: Symfony's set keeps arguments written over several lines (`on_multiline: ignore`). |
 | Parentheses when instantiating a class. | partial | `new_with_parentheses` (partial) | Disagreement: Symfony's set removes them for anonymous classes. |
-| Exception and error messages built with `sprintf()`. | needs an extension rule |  |  |
-| No backticks in messages; names are quoted with double quotes. | needs an extension rule |  |  |
-| Messages start with a capital letter and end with a dot. | needs an extension rule |  |  |
-| `get_debug_type()`, not `::class`, for class names in messages. | needs an extension rule |  |  |
+| Exception and error messages built with `sprintf()`. | partial | `symfony/exception_message_sprintf` (no fix) | A message here is the first argument written as a string of an exception created where it is thrown, or its `message:` argument; for a class not named like one of PHP's own exceptions it has to hold a space and be the only string. Messages assigned or returned first, made by a factory, or passed to `trigger_error()` or `trigger_deprecation()` are not read. Off in the preset: about one in eight Symfony 8.2 messages that take a value are built otherwise. |
+| No backticks in messages; names are quoted with double quotes. | partial | `symfony/exception_message_quotes` (no fix) | Messages as above. Single quotes are reported only around a value, as in `'%s'`, and not in quoted code. |
+| Messages start with a capital letter and end with a dot. | partial | `symfony/exception_message_capital`, `symfony/exception_message_dot` (no fix) | Messages as above. A first word that is no plain word, such as `json_decode()`, and a value at either end are not judged. Questions are left alone: none of the 53 in Symfony 8.2 has a dot after the question mark. A third of the messages of its tests have no dot. |
+| `get_debug_type()`, not `::class`, for class names in messages. | partial | `symfony/exception_message_debug_type` (no fix) | Messages as above, so deprecation messages are not read. `Foo::class`, `self::class` and `static::class` name a class without an object and are left alone. |
 | No `else`, `elseif` or `break` after a branch that returns or throws. | partial | `no_useless_else` (done) | Disagreement: Symfony's set keeps some of them. |
 | No spaces around the brackets of an offset. | partial | `no_spaces_around_offset` (partial) |  |
 | A `use` statement for every class outside the global namespace. | partial | `fully_qualified_strict_types` (done), `global_namespace_import` (done) | Names are shortened where an import exists; a missing import is not added or reported. |
@@ -65,14 +65,14 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Requirement | Coverage | Done by | Notes |
 | --- | --- | --- | --- |
 | PHPDoc only where it adds to the name, the native type and the context. | partial | `no_superfluous_phpdoc_tags` (done), `phpdoc_no_useless_inheritdoc` (done) | Whether a description adds anything takes a reader. |
-| Only the annotations and types of the PHPDoc reference. | needs an extension rule |  |  |
+| Only the annotations and types of the PHPDoc reference. | partial | `symfony/phpdoc_reference_tags`, `symfony/phpdoc_reference_types` (no fix) | Both rules are off in the preset. `phpdoc_reference_tags`: Symfony 8.2 writes `@experimental` 244 times, and `@param-immediately-invoked-callable` and type aliases such as `@psalm-type`. Annotations that start with a capital or hold a `\` are left alone. `phpdoc_reference_types`: about one in twelve of its typed tags uses a shape or another type of static analysers. Only shapes, integer ranges, hyphenated names and conditional types outside `@psalm-return` are reported, as a plain word may name a class. |
 | Annotations grouped by type, with a blank line between groups. | partial | `phpdoc_separation` (done) | Annotations of one type that start out apart, such as two `@see`, are not moved together. |
-| No `@return` when a method returns nothing. | needs an extension rule |  | `no_superfluous_phpdoc_tags` covers `@return void` next to a native `void`. |
-| No one-line PHPDoc on classes, methods and functions. | needs an extension rule |  |  |
+| No `@return` when a method returns nothing. | reported | `symfony/phpdoc_return_void` (no fix) | `@return void` is reported, unless the body returns a value or yields. `no_superfluous_phpdoc_tags` removes it next to a native `void`. |
+| No one-line PHPDoc on classes, methods and functions. | reported | `symfony/phpdoc_one_line` (no fix) |  |
 | `@author` may be added. | not possible |  | Optional, so there is nothing to enforce. |
 
 ## License
 
 | Requirement | Coverage | Done by | Notes |
 | --- | --- | --- | --- |
-| The license header at the top of every file. | needs an extension rule |  | Applies to Symfony's own repository; PHP-CS-Fixer sets it there, not in `@Symfony`. |
+| The license header at the top of every file. | not possible |  | It applies to Symfony's own repository, and Mago passes no setting to a rule of an extension, so the text of a header cannot be set. PHP-CS-Fixer sets it in that repository, not in `@Symfony`. |

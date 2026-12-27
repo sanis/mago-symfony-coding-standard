@@ -433,6 +433,276 @@ final class PageRulesTest extends TestCase
             class J implements ExceptionInterface {}
             $k = new class extends \Exception {};
             PHP];
+        yield 'messages built without sprintf' => ['exception_message_sprintf', <<<'PHP'
+            throw new \RuntimeException('Cannot read '.$path); // !
+            throw new \RuntimeException("Cannot read $path."); // !
+            throw new \RuntimeException("Cannot read {$this->path}."); // !
+            throw new \RuntimeException(sprintf('Cannot read "%s": ', $path).$error); // !
+            throw new \RuntimeException(sprintf('Cannot read '.$what.' "%s".', $path)); // !
+            throw new \RuntimeException(__CLASS__.' cannot be serialized.'); // !
+            throw new MissingFileException('Cannot read the file '.$path); // !
+            throw new HttpException(Response::HTTP_NOT_FOUND, 'No page at '.$path); // !
+            throw new HttpException(404, message: 'No page at '.$path); // !
+            $x ?? throw new \RuntimeException('Missing '.$name); // !
+            PHP];
+        yield 'messages that need no sprintf, or are not read' => ['exception_message_sprintf', <<<'PHP'
+            throw new \RuntimeException(sprintf('Cannot read "%s".', $path));
+            throw new \RuntimeException('Cannot read the file, '.
+                'as it is missing.');
+            throw new \RuntimeException('Cannot read the file.'.\PHP_EOL.'It is missing.');
+            throw new \RuntimeException(sprintf('Cannot read "%s".', $path).' It is missing.');
+            throw new \RuntimeException($message);
+            throw new \RuntimeException($ok ? 'Cannot read '.$path : $message);
+            throw new \RuntimeException(implode(' ', $errors));
+            throw new \RuntimeException(...$arguments);
+            throw new UnexpectedTypeException($value, 'the '.$type);
+            throw new MissingFileException('file.'.$extension);
+            throw new \SoapFault('Server.'.$code, $message);
+            throw $this->createException('Cannot read '.$path);
+            $e = new \RuntimeException('Cannot read '.$path);
+            trigger_error('Cannot read '.$path);
+            PHP];
+        yield 'quotes in messages' => ['exception_message_quotes', <<<'PHP'
+            throw new \LogicException('The `foo` option is missing.'); // !
+            throw new \LogicException(sprintf('The `%s` option is missing.', $name)); // !
+            throw new \LogicException(sprintf('The \'%s\' option is missing.', $name)); // !
+            throw new \LogicException("The option '$name' is missing."); // !
+            throw new \LogicException("The option '".$name."' is missing."); // !
+            throw new \LogicException(sprintf('Only these are known: \'%s\'.', implode('\', \'', $known))); // !
+            PHP];
+        yield 'quotes that are no names' => ['exception_message_quotes', <<<'PHP'
+            throw new \LogicException(sprintf('The "%s" option doesn\'t exist.', $name));
+            throw new \LogicException(sprintf('Use "[service(\'%s\'), \'%s\']" instead.', $id, $method));
+            throw new \LogicException(sprintf('Call "get(\'%s\')" first.', $name));
+            throw new \LogicException(sprintf('Set "key = \'%s\'" in the file.', $value));
+            throw new \LogicException(sprintf('Use the \'foo\' option of "%s".', $name));
+            throw new \LogicException('It wasn\'t found.');
+            PHP];
+        yield 'messages starting in lowercase' => ['exception_message_capital', <<<'PHP'
+            throw new \LogicException('the option is missing.'); // !
+            throw new \LogicException(sprintf('option "%s" is missing.', $name)); // !
+            throw new \LogicException('the option '.$name); // !
+            throw new MissingOptionException('the option is missing.'); // !
+            PHP];
+        yield 'messages starting as they may' => ['exception_message_capital', <<<'PHP'
+            throw new \LogicException('The option is missing.');
+            throw new \LogicException(sprintf('"%s" is missing.', $name));
+            throw new \LogicException(sprintf('%s is missing.', $name));
+            throw new \LogicException($name.' is missing.');
+            throw new \LogicException('json_decode() failed.');
+            throw new \LogicException('cURL is not installed.');
+            throw new \LogicException('ext-intl is not installed.');
+            throw new \LogicException('setUp() was not called.');
+            throw new \LogicException('boom');
+            throw new UnexpectedTypeException($value, 'array or iterable');
+            PHP];
+        yield 'messages without a dot' => ['exception_message_dot', <<<'PHP'
+            throw new \LogicException('The option is missing'); // !
+            throw new \LogicException('boom'); // !
+            throw new \LogicException('Stop!'); // !
+            throw new \LogicException(sprintf('The option "%s"', $name)); // !
+            throw new \LogicException(sprintf('The option of %s is at 100%%', $name)); // !
+            throw new \LogicException($name.' is missing'); // !
+            PHP];
+        yield 'messages ending as they may' => ['exception_message_dot', <<<'PHP'
+            throw new \LogicException('The option is missing.');
+            throw new \LogicException('Did you forget the option?');
+            throw new \LogicException("The option is missing.\n");
+            throw new \LogicException('The option is missing (see "Options".)');
+            throw new \LogicException('The option is missing, as in "the file is gone."');
+            throw new \LogicException('The option is missing: '.$name);
+            throw new \LogicException(sprintf('The option is missing: %s', $name));
+            throw new \LogicException("The option is missing: $name");
+            throw new \LogicException(sprintf($template, $name));
+            throw new \LogicException("Add this to the file:\n\n    option: true");
+            throw new MissingOptionException('option');
+            throw new UnauthorizedHttpException('Basic realm="Secured Area"', 'No.');
+            throw new \Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException('Basic realm="Secured Area"');
+            throw new \Symfony\Component\Validator\Exception\UnexpectedValueException('value', 'int');
+            throw new \Symfony\Component\Validator\Exception\UnexpectedTypeException('a value', Foo::class);
+            PHP];
+        yield 'class names by ::class' => ['exception_message_debug_type', <<<'PHP'
+            throw new \LogicException(sprintf('No "%s" here.', $value::class)); // !
+            throw new \LogicException(sprintf('No "%s" here.', $this->value::class)); // !
+            throw new \LogicException(sprintf('No "%s" here.', $this->value()::class)); // !
+            throw new \LogicException(sprintf('No "%s" here.', $values[0]::class)); // !
+            throw new \LogicException('No '.$value::class.' here.'); // !
+            throw new \LogicException(sprintf('No "%s" here.', $name ?? $value::class)); // !
+            throw new \LogicException(sprintf('No "%s" here.', $ok ? 'x' : $value::class)); // !
+            PHP];
+        yield 'class names that get_debug_type cannot give, or that are not named' => ['exception_message_debug_type', <<<'PHP'
+            throw new \LogicException(sprintf('No "%s" here.', Foo::class));
+            throw new \LogicException(sprintf('No "%s" here, nor "%s".', self::class, static::class));
+            throw new \LogicException(sprintf('No "%s" here.', get_debug_type($value)));
+            throw new \LogicException(sprintf('No "%s" here.', $this->names[$value::class]));
+            throw new \LogicException(sprintf('No "%s" here.', $this->name($value::class)));
+            throw new \LogicException(sprintf('No "%s" here.', $value::class === Foo::class ? 'x' : 'y'));
+            throw new UnexpectedTypeException($value::class, Foo::class);
+            PHP];
+        yield 'tags outside the reference' => ['phpdoc_reference_tags', <<<'PHP'
+            /**
+             * @experimental // !
+             * @psalm-type Name = string // !
+             * @template-covariant T // !
+             * @phpstan-return void // !
+             * @dataProvider provide // !
+             */
+            function a() {}
+            PHP];
+        yield 'tags of the reference, generics and annotations' => ['phpdoc_reference_tags', <<<'PHP'
+            /**
+             * @author Jane Doe <jane@example.com>
+             * @template T of object
+             * @psalm-template U
+             * @extends Base<T>
+             * @implements \IteratorAggregate<T>
+             * @psalm-return ($x is true ? T : null)
+             * @ORM\Column
+             * @Route("/")
+             * @group("legacy")
+             * @see Foo, where {@link bar} is
+             * Write @experimental in the middle of a line.
+             *     @nested in an example
+             *
+             * ```
+             * @dataProvider provide
+             * ```
+             * <code>
+             * @group legacy
+             * </code>
+             *
+             * @inheritDoc
+             */
+            function a() {}
+            // @experimental
+            /* @experimental */
+            PHP];
+        yield 'types outside the reference' => ['phpdoc_reference_types', <<<'PHP'
+            /**
+             * @param array{a: int} $a // !
+             * @param list<object{a: int}> $b // !
+             * @param non-empty-string $c // !
+             * @param positive-int|null $d // !
+             * @param int<0, max> $e // !
+             * @param ($a is null ? int : string) $f // !
+             */
+            function a() {}
+            /** @var key-of<self::ALL> $g */ // !
+            PHP];
+        yield 'types of the reference, generics, constants and callables' => ['phpdoc_reference_types', <<<'PHP'
+            /**
+             * A non-empty-string in a description, as in array{a: int}.
+             *
+             * @param class-string<T>|class-string $a a non-empty-string
+             * @param array<array-key, int> $b
+             * @param list<Foo::BAR_*> $c
+             * @param callable(int $a): void $d
+             * @param pure-callable(): int $e
+             * @param 'non-empty'|"a{b" $f
+             * @param Foo[]|static|$this|iterable|null $g
+             * @psalm-return ($a is null ? int : string)
+             * @phpstan-return non-empty-string
+             */
+            function a() {}
+            PHP];
+        yield 'return void' => ['phpdoc_return_void', <<<'PHP'
+            /** @return void */ // !
+            function a() {}
+            interface B {
+                /**
+                 * @return void // !
+                 */
+                public function b();
+            }
+            final class C {
+                /**
+                 * @return void Nothing. // !
+                 */
+                #[\Deprecated]
+                public function c($x) {
+                    if ($x) {
+                        return;
+                    }
+                    $y = function () { return 1; };
+                    $z = fn () => 1;
+                    new class { public function d() { return 1; } };
+                }
+            }
+            PHP];
+        yield 'return void that says something else' => ['phpdoc_return_void', <<<'PHP'
+            /** @return void */
+            function a() { return 1; }
+            /** @return void */
+            function b() { yield 1; }
+            /** @return void|int */
+            function c() {}
+            /** @return never */
+            function d() { exit; }
+            /** @return null */
+            function e() {}
+            /** @return void */
+            $f = function () {};
+            /**
+             * @method void g()
+             * @var \Closure():void
+             */
+            final class H {}
+            PHP];
+        yield 'one-line docblocks' => ['phpdoc_one_line', <<<'PHP'
+            /** A. */ // !
+            final class A {
+                /** {@inheritdoc} */ // !
+                public function a() {}
+                /** @return int[] */ // !
+                #[\Deprecated]
+                // A comment.
+                final protected static function &list() {}
+            }
+            /** @internal */ // !
+            #[Foo]
+            readonly class B {}
+            /** C. */ // !
+            interface C {}
+            /** D. */ // !
+            trait D {}
+            /** E. */ // !
+            enum E {}
+            /** F. */ // !
+            function f() {}
+            PHP];
+        yield 'docblocks that may take one line' => ['phpdoc_one_line', <<<'PHP'
+            /**
+             * A.
+             */
+            final class A {
+                /** @var int */
+                public $a;
+                /** B. */
+                public const B = 1;
+                /** C. */
+                use SomeTrait;
+            }
+            /** @var int $d */
+            $d = 1;
+            /** E. */
+            $e = function () {};
+            /** F. */
+            $f = static fn () => 1;
+            /** G. */
+            $g = new class {};
+            /** H. */
+            /*
+             * Only the nearest docblock belongs to the function.
+             */
+            /**
+             * I.
+             */
+            function i() {}
+            enum J {
+                /** K. */
+                case K;
+            }
+            PHP];
     }
 
     #[DataProvider('cases')]
@@ -450,5 +720,37 @@ final class PageRulesTest extends TestCase
         sort($lines);
 
         self::assertSame($marked, $lines);
+    }
+
+    /** @return iterable<string, array{string, string, int}> the rule, the code and the line reported */
+    public static function casesOverSeveralLines(): iterable
+    {
+        yield 'a heredoc with a value' => ['exception_message_sprintf', <<<'PHP'
+            throw new \RuntimeException(<<<TXT
+                Cannot read $path.
+                TXT);
+            PHP, 3];
+        yield 'a heredoc without a dot' => ['exception_message_dot', <<<'PHP'
+            throw new \RuntimeException(<<<'TXT'
+                Cannot read the file
+                TXT);
+            PHP, 3];
+        yield 'a shape over several lines' => ['phpdoc_reference_types', <<<'PHP'
+            /**
+             * @return array{
+             *     a: int,
+             * }
+             */
+            function a() {}
+            PHP, 4];
+    }
+
+    /** Where a marker at the end of the line would change the code. */
+    #[DataProvider('casesOverSeveralLines')]
+    public function testTheRuleReportsWhereItStarts(string $rule, string $code, int $line): void
+    {
+        $lines = (new MagoWorkspace())->lines(['Example' => "<?php\n\n".$code."\n"], '8.5', ['symfony/'.$rule])['Example'];
+
+        self::assertSame([$line], $lines);
     }
 }

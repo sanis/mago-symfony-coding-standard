@@ -11,10 +11,11 @@ includes = ["vendor"]
 command = ["php", "bin/worker.php"]
 
 # The preset leaves these on. This repository was written without what they ask
-# for (the `\`, no `void` on tests, `Exception` at the end of two names), and
-# changing that is a change of its own.
+# for (the `\`, no `void` on tests, `Exception` at the end of two names, no
+# one-line docblocks), and changing that is a change of its own.
 [linter.rules]
 "symfony/native_constant_invocation" = { enabled = false }
 "symfony/native_function_invocation" = { enabled = false }
 "symfony/exception_suffix" = { enabled = false }
+"symfony/phpdoc_one_line" = { enabled = false }
 "symfony/test_void_return" = { enabled = false }
