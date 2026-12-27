@@ -40,7 +40,7 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
     {
         // Whether only whitespace separates the token from a removed docblock.
         $afterRemoved = false;
-        $gone = [];
+        $gone = CommentRemoval::docBlocks($tokens);
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(T_DOC_COMMENT) || !Preg::match('#^/\*\*[\s\*]*\*/$#', $token->text)) {
                 $afterRemoved = $afterRemoved && $token->is(T_WHITESPACE);
@@ -49,6 +49,7 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
             }
 
             [$start, $end, $replacement] = $this->removal($tokens, $index);
+            unset($gone[$index]);
             if (CommentRemoval::joinTokens($tokens, $gone, [$index => $replacement])) {
                 $afterRemoved = false;
 
@@ -73,27 +74,10 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
                 $end += strlen($newLine[0]);
             }
 
-            if (null !== $before && null !== $after && self::touches($before) && self::touches($after)) {
-                if (!$before->is([T_COMMENT, T_DOC_COMMENT])) {
-                    $start = $before->pos;
-                    $replacement = $before->text.$replacement;
-                }
-
-                if (!$after->is([T_COMMENT, T_DOC_COMMENT])) {
-                    $end += strlen($after->text);
-                    $replacement .= $after->text;
-                }
-            }
-
             $afterRemoved = true;
 
-            yield $index => [$start, $end, $replacement];
+            yield $index => $this->withNeighbours($tokens, $index, $start, $end, $replacement);
         }
-    }
-
-    private static function touches(\PhpToken $token): bool
-    {
-        return !$token->is([T_WHITESPACE, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO]);
     }
 
     /**

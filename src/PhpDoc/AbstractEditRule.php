@@ -93,4 +93,36 @@ abstract class AbstractEditRule implements Rule
 
         return [$token->pos, $token->pos + strlen($token->text), $glues ? ' ' : ''];
     }
+
+    /**
+     * Widens the removal of a docblock that has no whitespace on either side to
+     * the tokens against it, so that no other fix changes them in the same pass.
+     *
+     * @return array{int, int, string}
+     */
+    final protected function withNeighbours(Tokens $tokens, int $index, int $start, int $end, string $replacement): array
+    {
+        $before = $tokens->all[$index - 1] ?? null;
+        $after = $tokens->all[$index + 1] ?? null;
+        if (null === $before || null === $after || !self::touches($before) || !self::touches($after)) {
+            return [$start, $end, $replacement];
+        }
+
+        if (!$before->is([T_COMMENT, T_DOC_COMMENT])) {
+            $start = $before->pos;
+            $replacement = $before->text.$replacement;
+        }
+
+        if (!$after->is([T_COMMENT, T_DOC_COMMENT])) {
+            $end += strlen($after->text);
+            $replacement .= $after->text;
+        }
+
+        return [$start, $end, $replacement];
+    }
+
+    private static function touches(\PhpToken $token): bool
+    {
+        return !$token->is([T_WHITESPACE, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO]);
+    }
 }

@@ -38,13 +38,7 @@ final class NoEmptyCommentRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        // `no_empty_phpdoc` may remove a docblock in the same pass.
-        $gone = [];
-        foreach ($tokens->all as $index => $token) {
-            if ($token->is(T_DOC_COMMENT)) {
-                $gone[$index] = '';
-            }
-        }
+        $gone = CommentRemoval::docBlocks($tokens);
 
         for ($i = 1, $count = count($tokens->all); $i < $count; ++$i) {
             if (!$tokens->is($i, T_COMMENT)) {

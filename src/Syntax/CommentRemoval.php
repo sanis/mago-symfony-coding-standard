@@ -8,6 +8,25 @@ namespace Sanis\MagoSymfony\Syntax;
 final class CommentRemoval
 {
     /**
+     * Every docblock of the file as removed. Several rules remove docblocks in
+     * the same pass, so a rule may count only on those it keeps itself: unset
+     * them here.
+     *
+     * @return array<int, string> by the index of the comment
+     */
+    public static function docBlocks(Tokens $tokens): array
+    {
+        $docBlocks = [];
+        foreach ($tokens->all as $index => $token) {
+            if ($token->is(T_DOC_COMMENT)) {
+                $docBlocks[$index] = '';
+            }
+        }
+
+        return $docBlocks;
+    }
+
+    /**
      * Whether replacing the comments of `$replacements` makes the rest of the
      * file read as other tokens, with those of `$gone` replaced already.
      *

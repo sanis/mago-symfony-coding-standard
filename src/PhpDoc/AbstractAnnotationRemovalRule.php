@@ -22,7 +22,7 @@ abstract class AbstractAnnotationRemovalRule extends AbstractEditRule
 
     final protected function edits(Tokens $tokens): iterable
     {
-        $gone = [];
+        $gone = CommentRemoval::docBlocks($tokens);
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(T_DOC_COMMENT)) {
                 continue;
@@ -47,13 +47,14 @@ abstract class AbstractAnnotationRemovalRule extends AbstractEditRule
             }
 
             $removal = $this->removal($tokens, $index);
+            unset($gone[$index]);
             if (CommentRemoval::joinTokens($tokens, $gone, [$index => $removal[2]])) {
                 continue;
             }
 
             $gone[$index] = $removal[2];
 
-            yield $index => $removal;
+            yield $index => $this->withNeighbours($tokens, $index, ...$removal);
         }
     }
 }
