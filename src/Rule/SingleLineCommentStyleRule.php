@@ -40,6 +40,7 @@ final class SingleLineCommentStyleRule extends AbstractTokenRule
                 continue;
             }
 
+            // `/#` would become `///`, a comment that takes the division sign with it.
             if ('/' === $tokens->all[$index - 1]->text) {
                 continue;
             }

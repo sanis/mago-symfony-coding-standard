@@ -15,7 +15,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * `shell_exec()`. As PHP-CS-Fixer, not one that holds a quote or a backtick.
  *
  * Ported from `BacktickToShellExecFixer` (MIT, see THIRD_PARTY_NOTICES.md).
- * Unlike it, leaves the code alone where `shell_exec` is another function.
+ * Unlike it, leaves the code alone where `shell_exec` is another function, and
+ * quotes a command that is only a variable, as backticks make a string of it.
  */
 final class BacktickToShellExecRule extends AbstractTokenRule
 {
