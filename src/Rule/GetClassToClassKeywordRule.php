@@ -64,7 +64,7 @@ final class GetClassToClassKeywordRule extends AbstractFunctionCallRule
             || null !== $call->trailingComma
             || !$call->hasOnlyPlainArguments()
             || Arguments::isUsedFurther($tokens, $call)
-            || Arguments::mustStayCall($tokens, $call)
+            || Arguments::isAssignedByReference($tokens, $call)
         ) {
             return null;
         }

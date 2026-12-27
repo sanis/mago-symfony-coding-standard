@@ -68,7 +68,7 @@ final class StringLengthToEmptyRule extends AbstractFunctionCallRule
         $tokens = $calls->tokens;
         $rewritten = [];
         foreach ($calls->named('strlen') as $call) {
-            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || Arguments::mustStayCall($tokens, $call)) {
+            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || Arguments::isAssignedByReference($tokens, $call)) {
                 continue;
             }
 

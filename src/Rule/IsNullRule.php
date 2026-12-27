@@ -63,7 +63,7 @@ final class IsNullRule extends AbstractFunctionCallRule
     {
         return array_values(array_filter(
             $calls->named('is_null'),
-            static fn (FunctionCall $call): bool => 1 === count($call->arguments) && $call->hasOnlyPlainArguments() && !Arguments::mustStayCall($calls->tokens, $call),
+            static fn (FunctionCall $call): bool => 1 === count($call->arguments) && $call->hasOnlyPlainArguments() && !Arguments::isAssignedByReference($calls->tokens, $call),
         ));
     }
 

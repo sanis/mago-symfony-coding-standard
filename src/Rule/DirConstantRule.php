@@ -42,7 +42,7 @@ final class DirConstantRule extends AbstractFunctionCallRule
                 1 !== count($call->arguments)
                 || !$call->hasOnlyPlainArguments()
                 || Arguments::isUsedFurther($tokens, $call)
-                || Arguments::mustStayCall($tokens, $call)
+                || Arguments::isAssignedByReference($tokens, $call)
             ) {
                 continue;
             }

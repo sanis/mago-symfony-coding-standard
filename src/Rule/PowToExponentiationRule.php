@@ -68,7 +68,7 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
                 2 === count($call->arguments)
                 && $call->hasOnlyPlainArguments()
                 && !$this->unpacks($tokens, $call)
-                && !Arguments::mustStayCall($tokens, $call)
+                && !Arguments::isAssignedByReference($tokens, $call)
             ),
         ));
 

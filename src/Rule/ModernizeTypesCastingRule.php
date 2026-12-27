@@ -41,9 +41,9 @@ final class ModernizeTypesCastingRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         // The powers `pow_to_exponentiation` rewrites.
-        $powers = array_values(array_filter($calls->named('pow'), static fn (FunctionCall $power): bool => !Arguments::mustStayCall($tokens, $power)));
+        $powers = array_values(array_filter($calls->named('pow'), static fn (FunctionCall $power): bool => !Arguments::isAssignedByReference($tokens, $power)));
         foreach ($calls->named(...array_keys(self::CASTS)) as $call) {
-            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || Arguments::mustStayCall($tokens, $call)) {
+            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || Arguments::isAssignedByReference($tokens, $call)) {
                 continue;
             }
 
