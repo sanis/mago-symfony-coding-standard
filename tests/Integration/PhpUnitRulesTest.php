@@ -121,6 +121,15 @@ final class PhpUnitRulesTest extends TestCase
         self::assertSame(0, $mago->report(['FooTest' => $code], '8.3', $rules)['FooTest']);
     }
 
+    /** PHP finds a called method in any case, so only a string holds back a change of case. */
+    public function testChangesTheCaseOfACalledMethod(): void
+    {
+        $file = static fn (string $name): string => "<?php\n\nclass FooTest extends TestCase\n{\n    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    public function $name(): void\n    {\n    }\n\n    public function testLogsOut(): void\n    {\n        \$this->UserLogsIn();\n    }\n}\n";
+        $mago = new MagoWorkspace();
+
+        self::assertSame($file('userLogsIn'), $mago->fix(['FooTest' => $file('UserLogsIn')], '8.3', ['symfony/php_unit_method_casing'])['FooTest']);
+    }
+
     /** @return iterable<string, array{string}> */
     public static function untouched(): iterable
     {
@@ -137,6 +146,8 @@ final class PhpUnitRulesTest extends TestCase
         yield 'a callable on self' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map([self::class, 'foo'], []);\n    }\n");
         yield 'a callable on static' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map(array(static::class, 'foo'), []);\n    }\n");
         yield 'a callable in a string' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map('self::foo', []);\n    }\n");
+        yield 'a case-only rename of a method named in an attribute' => $file("    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    public function UserLogsIn(): void\n    {\n    }\n\n    #[Depends('UserLogsIn')]\n    public function testUserLogsOut(): void\n    {\n    }\n");
+        yield 'an email address that looks like the tag' => $file("    /** Logs in as admin@test.com. */\n    public function helper(): void\n    {\n    }\n");
         yield 'a dependency that keeps its name' => $file("    public function test_foo(): void\n    {\n    }\n\n    public function testFoo(): void\n    {\n    }\n\n    /** @depends test_foo */\n    public function testBar(): void\n    {\n    }\n");
         yield 'an assertion the class declares' => $file("    public function testIt(): void\n    {\n        \$this->assertSame(true, \$a);\n    }\n\n    private function assertSame(\$a, \$b): void\n    {\n    }\n");
         yield 'a stub the class declares' => $file("    public function testIt(): void\n    {\n        \$m->will(\$this->returnValue(1));\n    }\n\n    private function returnValue(\$a): void\n    {\n    }\n");

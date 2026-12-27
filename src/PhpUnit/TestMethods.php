@@ -65,7 +65,7 @@ final class TestMethods
      * `#[Depends('test_it')]`, or in a callable on the class itself such as
      * `[$this, 'test_it']` or `'self::test_it'`.
      *
-     * @return array<string, true>
+     * @return array<string, bool> whether a string in an attribute names it, which unlike PHP minds the case
      */
     public static function referenced(Tokens $tokens, ClassLike $class): array
     {
@@ -82,10 +82,11 @@ final class TestMethods
                     $i < $attributeEnd
                     || (2 === count($parts) ? isset($own[$parts[0]]) : self::isInOwnCallable($tokens, $i, $own))
                 ) {
-                    $names[$parts[count($parts) - 1]] = true;
+                    $name = $parts[count($parts) - 1];
+                    $names[$name] = ($names[$name] ?? false) || $i < $attributeEnd;
                 }
             } elseif ($token->is(T_STRING) && self::isCalledOnOwn($tokens, $i, $own)) {
-                $names[strtolower($token->text)] = true;
+                $names[strtolower($token->text)] ??= false;
             }
         }
 
@@ -114,7 +115,7 @@ final class TestMethods
     /** Whether the docblock has a whole `@test` tag, not `@testWith` or `@testdox`. */
     public static function isTagged(Tokens $tokens, ?int $docBlock): bool
     {
-        return null !== $docBlock && 1 === preg_match('/@test(?![\w-])/', $tokens->all[$docBlock]->text);
+        return null !== $docBlock && 1 === preg_match('/(?<=[\s*])@test(?![\w-])/', $tokens->all[$docBlock]->text);
     }
 
     /** The name `php_unit_test_annotation` gives a method. */
@@ -134,16 +135,14 @@ final class TestMethods
      */
     private static function isCalledOnOwn(Tokens $tokens, int $index, array $own): bool
     {
-        $operator = $tokens->previous($index);
-        $next = $tokens->next($index);
-        if (!$tokens->is($operator, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON) || null === $next || '(' !== $tokens->all[$next]->text) {
+        $object = TestClasses::calledOn($tokens, $index);
+        if (null === $object) {
             return false;
         }
 
-        $object = $tokens->previous((int) $operator);
-        $written = null === $object ? '' : strtolower($tokens->all[$object]->text);
+        $written = strtolower($tokens->all[$object]->text);
 
-        return '$this' === $written || $tokens->is($operator, T_DOUBLE_COLON) && ('parent' === $written || isset($own[$written]));
+        return '$this' === $written || $tokens->is($tokens->next($object), T_DOUBLE_COLON) && ('parent' === $written || isset($own[$written]));
     }
 
     /**

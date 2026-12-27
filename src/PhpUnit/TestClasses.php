@@ -47,20 +47,21 @@ final class TestClasses
     /** Whether the name at `$index` is called on `$this`, `self` or `static`. */
     public static function isOwnCall(Tokens $tokens, int $index): bool
     {
+        $object = self::calledOn($tokens, $index);
+
+        return null !== $object && in_array(strtolower($tokens->all[$object]->text), ['$this', 'self', 'static'], true);
+    }
+
+    /** The token before the `->`, `?->` or `::` of a call, if the name at `$index` is that of one. */
+    public static function calledOn(Tokens $tokens, int $index): ?int
+    {
         $operator = $tokens->previous($index);
-        if (!$tokens->is($operator, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON)) {
-            return false;
+        $next = $tokens->next($index);
+        if (!$tokens->is($operator, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON) || null === $next || '(' !== $tokens->all[$next]->text) {
+            return null;
         }
 
-        $object = $tokens->previous((int) $operator);
-        $next = $tokens->next($index);
-
-        return (
-            null !== $object
-                && in_array(strtolower($tokens->all[$object]->text), ['$this', 'self', 'static'], true)
-                && null !== $next
-                && '(' === $tokens->all[$next]->text
-        );
+        return $tokens->previous((int) $operator);
     }
 
     /**
@@ -75,7 +76,12 @@ final class TestClasses
             }
 
             if (']' === $tokens->all[$i]->text) {
-                $i = self::attributeStart($tokens, $i) ?? 0;
+                $start = $tokens->blockStart($i);
+                if (!$tokens->is($start, T_ATTRIBUTE)) {
+                    return null;
+                }
+
+                $i = (int) $start;
 
                 continue;
             }
@@ -102,20 +108,5 @@ final class TestClasses
         }
 
         return false;
-    }
-
-    private static function attributeStart(Tokens $tokens, int $close): ?int
-    {
-        $depth = 0;
-        for ($i = $close; $i >= 0; --$i) {
-            $text = $tokens->all[$i]->text;
-            if (']' === $text) {
-                ++$depth;
-            } elseif (('[' === $text || '#[' === $text) && 0 === --$depth) {
-                return '#[' === $text ? $i : null;
-            }
-        }
-
-        return null;
     }
 }

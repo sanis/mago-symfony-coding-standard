@@ -48,16 +48,10 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         $declarations = new Declarations($tokens);
-        $seen = [];
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
             [$tests, $kept] = $this->plan($tokens, $declarations, $class);
             $own = TestMethods::ownNames($tokens, $class);
             foreach ($tests as [$index, $docBlock, $new]) {
-                if (isset($seen[$index])) {
-                    continue;
-                }
-
-                $seen[$index] = true;
                 $rewrite = new Rewrite($tokens);
                 if (null !== $new) {
                     $rewrite->replace($index, $new);
@@ -119,6 +113,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                         isset($names[$lower])
                         || isset($referenced[strtolower($name)])
                     )
+                    || ($referenced[strtolower($name)] ?? false)
                     || !TestMethods::canRename($name, $new)
                 )
             ) {

@@ -49,16 +49,10 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $seen = [];
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
             [$tests, $kept] = $this->plan($tokens, $class);
             $own = TestMethods::ownNames($tokens, $class);
             foreach ($tests as [$index, $docBlock, $new]) {
-                if (isset($seen[$index])) {
-                    continue;
-                }
-
-                $seen[$index] = true;
                 $rewrite = new Rewrite($tokens);
                 if (null !== $new) {
                     $rewrite->replace($index, $new);
