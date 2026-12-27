@@ -44,7 +44,7 @@ final class SimpleToComplexStringVariableRule extends AbstractTokenRule
             $rewrite = new Rewrite($tokens);
             $before = $tokens->all[$index - 1]->text;
             // A literal `$` right before would turn `{$` into something else.
-            if (1 === preg_match('/(?<!\\\\)(?:\\\\{2})*\$$/', $before)) {
+            if (1 === preg_match('/(?<!\\\\)(?:\\\\{2})*\$$/D', $before)) {
                 $rewrite->replace($index - 1, substr($before, 0, -1).'\\$');
             }
 

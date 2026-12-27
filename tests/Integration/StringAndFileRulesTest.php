@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
 /** The string, comment and file rules, where upstream's cases do not pin them. */
+#[RequiresPhp('>= 8.5.0')]
 final class StringAndFileRulesTest extends TestCase
 {
     private const FIXERS = [
@@ -79,6 +81,14 @@ final class StringAndFileRulesTest extends TestCase
             "// ?\u{200b}>",
             '',
         ]);
+
+        self::assertSame($expected, $this->fix($source));
+    }
+
+    public function testADollarAtTheEndOfALineStaysOne(): void
+    {
+        $source = "<?php\n\n\$a = \"cost \$\n\${b}\";\n\$c = <<<E\n    cost \$\n    \${b}\n    E;\n";
+        $expected = "<?php\n\n\$a = \"cost \$\n{\$b}\";\n\$c = <<<E\n    cost \$\n    {\$b}\n    E;\n";
 
         self::assertSame($expected, $this->fix($source));
     }
