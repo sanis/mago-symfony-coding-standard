@@ -355,9 +355,9 @@ have, and a difference that none of its inputs reaches does not show.
 To port a rule:
 
 1. Add `src/Rule/<Name>Rule.php`. The extension finds it by itself. Its code is
-   `symfony/` followed by the PHP-CS-Fixer rule name. A rule about code extends
-   `Syntax\AbstractCodeRule` and implements `changes()`, which reads the tokens,
-   or `apply()`, which changes them.
+   `symfony/` followed by the PHP-CS-Fixer rule name. A rule that extends
+   `Syntax\AbstractCodeRule` implements `changes()`, which reads the tokens, or
+   `apply()`, which changes them.
 2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`.
    If the rule does the work of a built-in Mago rule, switch that one off in
    `config/mago.toml`.
