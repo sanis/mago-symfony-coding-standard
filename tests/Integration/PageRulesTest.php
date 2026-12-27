@@ -577,6 +577,8 @@ final class PageRulesTest extends TestCase
              * @template-covariant T // !
              * @phpstan-return void // !
              * @dataProvider provide // !
+             * @group("legacy") // !
+             * @experimental("x") // !
              */
             function a() {}
             PHP];
@@ -590,7 +592,6 @@ final class PageRulesTest extends TestCase
              * @psalm-return ($x is true ? T : null)
              * @ORM\Column
              * @Route("/")
-             * @group("legacy")
              * @see Foo, where {@link bar} is
              * Write @experimental in the middle of a line.
              *     @nested in an example
