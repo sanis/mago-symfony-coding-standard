@@ -16,6 +16,10 @@ namespace Sanis\MagoSymfony;
 final class FixerPriority
 {
     private const PRIORITIES = [
+        'no_useless_sprintf' => 42,
+        'dir_constant' => 40,
+        'implode_call' => 37,
+        'combine_nested_dirname' => 35,
         'phpdoc_to_comment' => 25,
         'phpdoc_annotation_without_dot' => 17,
         'phpdoc_types' => 16,

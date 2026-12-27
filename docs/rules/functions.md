@@ -9,15 +9,15 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `combine_nested_dirname` |  | needs an extension rule |  | 11 |  |  |
-| `dir_constant` |  | needs an extension rule |  | 14 |  |  |
-| `ereg_to_preg` |  | needs an extension rule |  | 16 |  |  |
-| `error_suppression` |  | needs an extension rule |  | 8 |  |  |
-| `fopen_flag_order` |  | needs an extension rule |  | 6 |  |  |
-| `fopen_flags` | `{"b_mode":false}` | needs an extension rule |  | 5 |  |  |
-| `function_to_constant` |  | needs an extension rule |  | 18 |  |  |
-| `get_class_to_class_keyword` |  | needs an extension rule |  | 11 |  |  |
-| `implode_call` |  | needs an extension rule |  | 15 |  |  |
+| `combine_nested_dirname` |  | done | this extension, needs `--potentially-unsafe` | 11 of 11 |  | Unlike PHP-CS-Fixer, combines only levels written as plain decimal numbers, so not `010` or `0x2`, and leaves named arguments. |
+| `dir_constant` |  | done | this extension, needs `--potentially-unsafe` | 14 of 14 |  | Unlike PHP-CS-Fixer, leaves an argument that is more than `__FILE__`, such as `__FILE__.__FILE__`, and a call that is used further or assigned by reference. |
+| `ereg_to_preg` |  | done | this extension, needs `--potentially-unsafe` | 16 of 16 |  | Unlike PHP-CS-Fixer, leaves a call with a named or unpacked argument, and one where the new name would reach a namespace's own function or an import, or where the file declares either name as a global function. |
+| `error_suppression` |  | done | this extension, needs `--potentially-unsafe` | 8 of 8 |  | Unlike PHP-CS-Fixer, adds `@` only where the last of two or more arguments is `E_USER_DEPRECATED` itself, not, say, a ternary that ends in it. It leaves a call assigned by reference. |
+| `fopen_flag_order` |  | done | this extension, needs `--potentially-unsafe` | 6 of 6 |  | Unlike PHP-CS-Fixer, leaves a mode that sorting would start with `e`, as `we` would become `ew`. |
+| `fopen_flags` | `{"b_mode":false}` | done | this extension, needs `--potentially-unsafe` | 5 of 5 |  | Unlike PHP-CS-Fixer, leaves a mode of `b` and `t` alone, which would become empty. |
+| `function_to_constant` |  | done | this extension, needs `--potentially-unsafe` | 18 of 18 |  | Unlike PHP-CS-Fixer, leaves a call that is used further or assigned by reference, as in `get_class()::X` or `&pi()`, one whose constant the file declares or imports under the same name, and one directly in a named function outside classes, where `self` and `static` do not compile. |
+| `get_class_to_class_keyword` |  | done | this extension, needs `--potentially-unsafe` | 11 of 11 |  | Unlike PHP-CS-Fixer, leaves a call assigned by reference, and one that is used further, as `get_class($a)()` would become a call of a static method. |
+| `implode_call` |  | done | this extension, needs `--potentially-unsafe` | 15 of 15 |  | Unlike PHP-CS-Fixer, swaps only when the second argument is one string, and leaves named and unpacked arguments. |
 | `increment_style` |  | done | `prefer-pre-increment` | 18 of 18 |  |  |
 | `is_null` |  | done | this extension, needs `--potentially-unsafe` | 47 of 47 |  | Unlike PHP-CS-Fixer, adds parentheses where another operator would split the comparison, and keeps those of an argument that binds no tighter than `===` or that `string_length_to_empty` turns into such a comparison. |
 | `lambda_not_used_import` |  | done | this extension | 9 of 9 |  | Unlike PHP-CS-Fixer, keeps the imports of a closure that calls `get_defined_vars()`. |
@@ -33,7 +33,7 @@ does.
 | `no_unreachable_default_argument_value` |  | done | this extension, needs `--potentially-unsafe` | 28 of 28 |  |  |
 | `no_useless_concat_operator` |  | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, leaves strings where another operator takes one of them, as in `$a + 'b'.'c'`, and where joining them would read a variable or an escape sequence neither holds. |
 | `no_useless_nullsafe_operator` |  | done | this extension | 2 of 2 |  |  |
-| `no_useless_sprintf` |  | needs an extension rule |  | 8 |  |  |
+| `no_useless_sprintf` |  | done | this extension, needs `--potentially-unsafe` | 8 of 8 |  | Unlike PHP-CS-Fixer, leaves a format written with a `%` (strings in nested calls and array keys count too), a named argument and a call that is used further or assigned by reference, and keeps the parentheses of an expression next to another operator. |
 | `pow_to_exponentiation` |  | done | this extension, needs `--potentially-unsafe` | 40 of 40 |  | Unlike PHP-CS-Fixer, puts the result in parentheses before another `**`, an offset, a member or a call, and an `is_null()` operand in parentheses, which `is_null` needs. |
 | `semicolon_after_instruction` |  | done | this extension | 7 of 7 |  |  |
 | `set_type_to_cast` |  | done | this extension, needs `--potentially-unsafe` | 18 of 18 |  | Unlike PHP-CS-Fixer, rewrites a call only when `;`, a closing tag or the end of the file follows, so not `settype(...) or ...`, and leaves one in a `for` header. |

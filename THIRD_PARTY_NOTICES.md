@@ -3,9 +3,10 @@
 ## PHP-CS-Fixer
 
 The rules in `src/Rule/`, the docblock model in `src/PhpDoc/`,
-`src/Syntax/Comments.php`, the comparison of operands, the telling apart of
-braces and parentheses, the list of homoglyphs and the detection of global
-function calls in `src/Syntax/` are ported from
+`src/Syntax/Comments.php`, `src/Syntax/AbstractFopenFlagRule.php`, the
+comparison of operands, the telling apart of braces and parentheses, the list
+of homoglyphs and the detection of global function calls in `src/Syntax/` are
+ported from
 [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) 3.94.2. Its test
 suite, a development dependency, supplies the cases of the compatibility harness.
 
