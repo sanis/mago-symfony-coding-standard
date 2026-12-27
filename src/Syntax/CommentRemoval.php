@@ -28,7 +28,8 @@ final class CommentRemoval
 
     /**
      * Whether replacing the comments of `$replacements` makes the rest of the
-     * file read as other tokens, with those of `$gone` replaced already.
+     * file read as other tokens, with those of `$gone` replaced too: all of them
+     * as they say, or those not against these comments by a space.
      *
      * The whole file is read: a part of it may start inside a string.
      *
@@ -37,7 +38,22 @@ final class CommentRemoval
      */
     public static function joinTokens(Tokens $tokens, array $gone, array $replacements): bool
     {
-        return self::read($tokens, $gone) !== self::read($tokens, $gone + $replacements);
+        $others = array_fill_keys(array_keys($gone), ' ');
+        for ($i = array_key_first($replacements) - 1; isset($gone[$i]); --$i) {
+            $others[$i] = '';
+        }
+
+        for ($i = array_key_last($replacements) + 1; isset($gone[$i]); ++$i) {
+            $others[$i] = '';
+        }
+
+        foreach ([$gone, $others] as $baseline) {
+            if (self::read($tokens, $baseline) !== self::read($tokens, $replacements + $baseline)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

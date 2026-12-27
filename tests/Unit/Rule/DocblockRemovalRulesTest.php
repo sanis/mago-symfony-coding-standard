@@ -21,6 +21,8 @@ final class DocblockRemovalRulesTest extends TestCase
     private const EMPTY = '/** */';
     private const PACKAGE = '/** @package x */';
     private const ACCESS = '/** @access public */';
+    private const REAL = '/** real */';
+    private const PLAIN = '/**/';
 
     /** Each rule alone would leave the other docblock in place, together they would not. */
     public function testLeavesDocblocksThatKeepTokensApartAcrossRules(): void
@@ -59,6 +61,43 @@ final class DocblockRemovalRulesTest extends TestCase
         }
     }
 
+    public function testKeepsTheTokensWhateverCommentsStandTogether(): void
+    {
+        $kinds = [self::EMPTY, self::PACKAGE, self::ACCESS, self::REAL, self::PLAIN];
+        $pairs = [];
+        foreach ($kinds as $first) {
+            foreach ($kinds as $second) {
+                $pairs[] = [$first, $second];
+            }
+        }
+
+        $combinations = $pairs;
+        foreach ($pairs as $pair) {
+            foreach ($kinds as $third) {
+                $combinations[] = [...$pair, $third];
+            }
+        }
+
+        $sources = [];
+        $shapes = ['operators' => '$a-%s-%s-$b;', 'cast' => '(%sINT%s) + 1;', 'word' => 'return%sA%s;', 'variable' => 'echo "${%sa%s}";'];
+        foreach ($shapes as $shape => $code) {
+            foreach ($combinations as $number => $comments) {
+                for ($split = 0; $split <= count($comments); ++$split) {
+                    $sources["$shape-$number-$split"] = "<?php\n".sprintf(
+                        $code,
+                        implode('', array_slice($comments, 0, $split)),
+                        implode('', array_slice($comments, $split)),
+                    )."\n";
+                }
+            }
+        }
+
+        $fixed = (new MagoWorkspace())->fix($sources, '8.3', self::RULES, safety: []);
+
+        self::assertNotSame($sources, $fixed);
+        self::assertSame(array_map(self::tokens(...), $sources), array_map(self::tokens(...), $fixed));
+    }
+
     #[DataProvider('separated')]
     public function testRemovesDocblocksWithWhitespaceBeside(string $expected, string $code): void
     {
@@ -73,6 +112,8 @@ final class DocblockRemovalRulesTest extends TestCase
         yield 'spaces' => ["<?php\nreturn   A;\n", "<?php\nreturn ".self::PACKAGE.' '.self::ACCESS." A;\n"];
         // As where one rule removes both, the line of the second one stays.
         yield 'lines' => ["<?php\nfoo();\n\nbar();\n", "<?php\nfoo();\n".self::PACKAGE."\n".self::EMPTY."\nbar();\n"];
+        $operators = "<?php\n\$a-".self::REAL."-\$b;\n";
+        yield 'far from operators a docblock keeps apart' => [$operators."\nfoo();\n", $operators.self::PACKAGE."\nfoo();\n"];
     }
 
     /** `is_null` removes the `!` that the docblock would otherwise stand against. */
@@ -109,6 +150,20 @@ final class DocblockRemovalRulesTest extends TestCase
         ];
     }
 
+    /** @return array<string, array{string, string}> docblocks with a token between them */
+    private static function apart(): array
+    {
+        return [
+            'package-access' => [self::PACKAGE, self::ACCESS],
+            'access-package' => [self::ACCESS, self::PACKAGE],
+            'empty-package' => [self::EMPTY, self::PACKAGE],
+            'package-empty' => [self::PACKAGE, self::EMPTY],
+            'real-package' => [self::REAL, self::PACKAGE],
+            'package-real' => [self::PACKAGE, self::REAL],
+            'real-package-access' => [self::REAL, self::PACKAGE.self::ACCESS],
+        ];
+    }
+
     /**
      * Programs that print something else, or do not run, without the docblocks.
      *
@@ -123,7 +178,27 @@ final class DocblockRemovalRulesTest extends TestCase
             $programs["word-$name"] = "<?php\ndefine('A', 'a');\necho (static function () {\n    return".$between."A;\n})();\n";
         }
 
+        foreach (self::apart() as $name => [$first, $second]) {
+            $programs["cast-around-$name"] = "<?php\ndefine('INT', 41);\necho (".$first.'INT'.$second.") + 1;\n";
+            foreach (['minus' => '-'.$first.'-'.$second.'-', 'plus' => '+'.$first.'+'.$second.'+', 'decrement' => '-'.$first.'-'.$second.'--'] as $operator => $between) {
+                $programs["$operator-$name"] = "<?php\n\$a = 5;\n\$b = 2;\necho \$a".$between."\$b, ' ', \$b;\n";
+            }
+        }
+
         return $programs;
+    }
+
+    /** @return list<array{int, string}> the tokens that are no whitespace and no comment */
+    private static function tokens(string $code): array
+    {
+        $tokens = [];
+        foreach (\PhpToken::tokenize($code) as $token) {
+            if (!$token->is([T_WHITESPACE, T_COMMENT, T_DOC_COMMENT])) {
+                $tokens[] = [$token->id, $token->text];
+            }
+        }
+
+        return $tokens;
     }
 
     private static function execute(string $code): string
