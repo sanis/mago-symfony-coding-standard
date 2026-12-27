@@ -219,6 +219,25 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         yield 'a promoted one' => ['public function __construct(public private(set) Foo|Bar $x) {}'];
     }
 
+    #[DataProvider('membersCalledNamespace')]
+    public function testKeepsImportsUsedAfterAMemberCalledNamespace(string $members): void
+    {
+        $this->assertAccepts(
+            "<?php\nnamespace App;\n\nuse Lib\\Foo;\nuse Lib\\Bar;\n\nclass A\n{\n    $members\n\n    public function f() { return new Foo(new Bar()); }\n}\n\nclass Z { public public function a() {} }\n",
+        );
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function membersCalledNamespace(): iterable
+    {
+        yield 'a constant' => ["const NAMESPACE = 'urn:x';"];
+        yield 'a fetch of one' => ['public function g() { return self::NAMESPACE; }'];
+        yield 'an enum case' => ['case NAMESPACE;'];
+        yield 'a method' => ['public function namespace() {}'];
+        yield 'a named argument' => ["public function g() { return h(namespace: 'urn:x'); }"];
+        yield 'a trait adaptation' => ['use T { a as b; namespace as c; }'];
+    }
+
     /** @return iterable<string, array{string}> */
     public static function usedConstants(): iterable
     {

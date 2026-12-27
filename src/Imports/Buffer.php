@@ -47,6 +47,12 @@ final class Buffer
                     $bodies->isMember($index) => 'trait',
                     default => 'import',
                 };
+            } elseif (T_NAMESPACE === $token->id) {
+                $previous = $source->previous($index);
+                $startsStatement = null === $previous || $source->is($previous, ord(';'), ord('}'), T_CLOSE_TAG, T_INLINE_HTML);
+                if (!$startsStatement || $source->is($source->next($index), T_AS)) {
+                    $added->id = T_STRING;
+                }
             }
 
             $this->tokens[] = $added;
