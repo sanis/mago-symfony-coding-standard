@@ -127,7 +127,9 @@ Elsewhere:
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames
   `__sleep` without changing what it returns, though `__serialize` has to return
-  the data.
+  the data. One fix without that flag shares the first risk: the `shell_exec()`
+  that `symfony/backtick_to_shell_exec` writes reaches a `shell_exec` that the
+  namespace declares in another file.
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
   becomes `null === $a.'x'`, and both then give another result. With a comparison
   after it, as in `is_null($a).'x' === '1'`, the second does not parse.
