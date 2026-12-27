@@ -40,6 +40,10 @@ final class SingleLineCommentStyleRule extends AbstractTokenRule
                 continue;
             }
 
+            if ('/' === $tokens->all[$index - 1]->text) {
+                continue;
+            }
+
             $rewrite = new Rewrite($tokens);
             $rewrite->replace($index, '//'.substr($token->text, 1));
 

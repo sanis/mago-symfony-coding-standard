@@ -166,6 +166,18 @@ final class StringAndFileRulesTest extends TestCase
         self::assertSame(['heredoc' => 0, 'nowdoc' => 0, 'nested' => 0, 'after an interpolation' => 1], $reported);
     }
 
+    public function testAHashCommentRightAfterADivisionIsNotReported(): void
+    {
+        $sources = [
+            'joined' => "<?php\n\n\$a = 6 /# per unit\n-2;\n",
+            'apart' => "<?php\n\n\$a = 6 / # per unit\n-2;\n",
+        ];
+
+        $reported = (new MagoWorkspace())->report($sources, '8.3', ['symfony/single_line_comment_style']);
+
+        self::assertSame(['joined' => 0, 'apart' => 1], $reported);
+    }
+
     public function testACommandThatIsOneVariableStaysAString(): void
     {
         $source = "<?php\n\n\$a = `\$b`;\n";

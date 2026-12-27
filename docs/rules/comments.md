@@ -13,4 +13,4 @@ does.
 | `no_empty_comment` |  | partial | `no-empty-comment` | 19 of 20 | 1 |  |
 | `no_trailing_whitespace_in_comment` |  | done | formatter | 6 of 6 |  |  |
 | `single_line_comment_spacing` |  | done | this extension | 5 of 5 |  |  |
-| `single_line_comment_style` | `{"comment_types":["hash"]}` | done | this extension | 7 of 7 |  |  |
+| `single_line_comment_style` | `{"comment_types":["hash"]}` | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, leaves a `#` comment that stands right after a `/`, as `//` would take that `/` into the comment. |
