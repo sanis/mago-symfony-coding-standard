@@ -128,10 +128,11 @@ final class ModifierKeywordsRule extends AbstractCodeRule
     }
 
     /**
-     * The edits that turn the tokens `$first` to `$anchor` into `$ordered` and
-     * leave the comments, which never move, as they are. Another fix of the same
-     * pass may then remove one, such as `no-empty-comment` does, without the
-     * words on both sides of it becoming one.
+     * The edits that turn the tokens `$first` to `$anchor` into `$ordered`.
+     * Where a comment alone keeps two words apart, they leave the comments, which
+     * never move, as they are: another fix of the same pass may then remove one,
+     * as `no-empty-comment` does, without the words becoming one. Elsewhere one
+     * edit replaces all, so that such a fix waits for the next pass.
      *
      * @return non-empty-list<array{int, int, string}>
      */
@@ -139,10 +140,16 @@ final class ModifierKeywordsRule extends AbstractCodeRule
     {
         $whole = [[$first, $anchor, $ordered]];
         $comments = [];
+        $glued = false;
         for ($i = $first; $i <= $anchor; ++$i) {
             if ($tokens->is($i, T_COMMENT, T_DOC_COMMENT)) {
                 $comments[] = $i;
+                $glued = $glued || !$tokens->is($i - 1, T_WHITESPACE) && !$tokens->is($i + 1, T_WHITESPACE);
             }
+        }
+
+        if (!$glued) {
+            return $whole;
         }
 
         $edits = [];

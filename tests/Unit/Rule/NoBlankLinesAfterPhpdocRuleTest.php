@@ -31,15 +31,19 @@ final class NoBlankLinesAfterPhpdocRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<p></p>\n<?php  /** Doc. */\n\nclass Bar {}\n");
     }
 
-    /** The formatter keeps it too, and `single_line_after_imports` asks for it. */
-    public function testLeavesADocblockOnTheLineOfAnImport(): void
+    /** The formatter keeps it there too, or writes it. */
+    public function testLeavesADocblockAfterASpaceOnTheLineOfAnImport(): void
     {
-        $this->assertAccepts("<?php\nuse X;/**\n * Doc.\n */\n\nclass Bar {}\n");
+        $this->assertAccepts("<?php\nuse X; /**\n * Doc.\n */\n\nclass Bar {}\n");
         $this->assertAccepts("<?php\nuse X\\{Y, Z}; /** Doc. */\n\nclass Bar {}\n");
     }
 
     public function testJoinsADocblockOnTheLineOfAnotherStatement(): void
     {
+        $this->assertFixes(
+            "<?php\nuse X;/** Doc. */\nclass Bar {}\n",
+            "<?php\nuse X;/** Doc. */\n\nclass Bar {}\n",
+        );
         $this->assertFixes(
             "<?php\n\$a = 1; /** Doc. */\nclass Bar {}\n",
             "<?php\n\$a = 1; /** Doc. */\n\nclass Bar {}\n",

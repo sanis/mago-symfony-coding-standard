@@ -9,7 +9,7 @@ return [
     'general_phpdoc_tag_rename' => Entry::extension('general_phpdoc_tag_rename'),
     'no_blank_lines_after_phpdoc' => Entry::extension(
         'no_blank_lines_after_phpdoc',
-        'Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. It leaves a docblock that starts on the line of the opening tag or of an import, where the formatter keeps the blank line.',
+        'Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. It leaves a docblock that starts on the line of the opening tag, or after a space on that of an import, where the formatter keeps the blank line.',
     ),
     'no_empty_phpdoc' => Entry::extension(
         'no_empty_phpdoc',

@@ -69,15 +69,19 @@ final class SingleLineAfterImportsRuleTest extends AbstractRuleTestCase
         yield 'before the brace of a namespace' => ["<?php\n\nnamespace A {\n    use B\\C;\n}\n"];
     }
 
-    /** The two rules undid each other on every pass. */
+    /** The two rules undid each other on every pass, and one round now settles. */
     public function testSettlesWithADocblockOnTheLineOfAnImport(): void
     {
         $mago = new MagoWorkspace();
         $rules = ['symfony/no_blank_lines_after_phpdoc', 'symfony/single_line_after_imports'];
         foreach (['', ' '] as $space) {
-            $fixed = $mago->fix(['Case' => "<?php\nuse X;$space/** Doc. */\n\nclass Bar {}\n"], '8.1', $rules)['Case'];
+            foreach (["\n", "\n\n"] as $gap) {
+                $code = "<?php\n\nuse X;$space/** Doc. */{$gap}class Bar {}\n";
+                $fixed = $mago->fix(['Case' => $code], '8.1', $rules)['Case'];
+                $formatted = $mago->format(['Case' => $fixed], '8.1')['Case'];
 
-            self::assertSame("<?php\nuse X;$space/** Doc. */\n\nclass Bar {}\n", $fixed);
+                self::assertSame(0, $mago->report(['Case' => $formatted], '8.1', $rules)['Case'], $formatted);
+            }
         }
     }
 }

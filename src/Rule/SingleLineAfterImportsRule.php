@@ -99,7 +99,14 @@ final class SingleLineAfterImportsRule extends AbstractImportRule
                 continue;
             }
 
+            // The formatter moves a docblock written against the `;` to a line of
+            // its own, and adds no blank line after it, which
+            // `no_blank_lines_after_phpdoc` would remove again.
             $following = $tokens->next($semicolon);
+            if ($tokens->is($semicolon + 1, T_DOC_COMMENT) && !(null !== $following && $tokens->is($following, T_USE))) {
+                continue;
+            }
+
             if (null === $following || !$tokens->is($following, T_USE)) {
                 $newline .= $ending;
             }
