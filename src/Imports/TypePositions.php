@@ -8,9 +8,10 @@ namespace Sanis\MagoSymfony\Imports;
  * Marks where a {@see Buffer} declares types, and its attributes.
  *
  * Roles given: `function-type` to a token of a parameter or return type of a
- * `function`, `type` to one of any other declared type, `catch-type` to one of
- * a `catch`, `type-colon` to the `:` before a return or backing type, and
- * `attribute-name` to the parts of an attribute's name.
+ * `function`, but not of a return type after a `use` list, `type` to one of any
+ * other declared type, `catch-type` to one of a `catch`, `type-colon` to the `:`
+ * before a return or backing type, and `attribute-name` to the parts of an
+ * attribute's name.
  */
 final class TypePositions
 {
@@ -115,6 +116,7 @@ final class TypePositions
         $after = $this->tokens->next($close);
         if ($this->tokens->is($after, T_USE)) {
             $after = $this->tokens->next($this->tokens->blockEnd((int) $this->tokens->next((int) $after)));
+            $role = 'type';
         }
 
         if ($this->tokens->is($after, ':')) {

@@ -14,6 +14,18 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         return 'no_unused_imports';
     }
 
+    public function testDoesNotReadAShortNameInsideAnAccentedWordOfAComment(): void
+    {
+        $file = "<?php\nnamespace N;\n\n%s// Le paiement est reçu.\n";
+
+        $this->assertFixes(sprintf($file, "\n"), sprintf($file, "use function Symfony\\Component\\String\\u;\n\n"));
+    }
+
+    public function testIgnoresTheCaseOfAnAccentedShortNameInAComment(): void
+    {
+        $this->assertAccepts("<?php\nnamespace N;\n\nuse App\\Entity\\Élan;\n\n// Un élan.\n");
+    }
+
     /** PHP-CS-Fixer takes `function b` for a class here, and removes it. */
     public function testKeepsAUsedFunctionOfAGroup(): void
     {

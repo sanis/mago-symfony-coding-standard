@@ -81,6 +81,18 @@ final class FullyQualifiedStrictTypesRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<?php\nnamespace App;\nuse App\\Status as S;\necho Order::Status::LABEL;\n");
     }
 
+    public function testLeavesTheNullableReturnTypeOfAClosureWithAUseList(): void
+    {
+        $this->assertAccepts("<?php\nnamespace App\\Service;\nuse App\\Entity\\User;\n\$f = function (int \$id) use (\$r): ?\\App\\Entity\\User {};\n");
+    }
+
+    public function testShortensOnlyTheFirstReturnTypeOfAClosureWithAUseList(): void
+    {
+        $file = "<?php\nnamespace App\\Service;\nuse App\\Entity\\User;\n\$f = function (int \$id) use (\$r): %s|\\App\\Service\\Guest {};\n";
+
+        $this->assertFixes(sprintf($file, 'User'), sprintf($file, '\\App\\Entity\\User'));
+    }
+
     /** `B` names the template all through the class, also after `"$x}"`. */
     public function testReadsABracketInAStringAsText(): void
     {

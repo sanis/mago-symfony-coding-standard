@@ -19,7 +19,7 @@ final class Preg
      */
     public static function match(string $pattern, string $subject, ?array &$matches = null): bool
     {
-        $result = preg_match($pattern.'u', $subject, $matches);
+        $result = @preg_match($pattern.'u', $subject, $matches);
         if (false === $result) {
             $result = preg_match($pattern, $subject, $matches);
         }

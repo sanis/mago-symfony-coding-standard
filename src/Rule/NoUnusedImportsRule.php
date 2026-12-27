@@ -11,6 +11,7 @@ use Sanis\MagoSymfony\Imports\Imports;
 use Sanis\MagoSymfony\Imports\NamespaceScope;
 use Sanis\MagoSymfony\Imports\Token;
 use Sanis\MagoSymfony\Imports\Usages;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 
 /**
  * PHP-CS-Fixer `no_unused_imports`: removes imports nothing uses, and those of
@@ -145,7 +146,7 @@ final class NoUnusedImportsRule extends AbstractImportRule
                 }
             } elseif (
                 $tokens->isComment($index)
-                && 1 === preg_match('/(?<![[:alnum:]\$_])(?<!\\\\)'.$import->shortName.'(?![[:alnum:]_])/i', $tokens->text($index))
+                && Preg::match('/(?<![[:alnum:]\$_])(?<!\\\\)'.$import->shortName.'(?![[:alnum:]_])/i', $tokens->text($index))
             ) {
                 return true;
             }
