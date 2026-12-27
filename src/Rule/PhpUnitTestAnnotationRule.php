@@ -12,7 +12,7 @@ use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\PhpUnit\TestMethods;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\ClassLike;
-use Sanis\MagoSymfony\Syntax\Rewrite;
+use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -50,100 +50,78 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
-            [$tests, $kept] = $this->plan($tokens, $class);
+            $tests = $this->plan($tokens, $class);
             $own = TestMethods::ownNames($tokens, $class);
-            foreach ($tests as [$index, $docBlock, $new]) {
-                $rewrite = new Rewrite($tokens);
-                if (null !== $new) {
-                    $rewrite->replace($index, $new);
-                }
+            yield from TestMethods::fixes($tokens, $class, $tests, static function (string $docBlock, ClassMember $method, \Closure $declared) use ($tests, $own): string {
+                $index = (int) $method->nameIndex;
+                $follows = array_key_exists($index, $tests);
+                // A method that is not prefixed and keeps its name stays a test only by `@test`.
+                $stripsTag = $follows && (null !== $tests[$index] || str_starts_with((string) $method->name, 'test'));
 
-                $text = $tokens->all[$docBlock]->text;
-                $updated = self::updateDocBlock($text, $class, $kept, $own, isset($kept[strtolower($tokens->all[$index]->text)]));
-                if ($updated !== $text) {
-                    $rewrite->replace($docBlock, $updated);
-                }
-
-                if ([] !== $rewrite->edits()) {
-                    yield $index => $rewrite;
-                }
-            }
+                return self::updateDocBlock($docBlock, $declared, $own, $follows, $stripsTag);
+            });
         }
     }
 
     /**
-     * @return array{list<array{int, int, string|null}>, array<string, true>} the name, docblock and
-     *                                                                        new name of each test
-     *                                                                        method, and the methods that
-     *                                                                        keep a name without `test`
+     * @return array<int, string|null> by name token, the new name of each method with `@test` or the
+     *                                 prefix, or null if it keeps its name
      */
     private function plan(Tokens $tokens, ClassLike $class): array
     {
         $names = TestMethods::names($tokens, $class);
         $referenced = TestMethods::referenced($tokens, $class);
         $tests = [];
-        $kept = [];
         foreach (TestMethods::of($class) as $method) {
             $name = (string) $method->name;
             $prefixed = str_starts_with($name, 'test');
             $docBlock = TestClasses::docBlock($tokens, $method->keyword);
             $tagged = TestMethods::isTagged($tokens, $docBlock);
+            if (null === $docBlock || !$prefixed && !$tagged) {
+                continue;
+            }
 
             $new = null;
             if (!$prefixed) {
                 $new = TestMethods::prefixed($name);
-                if (!$tagged || isset($names[strtolower($new)]) || isset($referenced[strtolower($name)]) || !TestMethods::canRename($name, $new)) {
-                    $kept[strtolower($name)] = true;
+                if (isset($names[strtolower($new)]) || isset($referenced[strtolower($name)]) || !TestMethods::canRename($name, $new)) {
                     $new = null;
                 } else {
                     $names[strtolower($new)] = true;
                 }
             }
 
-            if (null !== $docBlock && ($prefixed || $tagged)) {
-                $tests[] = [(int) $method->nameIndex, $docBlock, $new];
-            }
+            $tests[(int) $method->nameIndex] = $new;
         }
 
-        return [$tests, $kept];
+        return $tests;
     }
 
     /**
-     * @param array<string, true> $kept
-     * @param array<string, true> $own
-     * @param bool                $keepsTag whether the method keeps its name, so `@test` must stay
+     * @param \Closure(string): ?string $declared see {@see TestMethods::fixes()}
+     * @param array<string, true>       $own
+     * @param bool                      $follows  whether a `@depends` naming a method the class does not
+     *                                            declare gets the prefix
      */
-    private static function updateDocBlock(string $docBlock, ClassLike $class, array $kept, array $own, bool $keepsTag): string
+    private static function updateDocBlock(string $docBlock, \Closure $declared, array $own, bool $follows, bool $stripsTag): string
     {
-        $cased = [];
-        foreach (TestMethods::of($class) as $method) {
-            $cased[TestMethods::camelCase((string) $method->name)] = true;
-        }
-
         return implode('', array_map(
-            static function (Line $line) use ($class, $cased, $kept, $own, $keepsTag): string {
+            static function (Line $line) use ($declared, $own, $follows, $stripsTag): string {
                 $content = $line->content;
-                if (!$keepsTag && !str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
+                if ($stripsTag && !str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
                     $content = (string) preg_replace('/ @test(?![\w-])/', '', $content);
                 }
 
                 // Only a method name, maybe cloned or after the class's own name, is one of this class for certain.
                 return (string) preg_replace_callback(
                     '/(@depends[ \t]+(?:(?:!?clone|!?shallowClone) +)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
-                    static function (array $matches) use ($class, $cased, $kept, $own): string {
+                    static function (array $matches) use ($declared, $own, $follows): string {
                         [$match, $tag, $qualifier, $name] = $matches;
-                        if (
-                            '' !== $qualifier
-                            && !isset($own[strtolower($qualifier)])
-                            || str_starts_with($name, 'test')
-                            || isset($kept[strtolower($name)])
-                            || null === $class->method($name)
-                            && isset($cased[TestMethods::camelCase($name)])
-                        ) {
+                        if ('' !== $qualifier && !isset($own[strtolower($qualifier)])) {
                             return $match;
                         }
 
-                        return $tag.TestMethods::prefixed($name);
+                        return $tag.($declared($name) ?? ($follows && !str_starts_with($name, 'test') ? TestMethods::prefixed($name) : $name));
                     },
                     $content,
                 );

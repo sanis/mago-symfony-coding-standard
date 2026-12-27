@@ -14,7 +14,6 @@ use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Declarations;
-use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -49,35 +48,18 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
     {
         $declarations = new Declarations($tokens);
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
-            [$tests, $kept] = $this->plan($tokens, $declarations, $class);
+            $tests = $this->plan($tokens, $declarations, $class);
             $own = TestMethods::ownNames($tokens, $class);
-            foreach ($tests as [$index, $docBlock, $new]) {
-                $rewrite = new Rewrite($tokens);
-                if (null !== $new) {
-                    $rewrite->replace($index, $new);
-                }
-
-                if (null !== $docBlock) {
-                    $text = $tokens->all[$docBlock]->text;
-                    $updated = self::updateDepends($text, $kept, $own);
-                    if ($updated !== $text) {
-                        $rewrite->replace($docBlock, $updated);
-                    }
-                }
-
-                if ([] !== $rewrite->edits()) {
-                    yield $index => $rewrite;
-                }
-            }
+            yield from TestMethods::fixes(
+                $tokens,
+                $class,
+                $tests,
+                static fn (string $docBlock, ClassMember $method, \Closure $declared): string => self::updateDepends($docBlock, $declared, $own, array_key_exists((int) $method->nameIndex, $tests)),
+            );
         }
     }
 
-    /**
-     * @return array{list<array{int, int|null, string|null}>, array<string, true>} the name, docblock and
-     *                                                                             new name of each test
-     *                                                                             method, and the methods
-     *                                                                             that keep their name
-     */
+    /** @return array<int, string|null> by name token, the new name of each test method, or null if it keeps its name */
     private function plan(Tokens $tokens, Declarations $declarations, ClassLike $class): array
     {
         $names = TestMethods::names($tokens, $class);
@@ -93,13 +75,10 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
         }
 
         $tests = [];
-        $kept = [];
         foreach (TestMethods::of($class) as $method) {
             $name = (string) $method->name;
             $docBlock = TestClasses::docBlock($tokens, $method->keyword);
             if (!$this->isTest($tokens, $declarations, $method, $docBlock)) {
-                $kept[strtolower($name)] = true;
-
                 continue;
             }
 
@@ -117,16 +96,15 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                     || !TestMethods::canRename($name, $new)
                 )
             ) {
-                $kept[strtolower($name)] = true;
                 $new = $name;
             } else {
                 $names[$lower] = true;
             }
 
-            $tests[] = [(int) $method->nameIndex, $docBlock, $new === $name ? null : $new];
+            $tests[(int) $method->nameIndex] = $new === $name ? null : $new;
         }
 
-        return [$tests, $kept];
+        return $tests;
     }
 
     private function isTest(Tokens $tokens, Declarations $declarations, ClassMember $method, ?int $docBlock): bool
@@ -188,18 +166,20 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
     }
 
     /**
-     * @param array<string, true> $kept
-     * @param array<string, true> $own
+     * @param \Closure(string): ?string $declared see {@see TestMethods::fixes()}
+     * @param array<string, true>       $own
+     * @param bool                      $follows  whether a `@depends` naming a method the class does not
+     *                                            declare is put in camel case
      */
-    private static function updateDepends(string $docBlock, array $kept, array $own): string
+    private static function updateDepends(string $docBlock, \Closure $declared, array $own, bool $follows): string
     {
-        $update = static function (array $matches) use ($kept, $own): string {
-            foreach (Preg::split('/\s+/', strtolower($matches[2])) as $word) {
-                // `Other::method` names no method of this class.
-                $parts = explode('::', $word);
-                if (isset($kept[2 === count($parts) && isset($own[$parts[0]]) ? $parts[1] : $word])) {
-                    return $matches[0];
-                }
+        $update = static function (array $matches) use ($declared, $own, $follows): string {
+            // `Other::method` names no method of this class.
+            preg_match('/^(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?([a-zA-Z0-9_\x80-\xff]*)/', $matches[2], $named);
+            [$qualifier, $name] = [$named[1] ?? '', $named[2] ?? ''];
+            $new = '' === $qualifier || isset($own[strtolower($qualifier)]) ? $declared($name) : null;
+            if (null === $new ? !$follows : $new === $name) {
+                return $matches[0];
             }
 
             return $matches[1].TestMethods::camelCase($matches[2]).$matches[3];

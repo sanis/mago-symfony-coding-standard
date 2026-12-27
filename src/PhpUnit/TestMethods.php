@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\PhpUnit;
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Declarations;
+use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /** What the rules that rename test methods need to know about a test class. */
@@ -29,6 +30,89 @@ final class TestMethods
             $class->members,
             static fn (ClassMember $member): bool => ClassMember::METHOD === $member->kind,
         )));
+    }
+
+    /**
+     * The fixes of one class. A rename and the `@depends` tags that name the
+     * method are one fix, as are renames whose tags share a docblock: Mago applies
+     * the edits of an issue all or none, so no tag is left to be guessed later.
+     *
+     * @param array<int, string|null>                                          $tests  by name token, the new name of each
+     *                                                                                 method whose docblock the rule reads,
+     *                                                                                 or null if it keeps its name
+     * @param \Closure(string, ClassMember, \Closure(string): ?string): string $update rewrites the docblock of a method.
+     *                                                                                 It asks the closure what a `@depends`
+     *                                                                                 is to say for a name: null if the class
+     *                                                                                 declares no such method.
+     *
+     * @return iterable<int, Rewrite> by name token, one for each method of a fix, the first of which holds it
+     */
+    public static function fixes(Tokens $tokens, ClassLike $class, array $tests, \Closure $update): iterable
+    {
+        /** @var list<array{array<int, true>, array<int, string>}> $fixes the methods and the changes of each */
+        $fixes = [];
+        $join = static function (array $methods, array $changes) use (&$fixes): void {
+            foreach ($fixes as $key => [$others, $done]) {
+                if ([] !== array_intersect_key($methods, $others)) {
+                    $methods += $others;
+                    $changes += $done;
+                    unset($fixes[$key]);
+                }
+            }
+
+            $fixes[] = [$methods, $changes];
+        };
+
+        foreach ($tests as $index => $new) {
+            if (null !== $new) {
+                $join([$index => true], [$index => $new]);
+            }
+        }
+
+        foreach (self::of($class) as $method) {
+            $docBlock = TestClasses::docBlock($tokens, $method->keyword);
+            if (null === $docBlock) {
+                continue;
+            }
+
+            $index = (int) $method->nameIndex;
+            $renamed = isset($tests[$index]) ? [$index => true] : [];
+            $declared = static function (string $name) use ($class, $tests, &$renamed): ?string {
+                $target = $class->method($name);
+                if (null === $target) {
+                    return null;
+                }
+
+                $new = $tests[(int) $target->nameIndex] ?? null;
+                if (null === $new) {
+                    return $name;
+                }
+
+                $renamed[(int) $target->nameIndex] = true;
+
+                return $new;
+            };
+
+            $text = $tokens->all[$docBlock]->text;
+            $updated = $update($text, $method, $declared);
+            if ($updated !== $text) {
+                $join(
+                    [] === $renamed ? [$index => true] : $renamed,
+                    [$docBlock => $updated],
+                );
+            }
+        }
+
+        foreach ($fixes as [$methods, $changes]) {
+            $rewrite = new Rewrite($tokens);
+            foreach ($changes as $index => $text) {
+                $rewrite->replace($index, $text);
+            }
+
+            foreach (array_keys($methods) as $position => $index) {
+                yield $index => 0 === $position ? $rewrite : new Rewrite($tokens);
+            }
+        }
     }
 
     /**

@@ -129,6 +129,25 @@ final class PhpUnitRulesTest extends TestCase
             $file($method('testLogin'), $method('log_in'), str_replace('()', '($a)', $method('testLogsOut', $flagged('testLogin', 'bool')))),
             $file($method('login', $tag), $method('log_in'), str_replace('()', '($a)', $method('testLogsOut', $flagged('login', 'boolean')))),
         ];
+        yield 'a dependency on a name that starts with a capital Test' => [
+            $file($method('testCapital', $attribute), $method('testFour', $depends('testCapital'))),
+            $file($method('TestCapital', $attribute), $method('four', "    /**\n     * @test\n     * @depends TestCapital\n     */\n")),
+        ];
+        yield 'a dependency whose name is one underscore from its own method' => [
+            $file(str_replace('()', '($a)', $method('testIt_works', $flagged('testItWorks', 'bool'))), $method('testItWorks')),
+            $file(
+                str_replace('()', '($a)', $method('testIt_works', "    /**\n     * @test\n     * @depends it_works\n     *\n     * @param boolean \$a the flag\n     */\n")),
+                $method('it_works', $tag),
+            ),
+        ];
+        yield 'several dependencies of one docblock, all renamed' => [
+            $file($method('testOneA'), $method('testTwoB'), $method('testThreeC'), $method('testAll', "    /**\n     * @depends testOneA\n     * @depends clone testTwoB\n     * @depends FooTest::testThreeC\n     */\n")),
+            $file($method('one_a', $tag), $method('two_b', $tag), $method('three_c', $tag), $method('testAll', "    /**\n     * @depends one_a\n     * @depends clone two_b\n     * @depends FooTest::three_c\n     */\n")),
+        ];
+        yield 'a dependency of a method that only an attribute makes a test' => [
+            $file($method('testOne'), $method('checks', $depends('testOne').$attribute)),
+            $file($method('one', $tag), $method('checks', $depends('one').$attribute)),
+        ];
         yield 'a dependency on an inherited method' => [
             $file($method('testTwo', $depends('testItWorks'))),
             $file($method('testTwo', $depends('it_works'))),
