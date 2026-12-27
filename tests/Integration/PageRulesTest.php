@@ -165,6 +165,13 @@ final class PageRulesTest extends TestCase
             $double = new class extends TestCase {
                 public function testIt(): void {}
             };
+            final class ETest extends TestCase {
+                use RequiresVoid;
+                public function testIt(): void {}
+            }
+            final class FTest extends TestCase implements RequiresVoid {
+                public function testIt(): void {}
+            }
             PHP];
         yield 'void on private test helpers' => ['test_helper_void_return', <<<'PHP'
             final class ATest extends AbstractThingTest {
@@ -178,6 +185,10 @@ final class PageRulesTest extends TestCase
                 private function check(): void {}
             }
             trait CTest {
+                private function check(): void {}
+            }
+            final class DTest extends TestCase {
+                use RequiresCheck;
                 private function check(): void {}
             }
             PHP];

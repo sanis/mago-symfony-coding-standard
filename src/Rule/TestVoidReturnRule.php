@@ -9,11 +9,13 @@ use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\PhpUnit\AbstractTestVoidReturnRule;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\PhpUnit\TestMethods;
+use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * The test methods of a class whose parent is known to declare none.
+ * The test methods of a class whose parent is known to declare none, and which
+ * implements no interface.
  */
 final class TestVoidReturnRule extends AbstractTestVoidReturnRule
 {
@@ -38,9 +40,9 @@ final class TestVoidReturnRule extends AbstractTestVoidReturnRule
         return 'Do not add the `void` return type to test methods.';
     }
 
-    protected function overridesNone(SourceFile $file, Tokens $tokens, ClassMember $method, string $parent): bool
+    protected function overridesNone(SourceFile $file, Tokens $tokens, ClassMember $method, ClassLike $class, string $parent): bool
     {
-        if (!in_array($parent, self::BASES, true) || null !== $method->modifier('private', 'protected')) {
+        if (!in_array($parent, self::BASES, true) || $this->implements($tokens, $class) || null !== $method->modifier('private', 'protected')) {
             return false;
         }
 
@@ -72,5 +74,17 @@ final class TestVoidReturnRule extends AbstractTestVoidReturnRule
                 || in_array('PHPUnit\Framework\Attributes\Test', $attributes, true)
                 || TestMethods::isTagged($tokens, TestClasses::docBlock($tokens, $method->keyword))
         );
+    }
+
+    /** An interface may declare the method `void`. */
+    private function implements(Tokens $tokens, ClassLike $class): bool
+    {
+        for ($i = $class->keyword; $i < $class->open; ++$i) {
+            if ($tokens->is($i, T_IMPLEMENTS)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\PhpUnit\AbstractTestVoidReturnRule;
+use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -30,7 +31,7 @@ final class TestHelperVoidReturnRule extends AbstractTestVoidReturnRule
         return 'Do not add the `void` return type to private methods in tests.';
     }
 
-    protected function overridesNone(SourceFile $file, Tokens $tokens, ClassMember $method, string $parent): bool
+    protected function overridesNone(SourceFile $file, Tokens $tokens, ClassMember $method, ClassLike $class, string $parent): bool
     {
         return null !== $method->modifier('private');
     }
