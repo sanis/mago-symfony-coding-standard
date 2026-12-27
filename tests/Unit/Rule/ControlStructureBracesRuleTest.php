@@ -35,6 +35,47 @@ final class ControlStructureBracesRuleTest extends AbstractRuleTestCase
         );
     }
 
+    public function testEnclosesABodyThatStartsWithAParenthesis(): void
+    {
+        $this->assertFixes(
+            <<<'PHP'
+                <?php
+
+                if ($a) { x(); } else { (g()); }
+
+                if ($a) { x(); } else { ($b)->run(); }
+
+                do { (g()); } while ($a);
+
+                PHP,
+            <<<'PHP'
+                <?php
+
+                if ($a) { x(); } else (g());
+
+                if ($a) { x(); } else ($b)->run();
+
+                do (g()); while ($a);
+
+                PHP,
+        );
+    }
+
+    public function testNothingIsLeftToReportAfterFixingThenFormatting(): void
+    {
+        $mago = new MagoWorkspace();
+        $rules = ['symfony/control_structure_braces'];
+        $sources = [
+            'ElseCall' => '<?php if ($a) { x(); } else (g());',
+            'ElseMethod' => '<?php if ($a) { x(); } else ($b)->run();',
+            'Do' => '<?php do (g()); while ($a);',
+        ];
+
+        $formatted = $mago->format($mago->fix($sources, '8.1', $rules, safety: []), '8.1');
+
+        self::assertSame(['ElseCall' => 0, 'ElseMethod' => 0, 'Do' => 0], $mago->report($formatted, '8.1', $rules));
+    }
+
     public function testLeavesAnEmptyBody(): void
     {
         $this->assertAccepts(
