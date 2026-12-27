@@ -54,7 +54,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
             }
         }
 
-        $calls = GlobalFunctionCalls::of($tokens->code);
+        $calls = GlobalFunctionCalls::of($tokens->original);
         $called = [];
         foreach ($calls->all() as $call) {
             $called[$calls->tokens->all[$call->name]->pos] = true;
@@ -84,7 +84,7 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
                 isset($global[Import::CONSTANT][$name])
                 && $usages->isConstant($index)
                 || isset($global[Import::FUNCTION][$lower])
-                && isset($called[$tokens->at($index)->pos])
+                && isset($called[$tokens->token($index)->offset])
                 || isset($global[Import::CLASSLIKE][$lower])
                 && $usages->isClassy($index)
             ) {

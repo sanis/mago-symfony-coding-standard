@@ -25,12 +25,12 @@ return [
     'phpdoc_inline_tag_normalizer' => Entry::extension('phpdoc_inline_tag_normalizer'),
     'phpdoc_no_access' => Entry::extension(
         'phpdoc_no_access',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, such as a cast.',
     ),
     'phpdoc_no_alias_tag' => Entry::extension('phpdoc_no_alias_tag'),
     'phpdoc_no_package' => Entry::extension(
         'phpdoc_no_package',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, such as a cast.',
     ),
     'phpdoc_no_useless_inheritdoc' => Entry::extension('phpdoc_no_useless_inheritdoc', 'Unlike PHP-CS-Fixer, leaves the docblocks of an anonymous class whose constructor arguments hold a brace, as in `new class($a->{\'b\'}) {}`.'),
     'phpdoc_order' => Entry::extension('phpdoc_order'),

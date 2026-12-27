@@ -18,9 +18,9 @@ does.
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |
 | `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |
 | `phpdoc_inline_tag_normalizer` |  | done | this extension | 58 of 58 |  |  |
-| `phpdoc_no_access` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
+| `phpdoc_no_access` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, such as a cast. |
 | `phpdoc_no_alias_tag` | `{"replacements":{"const":"var","link":"see","property-read":"property","property-write":"property","type":"var"}}` | done | this extension | 9 of 9 |  |  |
-| `phpdoc_no_package` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
+| `phpdoc_no_package` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, such as a cast. |
 | `phpdoc_no_useless_inheritdoc` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, leaves the docblocks of an anonymous class whose constructor arguments hold a brace, as in `new class($a->{'b'}) {}`. |
 | `phpdoc_order` | `{"order":["param","return","throws"]}` | done | this extension | 9 of 9 |  |  |
 | `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |

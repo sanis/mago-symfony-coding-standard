@@ -10,11 +10,13 @@ namespace Sanis\MagoSymfony\Rewrite;
  * It offers the operations of PHP-CS-Fixer's `Tokens` that the ported fixers
  * need, with the same meaning: a removed token stays as an empty one, and the
  * searches skip it. Braces, brackets and colons that PHP-CS-Fixer turns into
- * token kinds of their own do not match their character here either.
+ * token kinds of their own do not match their character here either. The import
+ * rules use {@see \Sanis\MagoSymfony\Imports\Buffer}, which tells other things
+ * apart.
  *
  * Modelled on `PhpCsFixer\Tokenizer\Tokens` (MIT, see THIRD_PARTY_NOTICES.md).
  */
-final class Code
+class Code
 {
     private const IGNORED = [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT];
 
@@ -24,7 +26,7 @@ final class Code
     private const OTHER_ROLES = ['dynamic', 'group', 'array', 'type', 'instantiation', 'hook'];
 
     /** @var list<Token> */
-    private array $tokens;
+    protected array $tokens;
 
     private int $change = 0;
 
@@ -34,7 +36,7 @@ final class Code
     public function __construct(
         public readonly string $original,
     ) {
-        $this->tokens = self::tokenize($original);
+        $this->tokens = $this->tokenize($original);
         $this->assignRoles();
     }
 
@@ -282,14 +284,29 @@ final class Code
         return $copies;
     }
 
-    public function text(int $start = 0, ?int $end = null): string
+    public function text(?int $index): string
+    {
+        return null === $index ? '' : $this->tokens[$index]->text ?? '';
+    }
+
+    public function partialCode(int $start, int $end): string
     {
         $text = '';
-        for ($i = $start, $end ??= count($this->tokens) - 1; $i <= $end; ++$i) {
+        for ($i = $start; $i <= $end; ++$i) {
             $text .= $this->tokens[$i]->text;
         }
 
         return $text;
+    }
+
+    /**
+     * What changed, against the code as it was read.
+     *
+     * @return list<array{int, int, string}> start and end offset, and the new text
+     */
+    public function edits(): array
+    {
+        return array_column($this->regions(), 0);
     }
 
     /**
@@ -301,14 +318,28 @@ final class Code
     public function groups(): array
     {
         $regions = [];
+        foreach ($this->regions() as [[$start, $end, $new], $changes]) {
+            [$from, $to, $text] = self::trim(substr($this->original, $start, $end - $start), $new);
+            $regions[] = [[$start + $from, $start + $to, $text], $changes];
+        }
+
+        return $this->group($regions);
+    }
+
+    /**
+     * The parts of the file that differ, each with the changes that touched it.
+     *
+     * @return list<array{array{int, int, string}, list<int>}>
+     */
+    private function regions(): array
+    {
+        $regions = [];
         $start = 0;
         $new = '';
         $changes = [];
         $flush = function (int $end) use (&$regions, &$start, &$new, &$changes): void {
-            $old = substr($this->original, $start, $end - $start);
-            if ($old !== $new) {
-                [$from, $to, $text] = self::trim($old, $new);
-                $regions[] = [[$start + $from, $start + $to, $text], array_keys($changes)];
+            if (substr($this->original, $start, $end - $start) !== $new) {
+                $regions[] = [[$start, $end, $new], array_keys($changes)];
             }
 
             $new = '';
@@ -331,7 +362,7 @@ final class Code
 
         $flush(strlen($this->original));
 
-        return $this->group($regions);
+        return $regions;
     }
 
     /**
@@ -401,7 +432,7 @@ final class Code
     }
 
     /** @param list<int> $skipped */
-    private function sibling(int $index, int $direction, array $skipped): ?int
+    protected function sibling(int $index, int $direction, array $skipped): ?int
     {
         for ($i = $index + $direction; isset($this->tokens[$i]); $i += $direction) {
             $token = $this->tokens[$i];
@@ -419,7 +450,7 @@ final class Code
      *
      * @return list<Token>
      */
-    private static function tokenize(string $code): array
+    protected function tokenize(string $code): array
     {
         try {
             $phpTokens = \PhpToken::tokenize($code, \TOKEN_PARSE);
@@ -437,17 +468,35 @@ final class Code
                 continue;
             }
 
-            $offset = $phpToken->pos;
-            foreach (preg_split('~(\\\\)~', $phpToken->text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
-                $tokens[] = new Token('\\' === $part ? T_NS_SEPARATOR : T_STRING, $part, $offset);
-                $offset += strlen($part);
-            }
+            array_push($tokens, ...self::nameParts($phpToken));
         }
 
         return $tokens;
     }
 
-    private function assignRoles(): void
+    /**
+     * @param int $first the kind of the first part, if it is no separator
+     *
+     * @return list<Token> the parts and separators of a namespaced name
+     */
+    final protected static function nameParts(\PhpToken $name, int $first = T_STRING): array
+    {
+        $tokens = [];
+        $offset = $name->pos;
+        foreach (preg_split('~(\\\\)~', $name->text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $i => $part) {
+            $id = match (true) {
+                '\\' === $part => T_NS_SEPARATOR,
+                0 === $i => $first,
+                default => T_STRING,
+            };
+            $tokens[] = new Token($id, $part, $offset);
+            $offset += strlen($part);
+        }
+
+        return $tokens;
+    }
+
+    protected function assignRoles(): void
     {
         /** @var list<string> $open the roles of the brackets still open */
         $open = [];

@@ -109,16 +109,16 @@ abstract class AbstractImportRule implements Rule
             $text = '';
             $from = $start;
             foreach ($edits as [$editStart, $editEnd, $replacement]) {
-                $text .= substr($tokens->code, $from, $editStart - $from).$replacement;
+                $text .= substr($tokens->original, $from, $editStart - $from).$replacement;
                 $from = $editEnd;
             }
 
-            $text .= substr($tokens->code, $from, $end - $from);
+            $text .= substr($tokens->original, $from, $end - $from);
 
             // Some comments leave PHP-CS-Fixer's way of rewriting nothing that parses.
             // A file this PHP cannot parse to begin with says nothing about the fix.
-            $fixed = substr_replace($tokens->code, $text, $start, $end - $start);
-            if (!Buffer::parses($fixed) && Buffer::parses($tokens->code)) {
+            $fixed = substr_replace($tokens->original, $text, $start, $end - $start);
+            if (!Buffer::parses($fixed) && Buffer::parses($tokens->original)) {
                 continue;
             }
 
@@ -177,13 +177,13 @@ abstract class AbstractImportRule implements Rule
         $number = -1;
         foreach (Imports::indexes($tokens) as $index) {
             $end = $tokens->nextOf($index, ';', T_CLOSE_TAG) ?? $index;
-            $token = $tokens->at($end);
+            $token = $tokens->token($end);
             if (null === $last || $tokens->next($last) !== $index) {
-                $start = (int) $tokens->at($index)->pos;
+                $start = (int) $tokens->token($index)->offset;
                 ++$number;
             }
 
-            $blocks[$number] = [$start, (int) $token->pos + (';' === $token->text ? 1 : 0)];
+            $blocks[$number] = [$start, (int) $token->offset + (';' === $token->text ? 1 : 0)];
             $last = $tokens->is($end, T_CLOSE_TAG) ? $tokens->nextOf($end, T_OPEN_TAG) : $end;
         }
 

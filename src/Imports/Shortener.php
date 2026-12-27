@@ -8,6 +8,7 @@ use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\PhpDoc\TypeExpression;
 use Sanis\MagoSymfony\PhpDoc\TypeNode;
+use Sanis\MagoSymfony\Rewrite\Token;
 
 /**
  * The shortened names of one namespace.
@@ -91,7 +92,7 @@ final class Shortener
         $tokens = $this->tokens;
         $level = 0;
         for ($index = $this->namespace->start; $index <= $this->namespace->end && $index < $tokens->count(); ++$index) {
-            $token = $tokens->at($index);
+            $token = $tokens->token($index);
             if ($tokens->is($index, '{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
                 ++$level;
             } elseif ($tokens->is($index, '}')) {
@@ -117,7 +118,7 @@ final class Shortener
     private function startsName(int $index): bool
     {
         $tokens = $this->tokens;
-        if (!$tokens->is($index, ...self::NAME_PARTS) || $tokens->is($index - 1, Token::NAMESPACE_OPERATOR, ...self::NAME_PARTS)) {
+        if (!$tokens->is($index, ...self::NAME_PARTS) || $tokens->is($index - 1, Buffer::NAMESPACE_OPERATOR, ...self::NAME_PARTS)) {
             return false;
         }
 
@@ -168,10 +169,10 @@ final class Shortener
             return null;
         }
 
-        $start = (int) $this->tokens->at($index)->pos;
-        $last = $this->tokens->at($end);
+        $start = (int) $this->tokens->token($index)->offset;
+        $last = $this->tokens->token($end);
 
-        return [[$start, (int) $last->pos + strlen($last->text), $short], ...$this->claims()];
+        return [[$start, (int) $last->offset + strlen($last->text), $short], ...$this->claims()];
     }
 
     /** @return iterable<list<array{int, int, string}>> */
@@ -192,7 +193,7 @@ final class Shortener
         );
 
         if ($text !== $token->text) {
-            yield [[(int) $token->pos, (int) $token->pos + strlen($token->text), $text], ...$this->claims()];
+            yield [[(int) $token->offset, (int) $token->offset + strlen($token->text), $text], ...$this->claims()];
         }
     }
 

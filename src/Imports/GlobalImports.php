@@ -19,7 +19,7 @@ final class GlobalImports
     {
         $counts = [T_OPEN_TAG => 0, T_INLINE_HTML => 0, T_NAMESPACE => 0];
         for ($index = 0, $count = $tokens->count(); $index < $count; ++$index) {
-            $id = $tokens->at($index)->id;
+            $id = $tokens->token($index)->id;
             $id = T_OPEN_TAG_WITH_ECHO === $id ? T_OPEN_TAG : $id;
             if (isset($counts[$id])) {
                 ++$counts[$id];
