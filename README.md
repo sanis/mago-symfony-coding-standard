@@ -4,7 +4,7 @@ The [Symfony coding standard](https://symfony.com/doc/current/contributing/code/
 for [Mago](https://mago.carthage.software): a formatter and linter configuration,
 and an extension with the rules Mago does not have.
 
-**It does not replace PHP-CS-Fixer yet.** Many of the rules in Symfony's set are
+**It does not replace PHP-CS-Fixer yet.** Some of the rules in Symfony's set are
 still covered only in part or not at all; the numbers are under
 [Coverage](#coverage).
 
@@ -84,14 +84,14 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 99 (36 by the formatter, 3 by built-in Mago rules, 60 by this extension) |
+| done | 148 (36 by the formatter, 3 by built-in Mago rules, 109 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 56 (36 with nothing yet, 20 covered in part) |
+| needs an extension rule | 7 (6 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 4 done, 12 partial, 9 reported without a fix, 16 needing an extension rule (16 with nothing yet, 0 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 5 done, 12 partial, 9 reported without a fix, 15 needing an extension rule (15 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -146,7 +146,14 @@ Elsewhere:
   that a declaration or an import in the same file would take over, and they add
   parentheses or leave a call alone where another operator would split what they
   write.
-- `no-redundant-use` removes an import and leaves the blank lines around it.
+- As PHP-CS-Fixer, `sprintf($a)` becomes `$a`, which differs where `$a` holds a
+  `%`, `sprintf(1)` becomes the number `1`, and a function that takes its
+  argument by reference now gets the variable itself.
+- As PHP-CS-Fixer, `symfony/non_printable_character` removes a zero-width
+  character from a variable name, so the code then uses another variable. This
+  needs `--potentially-unsafe`.
+- As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
+  sorted like any other: `rc` becomes `cr`, which opens the file differently.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
@@ -341,8 +348,9 @@ To port a rule:
 
 1. Add `src/Rule/<Name>Rule.php`. The extension finds it by itself. Its code is
    `symfony/` followed by the PHP-CS-Fixer rule name.
-2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`, and
-   switch off in `config/mago.toml` any built-in rule it replaces.
+2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`.
+   If the rule does the work of a built-in Mago rule, switch that one off in
+   `config/mago.toml`.
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its
    list of known failures with the cause.
 4. Run `composer docs`.
@@ -350,8 +358,11 @@ To port a rule:
 If its fixes overlap with another rule's and the order matters, also give it
 PHP-CS-Fixer's priority in `src/FixerPriority.php`.
 
-On a conflict in `docs/` or in the generated numbers above, take either side and
-run `composer docs`; in the priority list, keep both sides.
+Rules of different groups can still meet in the generated numbers in this
+README, in that list, in shared code such as `src/Syntax/` and `src/Imports/`,
+in `config/mago.toml` and in `map/symfony-page.php`. On a conflict in the
+numbers, take either side and run `composer docs`; in the other files, keep both
+sides' changes.
 
 ## License
 

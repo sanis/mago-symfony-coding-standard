@@ -45,7 +45,7 @@ final class PsrAutoloadingRule extends AbstractCodeRule
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
         $path = '/'.ltrim(str_replace('\\', '/', $context->file->path), '/');
-        if (!str_ends_with($path, '.php') || preg_match('{/(stub|fixture)s?/}i', $path) === 1) {
+        if (!str_ends_with($path, '.php') || 1 === preg_match('{/(stub|fixture)s?/}i', $path)) {
             return;
         }
 
@@ -123,7 +123,7 @@ final class PsrAutoloadingRule extends AbstractCodeRule
     /** Whether a class can be called so. */
     private function canName(string $name): bool
     {
-        if (preg_match('/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/', $name) !== 1 || in_array(strtolower($name), self::RESERVED, true)) {
+        if (1 !== preg_match('/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/', $name) || in_array(strtolower($name), self::RESERVED, true)) {
             return false;
         }
 
