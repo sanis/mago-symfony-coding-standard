@@ -83,11 +83,14 @@ final class DocblockRemovalRulesTest extends TestCase
         foreach ($shapes as $shape => $code) {
             foreach ($combinations as $number => $comments) {
                 for ($split = 0; $split <= count($comments); ++$split) {
-                    $sources["$shape-$number-$split"] = "<?php\n".sprintf(
-                        $code,
-                        implode('', array_slice($comments, 0, $split)),
-                        implode('', array_slice($comments, $split)),
-                    )."\n";
+                    $sources["$shape-$number-$split"] =
+                        "<?php\n"
+                        .sprintf(
+                            $code,
+                            implode('', array_slice($comments, 0, $split)),
+                            implode('', array_slice($comments, $split)),
+                        )
+                        ."\n";
                 }
             }
         }
