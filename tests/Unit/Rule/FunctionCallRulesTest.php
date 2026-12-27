@@ -30,6 +30,8 @@ final class FunctionCallRulesTest extends TestCase
         yield 'native_function_casing' => ['native_function_casing', '$x = StrLen($a) + \STR_PAD($b, 2);', '$x = strlen($a) + \str_pad($b, 2);'];
         yield 'native_function_invocation' => ['native_function_invocation', 'namespace N; $x = count($a) + \json_encode($b) + StrLen($c);', 'namespace N; $x = \count($a) + json_encode($b) + \StrLen($c);'];
         yield 'native_function_invocation in the global namespace' => ['native_function_invocation', '$x = \count($a) + strlen($b);', '$x = count($a) + strlen($b);'];
+        // `global_namespace_import` does not apply to a file with two namespaces.
+        yield 'native_function_invocation of an imported function' => ['native_function_invocation', 'namespace A { use function trim; \trim($a); } namespace B {}', 'namespace A { use function trim; trim($a); } namespace B {}'];
         yield 'no_alias_functions' => ['no_alias_functions', 'namespace N; $x = join(",", $a) . \SizeOf($b);', 'namespace N; $x = implode(",", $a) . \count($b);'];
         yield 'pow_to_exponentiation' => ['pow_to_exponentiation', '$x = pow($a, 2) + \pow($b + 1, -2,);', '$x = $a** 2 + ($b + 1)**( -2);'];
         yield 'pow in pow' => ['pow_to_exponentiation', '$x = pow(pow($a, 2), 3);', '$x = ($a** 2)** 3;'];
@@ -104,6 +106,7 @@ final class FunctionCallRulesTest extends TestCase
         yield 'set_type_to_cast before a logical operator' => ['set_type_to_cast', 'settype($a, "int") or die(); settype($b, "int") and f(); settype($c, "int") xor f(); settype($d, "int") || die();'];
         yield 'native_function_invocation of the function being declared' => ['native_function_invocation', 'namespace N; function json_encode($v) { return \json_encode($v, 4); }'];
         yield 'native_function_invocation under an import' => ['native_function_invocation', 'namespace N; use function Safe\json_encode; $x = \json_encode($v);'];
+        yield 'native_function_invocation where the backslash would be written again' => ['native_function_invocation', 'namespace N; use function trim; $x = \trim($a);'];
         yield 'modernize_strpos in its own replacement' => ['modernize_strpos', 'namespace N; function str_contains($a, $b) { return strpos($a, $b) !== false; }'];
         yield 'no_alias_functions under an import of the new name' => ['no_alias_functions', 'namespace N; use function Foo\count; $x = sizeof($a);'];
         yield 'string_length_to_empty next to a comparison' => ['string_length_to_empty', '$x = strlen($a) > 0 === $b; $y = strlen($a) > 0 == strlen($b) > 0; $z = $b != strlen($a) > 0; $w = 0 < strlen($a) === $b;'];

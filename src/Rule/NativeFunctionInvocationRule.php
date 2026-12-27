@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\Imports\Buffer;
+use Sanis\MagoSymfony\Imports\GlobalImports;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -81,6 +83,7 @@ final class NativeFunctionInvocationRule extends AbstractFunctionCallRule
 
     protected function fixes(GlobalFunctionCalls $calls): iterable
     {
+        $importsGlobals = null;
         foreach ($calls->namespaces() as [$start, $end, $global]) {
             foreach ($calls->all() as $call) {
                 if ($call->name < $start || $call->name > $end) {
@@ -89,6 +92,14 @@ final class NativeFunctionInvocationRule extends AbstractFunctionCallRule
 
                 $qualified = !$global && in_array($call->function, self::COMPILER_OPTIMIZED, true);
                 if ($qualified === $call->qualified || !$qualified && !$calls->reachesGlobal($call->name, $call->function)) {
+                    continue;
+                }
+
+                if (
+                    !$qualified
+                    && $calls->importsUnderItsOwnName($call->function)
+                    && ($importsGlobals ??= GlobalImports::apply(new Buffer(implode('', array_column($calls->tokens->all, 'text')))))
+                ) {
                     continue;
                 }
 

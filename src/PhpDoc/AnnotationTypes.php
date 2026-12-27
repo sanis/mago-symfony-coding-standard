@@ -34,6 +34,11 @@ final class AnnotationTypes
     {
     }
 
+    public static function takesType(string $tag): bool
+    {
+        return in_array($tag, self::TAGS_WITH_TYPES, true);
+    }
+
     /** @return list<Annotation> the annotations whose tag takes a type */
     public static function annotations(DocBlock $doc): array
     {

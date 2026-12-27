@@ -11,12 +11,12 @@ does.
 | --- | --- | --- | --- | --- | --- | --- |
 | `blank_line_between_import_groups` |  | partial | formatter | 12 of 13 |  |  |
 | `clean_namespace` |  | not possible |  | 0 |  | Spaces inside a namespaced name do not parse on PHP 8. |
-| `fully_qualified_strict_types` |  | needs an extension rule |  | 83 |  | Mago's `no-fully-qualified-global-class-like` contradicts `global_namespace_import` and must stay off. |
-| `global_namespace_import` | `{"import_classes":false,"import_constants":false,"import_functions":false}` | needs an extension rule |  | 15 |  |  |
-| `no_leading_import_slash` |  | needs an extension rule |  | 9 |  |  |
+| `fully_qualified_strict_types` |  | done | this extension | 83 of 83 |  | Unlike PHP-CS-Fixer, leaves a name as it is where the short one would mean another class or, in a docblock, a template or type alias, and keeps the backslash that `global_namespace_import` writes, so that the two do not undo each other. Writes no name that would start with `namespace\`, and leaves a name after `::`, which is a member. |
+| `global_namespace_import` | `{"import_classes":false,"import_constants":false,"import_functions":false}` | done | this extension | 15 of 15 |  | Unlike PHP-CS-Fixer, adds the backslash to the type of a by-reference parameter that is variadic or of an arrow function, as in `function f(Foo &...$a)` and `fn(Foo &$a)`. Writes no backslash before a name after `->`, `?->` or `::`, which is a member, nor, in a docblock, into a variable, a quoted string or an array or object key. |
+| `no_leading_import_slash` |  | done | this extension | 9 of 9 |  |  |
 | `no_leading_namespace_whitespace` |  | partial | formatter | 13 of 14 |  |  |
-| `no_unneeded_import_alias` |  | needs an extension rule |  | 7 |  |  |
-| `no_unused_imports` |  | needs an extension rule | `no-redundant-use` | 5 of 68 | 12 | Mago also drops imports from the global namespace that do nothing, and leaves a blank line where an import was. |
-| `ordered_imports` | `{"imports_order":["class","function","const"],"sort_algorithm":"alpha"}` | needs an extension rule | formatter | 37 of 47 | 2 |  |
-| `single_import_per_statement` |  | needs an extension rule | formatter | 13 of 18 | 1 |  |
-| `single_line_after_imports` |  | needs an extension rule | formatter | 23 of 36 | 10 |  |
+| `no_unneeded_import_alias` |  | done | this extension | 7 of 7 |  |  |
+| `no_unused_imports` |  | done | this extension | 68 of 68 |  | Unlike PHP-CS-Fixer, reads the `function` or `const` of each name in a group, so that a used one stays, and counts the type of a by-reference parameter as a use where that one is variadic or of an arrow function, as in `function f(Foo &...$a)` and `fn(Foo &$a)`. Removes an unused import of the file's own namespace once, so that its neighbours are not joined or commented out. Leaves imports alone where removing one would comment out code or another import. |
+| `ordered_imports` | `{"imports_order":["class","function","const"],"sort_algorithm":"alpha"}` | done | this extension | 47 of 47 |  | Unlike PHP-CS-Fixer, leaves imports alone where sorting would not parse, would import something else or would comment out code, and where a comment follows the `}` of a group. |
+| `single_import_per_statement` |  | done | this extension | 18 of 18 |  | Unlike PHP-CS-Fixer, leaves imports alone where splitting them would give code that does not parse or imports something else, or would comment out code. |
+| `single_line_after_imports` |  | done | this extension | 36 of 36 |  | Unlike PHP-CS-Fixer, leaves an import alone that has no `;` and a line comment before its `?>`. |

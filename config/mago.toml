@@ -31,6 +31,7 @@ preserve-breaking-condition-expression = true
 preserve-breaking-binary-expression = true
 preserve-breaking-pipe-expression = true
 preserve-redundant-logical-binary-expression-parentheses = true
+sort-uses = false
 inline-empty-function-braces = false
 inline-empty-method-braces = false
 inline-empty-constructor-braces = false
@@ -55,7 +56,6 @@ no-alternative-syntax = { enabled = true }
 no-empty-comment = { enabled = true }
 no-noop = { enabled = true }
 no-redundant-binary-string-prefix = { enabled = true }
-no-redundant-use = { enabled = true }
 prefer-pre-increment = { enabled = true }
 switch-continue-to-break = { enabled = true }
 
@@ -157,6 +157,8 @@ no-redundant-method-override = { enabled = false }
 no-redundant-nullsafe = { enabled = false }
 no-redundant-parentheses = { enabled = false }
 no-redundant-readonly = { enabled = false }
+# `symfony/no_unused_imports` does its work.
+no-redundant-use = { enabled = false }
 no-redundant-write-visibility = { enabled = false }
 no-redundant-yield-from = { enabled = false }
 no-request-variable = { enabled = false }

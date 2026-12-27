@@ -60,9 +60,9 @@ final class TypeNode
     }
 
     /**
-     * @param \Closure(self): self $callback
+     * @param \Closure(self, string): self $callback gets each type and the text that follows it
      */
-    public function mapTypes(\Closure $callback): self
+    public function mapTypes(\Closure $callback, string $following = ''): self
     {
         $value = $this->value;
         $startIndexOffset = 0;
@@ -73,7 +73,7 @@ final class TypeNode
         ]) {
             $innerValueOrig = $inner->value;
 
-            $inner = $inner->mapTypes($callback);
+            $inner = $inner->mapTypes($callback, substr($this->value, $startIndexOrig + strlen($innerValueOrig)).$following);
 
             if ($inner->value !== $innerValueOrig) {
                 $value = substr_replace(
@@ -91,7 +91,7 @@ final class TypeNode
             ? $this
             : new self($value);
 
-        return $callback($type);
+        return $callback($type, $following);
     }
 
     /**
