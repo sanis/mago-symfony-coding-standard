@@ -47,7 +47,7 @@ Symfony wants Yoda conditions. To write `$value === null` instead:
 
 ```toml
 [linter.rules]
-yoda-conditions = { enabled = false }
+"symfony/yoda_style" = { enabled = false }
 ```
 
 `extends` adds to lists and does not replace them, so switch off single rules
@@ -63,6 +63,8 @@ vendor/bin/mago format
 Mago skips fixes that overlap, such as two on one docblock, so one run of
 `lint --fix` may not be enough. Some fixes, such as replacing function aliases,
 need `--potentially-unsafe`, as PHP-CS-Fixer's risky rules need `--allow-risky`.
+`mago format` can also uncover something for `mago lint`, so repeat both commands
+until `lint` reports nothing.
 
 In CI:
 
@@ -82,14 +84,14 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 137 (36 by the formatter, 3 by built-in Mago rules, 98 by this extension) |
+| done | 148 (36 by the formatter, 3 by built-in Mago rules, 109 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 18 (12 with nothing yet, 6 covered in part) |
+| needs an extension rule | 7 (6 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 4 done, 10 partial, 9 reported without a fix, 18 needing an extension rule (16 with nothing yet, 2 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 5 done, 12 partial, 9 reported without a fix, 15 needing an extension rule (15 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -152,13 +154,12 @@ Elsewhere:
   needs `--potentially-unsafe`.
 - As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
   sorted like any other: `rc` becomes `cr`, which opens the file differently.
-- `yoda-conditions` also swaps comparisons with arrays and function calls that
-  PHP-CS-Fixer leaves, so the plain fix can change behaviour when the call
-  changes the other side, as in `$a[0] === f($a)`. It misses comparisons such as
-  `foo() === 1`.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
+- The extension's worker uses up to 1 GB for very large files, and Mago ends
+  the run when a single file takes longer than its request limit, so exclude
+  very large generated files.
 
 Nine built-in rules stay off because their fixes damage code:
 

@@ -42,18 +42,15 @@ inline-empty-classlike-braces = false
 integrations = ["symfony"]
 
 [linter.rules]
-# Symfony wants Yoda conditions. To write `$value === null` instead, set
-# `yoda-conditions = { enabled = false }` in your own file.
-yoda-conditions = { enabled = true }
+# Symfony wants Yoda conditions, which `symfony/yoda_style` of the extension
+# writes. To write `$value === null` instead, set
+# `"symfony/yoda_style" = { enabled = false }` in your own file.
 
 # Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }
-block-statement = { enabled = true }
 deprecated-switch-semicolon = { enabled = true }
-no-alternative-syntax = { enabled = true }
 no-empty-comment = { enabled = true }
-no-noop = { enabled = true }
 no-redundant-binary-string-prefix = { enabled = true }
 prefer-pre-increment = { enabled = true }
 switch-continue-to-break = { enabled = true }
@@ -74,6 +71,10 @@ trait-name = { enabled = true, psr = true }
 variable-name = { enabled = true, camel = true, either = false }
 
 # Rules of the extension do the work of these, as PHP-CS-Fixer does it.
+block-statement = { enabled = false }
+no-alternative-syntax = { enabled = false }
+no-noop = { enabled = false }
+yoda-conditions = { enabled = false }
 deprecated-cast = { enabled = false }
 deprecated-shell-execute-string = { enabled = false }
 explicit-nullable-param = { enabled = false }

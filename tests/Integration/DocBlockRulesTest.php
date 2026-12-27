@@ -27,7 +27,7 @@ final class DocBlockRulesTest extends TestCase
         foreach ($files as $file) {
             // Mago's own package is left out, as its content follows the installed version,
             // and fixtures, among which are files built to be pathologically large.
-            if ($file->getExtension() !== 'php' || preg_match('~/(carthage-software|Fixtures)/~', $file->getPathname()) === 1) {
+            if ('php' !== $file->getExtension() || 1 === preg_match('~/(carthage-software|Fixtures)/~', $file->getPathname())) {
                 continue;
             }
 

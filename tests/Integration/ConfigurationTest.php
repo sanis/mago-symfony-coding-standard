@@ -151,6 +151,55 @@ final class ConfigurationTest extends TestCase
                 (new Checker())->testIt();
 
                 PHP,
+            'g g inner ' => <<<'PHP'
+                <?php
+
+                function labels($a, $b)
+                {
+                    if ($a) if ($b) l: echo 'g ';
+                    if ($a) return; else m: echo '';
+                }
+
+                function dangling($a, $b)
+                {
+                    if ($a) if ($b) echo 'inner '; else {} else echo 'outer ';
+                }
+
+                labels(false, false);
+                if (true):
+                    labels(true, false);
+                endif;
+                dangling(true, false);
+                dangling(true, true);
+
+                PHP,
+            'ran 0 no,three,two,three,' => <<<'PHP'
+                <?php
+
+                function pick($a)
+                {
+                    foreach ([] as $b)
+                        if ($a) continue;
+                        else echo 'never';
+
+                    if ($a) {
+                        $a or exit;
+                    } else {
+                        echo 'no,';
+                    }
+
+                    if ($a == 1) return; else if ($a == 2): echo 'two,'; else: echo 'three,'; endif;
+                    return;
+                }
+
+                $i = 0;
+                do $i++; while ($i < 0);
+                echo 'ran ', count([]) === 0 ? '0 ' : '1 ';
+                pick(0);
+                pick(2);
+                pick(3);
+
+                PHP,
         ];
 
         $results = (new MagoWorkspace())->recipe(array_values($programs), '8.5');

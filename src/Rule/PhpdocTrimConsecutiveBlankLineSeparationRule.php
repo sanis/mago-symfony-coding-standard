@@ -106,7 +106,7 @@ final class PhpdocTrimConsecutiveBlankLineSeparationRule extends AbstractDocBloc
     private function lastContentBefore(DocBlock $doc, int $before): ?int
     {
         for ($index = $before - 1; $index >= 0; --$index) {
-            if ($doc->getLine($index)?->containsUsefulContent() === true) {
+            if (true === $doc->getLine($index)?->containsUsefulContent()) {
                 return $index;
             }
         }

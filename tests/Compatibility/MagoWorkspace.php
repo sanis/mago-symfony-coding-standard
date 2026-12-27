@@ -17,8 +17,11 @@ final class MagoWorkspace
 
     private readonly string $worker;
 
-    public function __construct(?string $worker = null)
-    {
+    /** @param list<string> $phpOptions options for the PHP that runs the worker */
+    public function __construct(
+        ?string $worker = null,
+        private readonly array $phpOptions = [],
+    ) {
         $this->root = dirname(__DIR__, 2);
         $this->worker = $worker ?? $this->root.'/bin/worker.php';
     }
@@ -218,7 +221,7 @@ final class MagoWorkspace
     {
         $recommended = (string) file_get_contents($this->root.'/config/mago.toml');
         // The recommended file points at the installed package; here it is the repository itself.
-        $worker = json_encode([PHP_BINARY, $this->worker], JSON_UNESCAPED_SLASHES);
+        $worker = json_encode([PHP_BINARY, ...$this->phpOptions, $this->worker], JSON_UNESCAPED_SLASHES);
         $recommended = preg_replace('/^command = .*$/m', 'command = '.$worker, $recommended, 1, $count);
         if (1 !== $count) {
             throw new \RuntimeException('config/mago.toml has no extension host command.');

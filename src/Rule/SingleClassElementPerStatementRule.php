@@ -122,6 +122,6 @@ final class SingleClassElementPerStatementRule extends AbstractCodeRule
 
         $space = $tokens->all[$first - 1]->text;
 
-        return preg_match('/\r?\n/', $space, $matches) === 1 ? $matches[0].trim($space, "\r\n") : $space;
+        return 1 === preg_match('/\r?\n/', $space, $matches) ? $matches[0].trim($space, "\r\n") : $space;
     }
 }

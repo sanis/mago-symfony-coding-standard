@@ -225,7 +225,7 @@ final class Buffer
         for ($i = $open, $count = count($this->tokens); $i < $count; ++$i) {
             if ($this->is($i, ...$openings)) {
                 ++$depth;
-            } elseif ($this->is($i, $closing) && --$depth === 0) {
+            } elseif ($this->is($i, $closing) && 0 === --$depth) {
                 return $i;
             }
         }
