@@ -84,9 +84,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 148 (36 by the formatter, 3 by built-in Mago rules, 109 by this extension) |
+| done | 154 (36 by the formatter, 3 by built-in Mago rules, 115 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 7 (6 with nothing yet, 1 covered in part) |
+| needs an extension rule | 1 (0 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
@@ -154,6 +154,9 @@ Elsewhere:
   needs `--potentially-unsafe`.
 - As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
   sorted like any other: `rc` becomes `cr`, which opens the file differently.
+- With `--potentially-unsafe`, `symfony/php_unit_test_annotation` renames test
+  methods, abstract ones included, as PHP-CS-Fixer: a subclass that implements
+  one under the old name without a docblock then no longer does.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
 - Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
@@ -161,7 +164,7 @@ Elsewhere:
   the run when a single file takes longer than its request limit, so exclude
   very large generated files.
 
-Nine built-in rules stay off because their fixes damage code:
+Eight built-in rules stay off because their fixes damage code:
 
 - `no-is-null` can drop parentheses the code needs.
 - `braced-string-interpolation` rewrites `"$name"`.
@@ -173,8 +176,6 @@ Nine built-in rules stay off because their fixes damage code:
 - `no-redundant-else` moves a function or class declared in the `else` up a
   level, where PHP declares it before the condition is checked.
 - `prefer-self-return-type` can cause a fatal error when a closure is rebound.
-- `use-specific-assertions` rewrites a test class's own `assertSame()` and drops
-  assertion messages.
 - `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run.
 
 ## Symfony applications
