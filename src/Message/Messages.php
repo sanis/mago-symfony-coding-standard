@@ -57,7 +57,6 @@ final class Messages
         'Symfony\\Component\\Config\\Exception\\FileLoaderLoadException',
         'Symfony\\Component\\Config\\Exception\\LoaderLoadException',
         'Symfony\\Component\\Console\\ArgumentResolver\\Exception\\ResolverNotFoundException',
-        'Symfony\\Component\\Console\\Exception\\RunCommandFailedException',
         'Symfony\\Component\\DependencyInjection\\Exception\\InvalidParameterTypeException',
         'Symfony\\Component\\DependencyInjection\\Exception\\ParameterNotFoundException',
         'Symfony\\Component\\DependencyInjection\\Exception\\ServiceCircularReferenceException',

@@ -44,7 +44,7 @@ final class LicenseHeaderRule extends AbstractReportRule
         $tokens = new Tokens($file->contents);
         for ($i = 0, $count = count($tokens->all); $i < $count; ++$i) {
             if ($tokens->is($i, T_COMMENT, T_DOC_COMMENT)) {
-                if (1 === preg_match('/license|copyright/i', $tokens->all[$i]->text)) {
+                if (1 === preg_match('/licen[cs]e|copyright|\\(c\\)|©/i', $tokens->all[$i]->text)) {
                     return;
                 }
             } elseif ($tokens->is($i, T_DECLARE)) {

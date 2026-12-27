@@ -13,8 +13,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * Only the tags of the PHPDoc reference, the generics of static analysers
  * without `@template-covariant`, and `@psalm-return`.
  *
- * A tag that starts with a capital or holds a `\` is an annotation of a
- * library, such as `@ORM\Entity`, and is not reported.
+ * A tag that starts with a capital, holds a `\` or is followed by `(` may be an
+ * annotation of a library, such as `@ORM\Entity`, and is not reported.
  */
 final class PhpdocReferenceTagsRule extends AbstractReportRule
 {

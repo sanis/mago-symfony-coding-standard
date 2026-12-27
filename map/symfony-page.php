@@ -62,19 +62,19 @@ return [
                 '<?php throw new \\RuntimeException(sprintf(\'Cannot read "%s".\', $path));',
                 '<?php throw new \\RuntimeException(\'Cannot read \'.$path);',
             )
-            ->noting('A message here is that of an exception created where it is thrown: its first argument, apart from a status code, where that is written as a string, or its `message:` argument. For a class not named like one of PHP\'s own exceptions it has to hold a space and be the only string. Symfony\'s exceptions that build a longer message around their argument, or take something else first, are known. Messages assigned or returned first, made by a factory, or passed to `trigger_error()` or `trigger_deprecation()` are not read. Off in the preset: about one in eight Symfony 8.2 messages that take a value are built otherwise.', inPart: true),
+            ->noting('A message here is that of an exception created where it is thrown: its first argument, apart from a status code, where that is written as a string, or its `message:` argument. For a class not named like one of PHP\'s own exceptions it has to hold a space and be the only string. Symfony\'s exceptions that build a longer message around their argument, or take something else first, are known. Messages assigned or returned first, made by a factory, thrown from within parentheses, as in `throw (new …)`, or passed to `trigger_error()` or `trigger_deprecation()` are not read. Off in the preset: about one in eight Symfony 8.2 messages that take a value are built otherwise.', inPart: true),
         PageItem::notChecked('No backticks in messages; names are quoted with double quotes.', Entry::reportedByExtension('exception_message_quotes'))
             ->proven(
                 '<?php throw new \\LogicException(\'The "foo" option is missing.\');',
                 '<?php throw new \\LogicException(\'The `foo` option is missing.\');',
             )
-            ->noting('Messages as above. Single quotes are reported only around a value, as in `\'%s\'`, and not in quoted code.', inPart: true),
+            ->noting('Messages as above. Single quotes are reported only around a value, as in `\'%s\'`. After an open bracket or an assignment they are taken for quoted code, so `(expected \'%s\')` is left alone.', inPart: true),
         PageItem::notChecked('Messages start with a capital letter and end with a dot.', Entry::reportedByExtension('exception_message_capital exception_message_dot'))
             ->proven(
                 '<?php throw new \\LogicException(\'The option is missing.\');',
                 '<?php throw new \\LogicException(\'the option is missing\');',
             )
-            ->noting('Messages as above. A first word that is no plain word, such as `json_decode()`, and a value at either end are not judged. Questions are left alone: none of the 53 in Symfony 8.2 has a dot after the question mark. On in the preset: outside its tests Symfony 8.2 follows the dot almost everywhere (29 of 5,578 messages have none). Most messages without one are in the tests (187 of 1,068 there), which nobody reads as an error.', inPart: true),
+            ->noting('Messages as above. A first word that is no plain word, such as `json_decode()`, and a value at either end are not judged. The capital is only asked for where a space follows the first word, so not in `\'missing: \'.$name` or `\'invalid, sorry.\'`. Questions are left alone: none of the 53 in Symfony 8.2 has a dot after the question mark. On in the preset: outside its tests Symfony 8.2 follows the dot almost everywhere (29 of 5,578 messages have none). Most messages without one are in the tests (187 of 1,068 there), which nobody reads as an error.', inPart: true),
         PageItem::notChecked('`get_debug_type()`, not `::class`, for class names in messages.', Entry::reportedByExtension('exception_message_debug_type'))
             ->proven(
                 '<?php throw new \\LogicException(sprintf(\'No "%s" here.\', get_debug_type($value)));',
@@ -143,7 +143,7 @@ return [
                 '<?php /** @param list<string> $names */ function f(array $names) {}',
                 '<?php /** @psalm-param non-empty-list<string> $names'."\n".' * @param non-empty-string $name */ function f(array $names, string $name) {}',
             )
-            ->noting('Both rules are off in the preset. `phpdoc_reference_tags`: Symfony 8.2 writes `@experimental` 244 times, and `@param-immediately-invoked-callable` and type aliases such as `@psalm-type`. Annotations that start with a capital or hold a `\\` are left alone. `phpdoc_reference_types`: about one in twelve of its typed tags uses a shape or another type of static analysers. Only shapes, integer ranges, hyphenated names and conditional types outside `@psalm-return` are reported, as a plain word may name a class. The types in `@template` bounds, `@method` and tags such as `@phpstan-param`, `@phpstan-return` and `@psalm-var` are not read.', inPart: true),
+            ->noting('Both rules are off in the preset. `phpdoc_reference_tags`: Symfony 8.2 writes `@experimental` 244 times, and `@param-immediately-invoked-callable` and type aliases such as `@psalm-type`. Annotations that start with a capital, hold a `\\` or are followed by `(` are left alone. `phpdoc_reference_types`: about one in twelve of its typed tags uses a shape or another type of static analysers. Only shapes, integer ranges, hyphenated names and conditional types outside `@psalm-return` are reported, as a plain word may name a class. The types in `@template` bounds, `@method` and tags such as `@phpstan-param`, `@phpstan-return` and `@psalm-var` are not read.', inPart: true),
         PageItem::checkedBy('Annotations grouped by type, with a blank line between groups.', 'phpdoc_separation')
             ->noting('Annotations of one type that start out apart, such as two `@see`, are not moved together.', inPart: true),
         PageItem::notChecked('No `@return` when a method returns nothing.', Entry::reportedByExtension('phpdoc_return_void'))

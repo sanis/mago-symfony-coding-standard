@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\PhpDoc\Annotation;
+use Sanis\MagoSymfony\PhpDoc\Line;
 use Sanis\MagoSymfony\PhpDoc\Tags;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -68,7 +70,8 @@ final class PhpdocReferenceTypesRule extends AbstractReportRule
                 continue;
             }
 
-            $type = $annotation->getTypesContent();
+            $content = (string) preg_replace('/(?<![\w\\\\-])non-empty-(array|list)(?=\h*\{)/i', '$1', $annotation->getContent());
+            $type = (new Annotation([new Line($content)], 0))->getTypesContent();
             if (null === $type) {
                 continue;
             }
@@ -88,7 +91,7 @@ final class PhpdocReferenceTypesRule extends AbstractReportRule
             return 'a conditional type outside `@psalm-return`';
         }
 
-        if (1 === preg_match('/(?<![\w\\\\-])(?:array|list|object|non-empty-array|non-empty-list)\{/i', $type)) {
+        if (1 === preg_match('/(?<![\w\\\\-])(?:array|list|object)\h*\{/i', $type)) {
             return 'a shape';
         }
 

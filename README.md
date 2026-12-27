@@ -40,8 +40,9 @@ The preset sets up the formatter, loads the extension and turns on the lint
 rules that stand for something in the Symfony standard. It switches off every
 other rule Mago runs by default, except the two that report a format-ignore
 marker with no effect. It also leaves off the extension's rules that Symfony's
-own code often does not follow; [docs/symfony-page.md](docs/symfony-page.md)
-says which. Turn any rule that is off back on in your own file.
+own code often does not follow, and the one whose requirement is about Symfony's
+own repository; [docs/symfony-page.md](docs/symfony-page.md) says which. Turn any
+rule that is off back on in your own file.
 
 The formatter leaves imports in their order: `symfony/ordered_imports` sorts
 them, as PHP-CS-Fixer does, when `mago lint --fix` runs.

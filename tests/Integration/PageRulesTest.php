@@ -503,6 +503,7 @@ final class PageRulesTest extends TestCase
             throw new \LogicException(sprintf('The option "%s"', $name)); // !
             throw new \LogicException(sprintf('The option of %s is at 100%%', $name)); // !
             throw new \LogicException($name.' is missing'); // !
+            throw new \Symfony\Component\Console\Exception\RunCommandFailedException('the command failed without a dot', $context); // !
             PHP];
         yield 'messages ending as they may' => ['exception_message_dot', <<<'PHP'
             throw new \LogicException('The option is missing.');
@@ -648,6 +649,11 @@ final class PageRulesTest extends TestCase
              * @param positive-int|null $d // !
              * @param int<0, max> $e // !
              * @param ($a is null ? int : string) $f // !
+             * @param non-empty-array{a: int} $g // !
+             * @param non-empty-list{int} $h // !
+             * @param list<non-empty-array{a: int}> $i // !
+             * @param array {a: int} $j // !
+             * @param non-empty-array {a: int} $k // !
              */
             function a() {}
             /** @var key-of<self::ALL> $g */ // !
@@ -663,6 +669,7 @@ final class PageRulesTest extends TestCase
              * @param pure-callable(): int $e
              * @param 'non-empty'|"a{b" $f
              * @param Foo[]|static|$this|iterable|null $g
+             * @param array $h not a non-empty-array{a: int}
              * @psalm-return ($a is null ? int : string)
              * @phpstan-return non-empty-string
              */
@@ -769,6 +776,18 @@ final class PageRulesTest extends TestCase
             namespace App;
 
             interface A {}
+            PHP];
+        yield 'a licence in British spelling' => ['license_header', <<<'PHP'
+            /* This file is released under the MIT licence. */
+            namespace App;
+            PHP];
+        yield 'a copyright written as (c)' => ['license_header', <<<'PHP'
+            // (C) Acme
+            namespace App;
+            PHP];
+        yield 'a copyright sign' => ['license_header', <<<'PHP'
+            /* © Acme */
+            namespace App;
             PHP];
         yield 'a configuration file' => ['license_header', <<<'PHP'
             return static function (array $config): array {
