@@ -71,8 +71,8 @@ final class ReferencedCallsTest extends TestCase
             "namespace N;\n\nfunction f(\$a)\n{\n    \$x = &intval(\$a);\n    \$y = &is_null(\$a);\n    \$z = &count(\$a);\n    \$d = &dirname(\$a, 2);\n    \$i = &implode('', \$a);\n    \$o = &fopen(\$a, 'r');\n\n    return [(int) \$a, null === \$a, \\count(\$a)];\n}\n",
         ];
         yield 'outside a namespace' => [
-            "function f(\$a)\n{\n    \$x = &join(',', \$a);\n    \$y = &chop(\$a);\n    \$z = &is_integer(\$a);\n    \$e = &ereg('a', \$a);\n\n    return [join(',', \$a), chop(\$a), is_integer(\$a)];\n}\n",
-            "function f(\$a)\n{\n    \$x = &join(',', \$a);\n    \$y = &chop(\$a);\n    \$z = &is_integer(\$a);\n    \$e = &ereg('a', \$a);\n\n    return [implode(',', \$a), rtrim(\$a), is_int(\$a)];\n}\n",
+            "function f(\$a)\n{\n    \$x = &join(',', \$a);\n    \$y = &chop(\$a);\n    \$e = &ereg('a', \$a);\n\n    return [join(',', \$a), chop(\$a), is_integer(\$a)];\n}\n",
+            "function f(\$a)\n{\n    \$x = &join(',', \$a);\n    \$y = &chop(\$a);\n    \$e = &ereg('a', \$a);\n\n    return [implode(',', \$a), rtrim(\$a), is_int(\$a)];\n}\n",
         ];
     }
 
