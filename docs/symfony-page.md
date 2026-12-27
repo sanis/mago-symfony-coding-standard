@@ -14,13 +14,13 @@ Written by `composer docs` from `map/symfony-page.php`.
 | Yoda conditions when comparing a variable with an expression. | done | `yoda_style` (done) |  |
 | A comma after the last item of a multi-line array. | partial | `trailing_comma_in_multiline` (partial) |  |
 | A blank line before `return`, unless it is alone in its block. | partial | `blank_line_before_statement` (partial) |  |
-| `return null;` for a nullable value, `return;` in a `void` function. | needs an extension rule |  |  |
-| No `void` return type on methods in tests. | needs an extension rule |  |  |
+| `return null;` for a nullable value, `return;` in a `void` function. | partial | `symfony/return_null` (no fix) | With a native return type PHP refuses the wrong form itself. Without one, only functions whose docblock or other returns show what they are. |
+| No `void` return type on methods in tests. | partial | `symfony/test_void_return`, `symfony/test_helper_void_return` (no fix) | A method that overrides a `void` one must keep the type, so only two kinds are reported. `test_void_return`: test methods of classes that extend `TestCase`, `KernelTestCase` or `WebTestCase`; none of the about 34,000 test methods of Symfony 8.2 has `void`, though the demo application's have it. `test_helper_void_return`: private methods of tests; off in the preset, as Symfony 8.2 types 156 of them `void`. |
 | Braces around every control structure body. | partial | `control_structure_braces` (done) | No braces and no report for a labelled statement. |
 | One class per file, private helper classes aside. | reported | `single-class-per-file` (no exact fix) | Mago reports helper classes too. |
 | Parent class and interfaces on the line of the class name. | partial | `class_definition` (partial) |  |
-| Properties before methods. | needs an extension rule |  | PHP-CS-Fixer's `ordered_class_elements` only orders trait imports in Symfony's set. |
-| Public, then protected, then private methods; constructor, `setUp()` and `tearDown()` first. | needs an extension rule |  |  |
+| Properties before methods. | reported | `symfony/class_member_order` (no fix) | PHP-CS-Fixer's `ordered_class_elements` only orders trait imports in Symfony's set. |
+| Public, then protected, then private methods; constructor, `setUp()` and `tearDown()` first. | reported | `symfony/class_member_order`, `symfony/method_visibility_order` (no fix) | `class_member_order` reports a late constructor, `setUp()` or `tearDown()`. `method_visibility_order` reports the order by visibility; it is off in the preset, as about one in five Symfony 8.2 classes with methods of several visibilities orders them otherwise. |
 | Arguments on one line with the name, except promoted constructor properties, one per line. | partial | `method_argument_space` (done) | Disagreement: Symfony's set keeps arguments written over several lines (`on_multiline: ignore`). |
 | Parentheses when instantiating a class. | partial | `new_with_parentheses` (partial) | Disagreement: Symfony's set removes them for anonymous classes. |
 | Exception and error messages built with `sprintf()`. | needs an extension rule |  |  |
@@ -39,13 +39,13 @@ Written by `composer docs` from `map/symfony-page.php`.
 | camelCase variables, functions, methods and arguments. | reported | `variable-name`, `function-name`, `method-name`, `property-name` (no exact fix) |  |
 | snake_case configuration parameters, route names and Twig variables. | not possible |  | They are values in YAML, Twig and PHP strings, which a linter cannot tell from other strings. |
 | SCREAMING_SNAKE_CASE constants. | reported | `constant-name` (no exact fix) |  |
-| UpperCamelCase enumeration cases. | needs an extension rule |  |  |
+| UpperCamelCase enumeration cases. | partial | `symfony/enum_case_name` (no fix) | A name in capitals only, such as `GET`, may be an acronym and is not reported. |
 | Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names. | reported | `class-name`, `interface-name`, `trait-name`, `enum-name` (no exact fix) | A missing namespace is not reported. |
 | Abstract classes prefixed `Abstract`, PHPUnit test cases aside. | reported | `class-name` (no exact fix) | Mago reports `*TestCase` classes too. |
 | Interfaces suffixed `Interface`. | reported | `interface-name` (no exact fix) |  |
 | Traits suffixed `Trait`. | reported | `trait-name` (no exact fix) |  |
-| No other suffixes for classes and enumerations. | needs an extension rule |  |  |
-| Exceptions suffixed `Exception`. | needs an extension rule |  |  |
+| No other suffixes for classes and enumerations. | partial | `symfony/no_enum_suffix` (no fix) | Only `Enum` on an enumeration. Whether another ending is a suffix or part of the name cannot be told: `SourceClass` is about a source class. |
+| Exceptions suffixed `Exception`. | reported | `symfony/exception_suffix` (no fix) | A class whose parent ends in `Exception` is taken for one; subclasses of `Error` are not. |
 | Attributes about service configuration prefixed `As`. | not possible |  | What an attribute is for cannot be read from its code. |
 | Attributes about controller arguments prefixed `Map`. | not possible |  | What an attribute is for cannot be read from its code. |
 | UpperCamelCase PHP file names. | reported | `file-name` (no exact fix) | A file named after its class, whose name is checked above. `symfony/psr_autoloading` renames the class, so a mismatch can be reported by both. |

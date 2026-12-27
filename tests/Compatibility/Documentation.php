@@ -105,7 +105,7 @@ final class Documentation
         $mechanism = match ($entry->status) {
             Status::Formatter => 'formatter',
             Status::Builtin => $rules.($entry->fixes ? '' : ' (no exact fix)'),
-            Status::Extension => 'this extension',
+            Status::Extension => $entry->fixes ? 'this extension' : $rules.' (no fix)',
             Status::Planned, Status::Impossible => '',
         };
         if ($entry->potentiallyUnsafe) {
@@ -146,7 +146,7 @@ final class Documentation
             return match ($item->own->status) {
                 Status::Planned => Coverage::NEEDS_RULE,
                 Status::Impossible => Coverage::IMPOSSIBLE,
-                default => $item->own->fixes ? Coverage::DONE : 'reported',
+                default => $item->inPart ? Coverage::PARTIAL : ($item->own->fixes ? Coverage::DONE : 'reported'),
             };
         }
 

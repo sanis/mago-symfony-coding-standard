@@ -268,7 +268,7 @@ final class MagoWorkspace
                 file_put_contents($file, $source);
             }
 
-            file_put_contents($directory.'/mago.toml', $this->configuration($php).$settings);
+            file_put_contents($directory.'/mago.toml', self::merged($this->configuration($php), $settings));
             $run($directory);
 
             $results = [];
@@ -286,6 +286,17 @@ final class MagoWorkspace
             rmdir($directory.'/src');
             rmdir($directory);
         }
+    }
+
+    /** TOML allows one table per rule, so added ones take the place of the file's lines. */
+    private static function merged(string $configuration, string $settings): string
+    {
+        preg_match_all('~^\[linter\.rules\."([^"]+)"\]$~m', $settings, $tables);
+        foreach ($tables[1] as $code) {
+            $configuration = (string) preg_replace(sprintf('~^"%s" = .*\n~m', preg_quote($code, '~')), '', $configuration);
+        }
+
+        return $configuration.$settings;
     }
 
     private function configuration(string $php): string

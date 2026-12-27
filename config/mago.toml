@@ -46,6 +46,11 @@ integrations = ["symfony"]
 # writes. To write `$value === null` instead, set
 # `"symfony/yoda_style" = { enabled = false }` in your own file.
 
+# Rules of the extension for the Symfony coding standard page that are off,
+# because Symfony's own code often does otherwise; see `docs/symfony-page.md`.
+"symfony/method_visibility_order" = { enabled = false }
+"symfony/test_helper_void_return" = { enabled = false }
+
 # Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }

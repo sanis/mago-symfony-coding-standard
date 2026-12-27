@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Rule;
+
+use Mago\Sdk\Span;
+use Mago\Sdk\Syntax\Node;
+use Mago\Sdk\Syntax\NodeKind;
+use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\Syntax\AbstractReportRule;
+use Sanis\MagoSymfony\Syntax\Nodes;
+use Sanis\MagoSymfony\Syntax\Tokens;
+
+/**
+ * `return null;` where a function returns a value or null, `return;` where it
+ * returns nothing.
+ *
+ * A native return type leaves nothing to say: PHP refuses to compile the wrong
+ * form. Without one, the docblock or the other returns have to show which the
+ * function is.
+ */
+final class ReturnNullRule extends AbstractReportRule
+{
+    private const FUNCTIONS = [NodeKind::Function, NodeKind::Method, NodeKind::Closure];
+
+    /** Where a `return` or `yield` stops belonging to what is around it. */
+    private const SCOPES = [NodeKind::Function, NodeKind::Method, NodeKind::Closure, NodeKind::ArrowFunction, NodeKind::PropertyHook];
+
+    /** Expressions that cannot be what a call of a `void` function gives. */
+    private const VALUES = [
+        NodeKind::Access,
+        NodeKind::AnonymousClass,
+        NodeKind::Array,
+        NodeKind::ArrayAccess,
+        NodeKind::ArrowFunction,
+        NodeKind::Assignment,
+        NodeKind::Binary,
+        NodeKind::Clone,
+        NodeKind::Closure,
+        NodeKind::CompositeString,
+        NodeKind::ConstantAccess,
+        NodeKind::Instantiation,
+        NodeKind::LegacyArray,
+        NodeKind::Literal,
+        NodeKind::MagicConstant,
+        NodeKind::UnaryPostfix,
+        NodeKind::UnaryPrefix,
+        NodeKind::Variable,
+    ];
+
+    protected function code(): string
+    {
+        return 'return_null';
+    }
+
+    protected function name(): string
+    {
+        return 'Return null';
+    }
+
+    protected function description(): string
+    {
+        return 'Write `return null;` for a nullable value and `return;` where nothing is returned.';
+    }
+
+    protected function reports(SourceFile $file): iterable
+    {
+        $tokens = new Tokens($file->contents);
+        $nodes = new Nodes($tokens, $file);
+
+        $returns = [];
+        foreach ($nodes->of(NodeKind::Return) as $return) {
+            $scope = $this->scope($file, $return);
+            if (null !== $scope) {
+                $returns[$scope->id][] = $return;
+            }
+        }
+
+        if ([] === $returns) {
+            return;
+        }
+
+        $generators = [];
+        foreach ($nodes->of(NodeKind::Yield) as $yield) {
+            $scope = $this->scope($file, $yield);
+            if (null !== $scope) {
+                $generators[$scope->id] = true;
+            }
+        }
+
+        foreach ($nodes->of(...self::FUNCTIONS) as $function) {
+            if (!isset($returns[$function->id]) || isset($generators[$function->id]) || null !== $nodes->child($function, NodeKind::FunctionLikeReturnTypeHint)) {
+                continue;
+            }
+
+            $name = $nodes->child($function, NodeKind::LocalIdentifier);
+            if (null !== $name && in_array(strtolower($nodes->text($name)), ['__construct', '__destruct'], true)) {
+                continue;
+            }
+
+            yield from $this->function($nodes, $returns[$function->id], $this->documented($tokens, $nodes, $function));
+        }
+    }
+
+    /**
+     * @param list<Node>        $returns    of one function
+     * @param list<string>|null $documented the types of its `@return`, lowercased
+     *
+     * @return iterable<array{Span, string}>
+     */
+    private function function(Nodes $nodes, array $returns, ?array $documented): iterable
+    {
+        $bare = [];
+        $nulls = [];
+        $hasValue = false;
+        foreach ($returns as $return) {
+            $expression = $nodes->child($return, NodeKind::Expression);
+            if (null === $expression) {
+                $bare[] = $return;
+
+                continue;
+            }
+
+            $value = $nodes->unwrap($expression);
+            while (NodeKind::Parenthesized === $value->kind && null !== ($inner = $nodes->child($value, NodeKind::Expression))) {
+                $value = $nodes->unwrap($inner);
+            }
+
+            if ('null' === strtolower(ltrim($nodes->text($value), '\\'))) {
+                $nulls[] = $return;
+            } elseif (in_array($value->kind, self::VALUES, true) && !str_starts_with($nodes->text($value), '@')) {
+                $hasValue = true;
+            }
+        }
+
+        if (['void'] === $documented) {
+            // With a value returned as well, the docblock is what is wrong.
+            foreach ($hasValue ? [] : $nulls as $return) {
+                yield [$return->span, 'Write `return;` in a function that returns nothing.'];
+            }
+
+            return;
+        }
+
+        if (null !== $documented && in_array('void', $documented, true)) {
+            return;
+        }
+
+        $nullable = null !== $documented && [] !== array_filter($documented, static fn (string $type): bool => 'null' === $type || str_starts_with($type, '?'));
+        if (!$nullable && !$hasValue) {
+            return;
+        }
+
+        foreach ($bare as $return) {
+            yield [$return->span, 'Write `return null;` where the function returns a value or null.'];
+        }
+    }
+
+    private function scope(SourceFile $file, Node $node): ?Node
+    {
+        for ($parent = $file->getParent($node); null !== $parent; $parent = $file->getParent($parent)) {
+            if (in_array($parent->kind, self::SCOPES, true)) {
+                return $parent;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string>|null */
+    private function documented(Tokens $tokens, Nodes $nodes, Node $function): ?array
+    {
+        $first = $nodes->first($function);
+        for ($i = null === $first ? -1 : $first - 1; $i >= 0; --$i) {
+            if ($tokens->is($i, T_DOC_COMMENT)) {
+                $returns = (new DocBlock($tokens->all[$i]->text))->getAnnotationsOfType(['return']);
+                if ([] === $returns) {
+                    return null;
+                }
+
+                return array_map(static fn (string $type): string => strtolower(trim($type)), reset($returns)->getTypes());
+            }
+
+            if (!$tokens->is($i, T_WHITESPACE, T_COMMENT)) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+}

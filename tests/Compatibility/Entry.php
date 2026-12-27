@@ -51,6 +51,19 @@ final class Entry
     }
 
     /**
+     * Rules of this extension for a requirement PHP-CS-Fixer has no fixer for.
+     * They report and change nothing.
+     *
+     * @param string $rules the codes without `symfony/`, separated by spaces
+     */
+    public static function reportedByExtension(string $rules, string $note = ''): self
+    {
+        $codes = array_map(static fn (string $rule): string => 'symfony/'.$rule, explode(' ', $rules));
+
+        return new self(Status::Extension, $codes, $note, fixes: false);
+    }
+
+    /**
      * Marks an entry that Mago only covers in part, and that an extension rule
      * has to finish. It stays in the harness.
      */
