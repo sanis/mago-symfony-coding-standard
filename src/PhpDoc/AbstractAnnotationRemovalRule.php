@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\PhpDoc;
 
+use Sanis\MagoSymfony\Syntax\CommentRemoval;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * Removes the annotations of some tags, and the docblock when nothing is left.
+ * Unlike PHP-CS-Fixer it leaves a docblock without which the code would be read
+ * as other tokens.
  *
  * Ported from PHP-CS-Fixer's `GeneralPhpdocAnnotationRemoveFixer`
  * (MIT, see THIRD_PARTY_NOTICES.md).
@@ -19,6 +22,7 @@ abstract class AbstractAnnotationRemovalRule extends AbstractEditRule
 
     final protected function edits(Tokens $tokens): iterable
     {
+        $gone = [];
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(T_DOC_COMMENT)) {
                 continue;
@@ -36,9 +40,20 @@ abstract class AbstractAnnotationRemovalRule extends AbstractEditRule
 
             $content = $doc->getContent();
 
-            yield $index => '' === $content
-                ? $this->removal($tokens, $index)
-                : [$token->pos, $token->pos + strlen($token->text), $content];
+            if ('' !== $content) {
+                yield $index => [$token->pos, $token->pos + strlen($token->text), $content];
+
+                continue;
+            }
+
+            $removal = $this->removal($tokens, $index);
+            if (CommentRemoval::joinTokens($tokens, $gone, [$index => $removal[2]])) {
+                continue;
+            }
+
+            $gone[$index] = $removal[2];
+
+            yield $index => $removal;
         }
     }
 }
