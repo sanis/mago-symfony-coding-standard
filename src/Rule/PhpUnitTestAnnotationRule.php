@@ -20,15 +20,13 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * `@test` gets the `test` prefix instead, and `@depends` follows.
  *
  * A method stays as it is when it is magic, its new name is taken, or the class
- * calls it or names it in a string. `@depends` then keeps naming it.
+ * refers to it (see {@see TestMethods::referenced()}). It keeps `@test`, and
+ * `@depends` keeps naming it, but its own `@depends` follows the other methods.
  *
  * Ported from `PhpUnitTestAnnotationFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class PhpUnitTestAnnotationRule extends AbstractTokenRule
 {
-    /** A whole `@test` tag, not `@testWith` or `@testdox`. */
-    private const TAG = '/@test(?![\w-])/';
-
     protected function fixerName(): string
     {
         return 'php_unit_test_annotation';
@@ -54,6 +52,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
         $seen = [];
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
             [$tests, $kept] = $this->plan($tokens, $class);
+            $own = TestMethods::ownNames($tokens, $class);
             foreach ($tests as [$index, $docBlock, $new]) {
                 if (isset($seen[$index])) {
                     continue;
@@ -66,7 +65,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
                 }
 
                 $text = $tokens->all[$docBlock]->text;
-                $updated = self::updateDocBlock($text, $kept);
+                $updated = self::updateDocBlock($text, $kept, $own, isset($kept[strtolower($tokens->all[$index]->text)]));
                 if ($updated !== $text) {
                     $rewrite->replace($docBlock, $updated);
                 }
@@ -80,8 +79,8 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
 
     /**
      * @return array{list<array{int, int, string|null}>, array<string, true>} the name, docblock and
-     *                                                                        new name of each method to
-     *                                                                        change, and the methods that
+     *                                                                        new name of each test
+     *                                                                        method, and the methods that
      *                                                                        keep a name without `test`
      */
     private function plan(Tokens $tokens, ClassLike $class): array
@@ -94,52 +93,51 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
             $name = (string) $method->name;
             $prefixed = str_starts_with($name, 'test');
             $docBlock = TestClasses::docBlock($tokens, $method->keyword);
-            if (null === $docBlock || !$prefixed && 1 !== preg_match(self::TAG, $tokens->all[$docBlock]->text)) {
-                if (!$prefixed) {
-                    $kept[strtolower($name)] = true;
-                }
-
-                continue;
-            }
+            $tagged = TestMethods::isTagged($tokens, $docBlock);
 
             $new = null;
             if (!$prefixed) {
-                $new = 'test'.ucfirst($name);
-                if (isset($names[strtolower($new)]) || isset($referenced[strtolower($name)]) || !TestMethods::canRename($name, $new)) {
+                $new = TestMethods::prefixed($name);
+                if (!$tagged || isset($names[strtolower($new)]) || isset($referenced[strtolower($name)]) || !TestMethods::canRename($name, $new)) {
                     $kept[strtolower($name)] = true;
-
-                    continue;
+                    $new = null;
+                } else {
+                    $names[strtolower($new)] = true;
                 }
-
-                $names[strtolower($new)] = true;
             }
 
-            $tests[] = [(int) $method->nameIndex, $docBlock, $new];
+            if (null !== $docBlock && ($prefixed || $tagged)) {
+                $tests[] = [(int) $method->nameIndex, $docBlock, $new];
+            }
         }
 
         return [$tests, $kept];
     }
 
-    /** @param array<string, true> $kept */
-    private static function updateDocBlock(string $docBlock, array $kept): string
+    /**
+     * @param array<string, true> $kept
+     * @param array<string, true> $own
+     * @param bool                $keepsTag whether the method keeps its name, so `@test` must stay
+     */
+    private static function updateDocBlock(string $docBlock, array $kept, array $own, bool $keepsTag): string
     {
         return implode('', array_map(
-            static function (Line $line) use ($kept): string {
+            static function (Line $line) use ($kept, $own, $keepsTag): string {
                 $content = $line->content;
-                if (!str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
+                if (!$keepsTag && !str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
                     $content = (string) preg_replace('/ @test(?![\w-])/', '', $content);
                 }
 
-                // Only a plain method name, maybe cloned, is one of this class for certain.
+                // Only a method name, maybe cloned or after the class's own name, is one of this class for certain.
                 return (string) preg_replace_callback(
-                    '/(@depends +(?:(?:!?clone|!?shallowClone) +)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
-                    static function (array $matches) use ($kept): string {
-                        [, $tag, $name] = $matches;
-                        if (str_starts_with($name, 'test') || isset($kept[strtolower($name)])) {
-                            return $tag.$name;
+                    '/(@depends +(?:(?:!?clone|!?shallowClone) +)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
+                    static function (array $matches) use ($kept, $own): string {
+                        [$match, $tag, $class, $name] = $matches;
+                        if ('' !== $class && !isset($own[strtolower($class)]) || str_starts_with($name, 'test') || isset($kept[strtolower($name)])) {
+                            return $match;
                         }
 
-                        return $tag.'test'.ucfirst($name);
+                        return $tag.TestMethods::prefixed($name);
                     },
                     $content,
                 );

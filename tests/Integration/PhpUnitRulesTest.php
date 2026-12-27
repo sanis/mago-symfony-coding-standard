@@ -38,9 +38,70 @@ final class PhpUnitRulesTest extends TestCase
             $file("    /** @test */\n    public function it_works(): void\n    {\n    }\n\n    /**\n     * @test\n     * @depends it_works\n     */\n    public function and_more(): void\n    {\n    }\n"),
         ];
 
+        yield 'another object and another string name the method' => [
+            $file("    public function testCreates(): void\n    {\n        \$this->service->creates();\n    }\n\n    public function testLogin(): void\n    {\n        \$this->client->submitForm('login');\n    }\n\n    public function testSaves(): void\n    {\n        \$this->parent->saves();\n    }\n"),
+            $file("    /** @test */\n    public function creates(): void\n    {\n        \$this->service->creates();\n    }\n\n    /** @test */\n    public function login(): void\n    {\n        \$this->client->submitForm('login');\n    }\n\n    /** @test */\n    public function saves(): void\n    {\n        \$this->parent->saves();\n    }\n"),
+        ];
+
         yield 'assertions and mocks over several lines' => [
             $file("    public function testIt(): void\n    {\n        \$this->assertTrue(\n            \$a,\n        );\n        \$mock\n            ->method('a')\n            ->willReturn(\n                [1, 2],\n            );\n    }\n"),
             $file("    public function testIt(): void\n    {\n        \$this->assertSame(\n            true,\n            \$a\n        );\n        \$mock\n            ->method('a')\n            ->will(\$this->returnValue(\n                [1, 2]\n            ));\n    }\n"),
+        ];
+    }
+
+    /** `method-name` still reports the snake_case names that have to stay. */
+    #[DataProvider('keptNames')]
+    public function testKeepsNamesApartAndDependenciesInPlace(string $expected, string $input): void
+    {
+        $mago = new MagoWorkspace();
+
+        $result = $mago->recipe(['FooTest' => $input], '8.3')['FooTest'];
+
+        self::assertSame($expected, $result);
+        self::assertSame($expected, $mago->recipe(['FooTest' => $result], '8.3')['FooTest']);
+    }
+
+    /** @return iterable<string, array{string, string}> the expected code and the code */
+    public static function keptNames(): iterable
+    {
+        $file = static fn (string ...$methods): string => "<?php\n\nfinal class FooTest extends TestCase\n{\n".implode("\n", $methods)."}\n";
+        $method = static fn (string $name, string $before = '', string $body = ''): string => "$before    public function $name(): void\n    {\n$body    }\n";
+        $tag = "    /** @test */\n";
+        $depends = static fn (string $on): string => "    /**\n     * @depends $on\n     */\n";
+
+        // The names are those PHP-CS-Fixer's two fixers give, run in order.
+        yield 'a prefix to come takes the name' => [
+            $file($method('testItWorks'), $method('test_it_works')),
+            $file($method('itWorks', $tag), $method('test_it_works')),
+        ];
+        yield 'a prefix to come takes the name of an earlier method' => [
+            $file($method('test_it_works'), $method('testItWorks')),
+            $file($method('test_it_works'), $method('itWorks', $tag)),
+        ];
+        yield 'a prefix and then the casing take the name' => [
+            $file($method('test_it_works'), $method('testItWorks')),
+            $file($method('test_it_works'), $method('it_works', $tag)),
+        ];
+        yield 'the casing takes the name from a method to be prefixed' => [
+            $file($method('testIt_works'), $method('testItWorks')),
+            $file($method('it_works', $tag), $method('test_it_works')),
+        ];
+
+        yield 'the dependency of a method kept by an attribute' => [
+            $file($method('testOne'), $method('test_two', $depends('testOne')), $method('testThree', "    #[Depends('test_two')]\n")),
+            $file($method('test_one'), $method('test_two', $depends('test_one')), $method('testThree', "    #[Depends('test_two')]\n")),
+        ];
+        yield 'the dependency of a method kept by a call' => [
+            $file($method('testOne'), $method('two', "    /**\n     * @test\n     *\n     * @depends testOne\n     */\n"), $method('testThree', '', "        \$this->two();\n")),
+            $file($method('one', $tag), $method('two', "    /**\n     * @test\n     * @depends one\n     */\n"), $method('testThree', '', "        \$this->two();\n")),
+        ];
+        yield 'a dependency kept under the class name' => [
+            $file($method('test_foo'), $method('testBar', $depends('FooTest::test_foo'), "        \$this->test_foo();\n")),
+            $file($method('test_foo'), $method('testBar', $depends('FooTest::test_foo'), "        \$this->test_foo();\n")),
+        ];
+        yield 'a dependency renamed under the class name' => [
+            $file($method('testOne'), $method('testTwo', $depends('FooTest::testOne'))),
+            $file($method('one', $tag), $method('testTwo', $depends('FooTest::one'))),
         ];
     }
 
@@ -67,6 +128,15 @@ final class PhpUnitRulesTest extends TestCase
 
         yield 'a method named in an attribute' => $file("    public function test_foo(): void\n    {\n    }\n\n    #[Depends('test_foo')]\n    public function testBar(): void\n    {\n    }\n");
         yield 'a method the class calls' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        \$this->foo();\n    }\n");
+        yield 'a call on self' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        self::foo();\n    }\n");
+        yield 'a call on static' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        static::foo();\n    }\n");
+        yield 'a call on parent' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        parent::foo();\n    }\n");
+        yield 'a call on the class by name' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        FooTest::foo();\n    }\n");
+        yield 'a first-class callable' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        \$this->foo(...);\n    }\n");
+        yield 'a callable on $this' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map([\$this, 'foo'], []);\n    }\n");
+        yield 'a callable on self' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map([self::class, 'foo'], []);\n    }\n");
+        yield 'a callable on static' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map(array(static::class, 'foo'), []);\n    }\n");
+        yield 'a callable in a string' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map('self::foo', []);\n    }\n");
         yield 'a dependency that keeps its name' => $file("    public function test_foo(): void\n    {\n    }\n\n    public function testFoo(): void\n    {\n    }\n\n    /** @depends test_foo */\n    public function testBar(): void\n    {\n    }\n");
         yield 'an assertion the class declares' => $file("    public function testIt(): void\n    {\n        \$this->assertSame(true, \$a);\n    }\n\n    private function assertSame(\$a, \$b): void\n    {\n    }\n");
         yield 'a stub the class declares' => $file("    public function testIt(): void\n    {\n        \$m->will(\$this->returnValue(1));\n    }\n\n    private function returnValue(\$a): void\n    {\n    }\n");

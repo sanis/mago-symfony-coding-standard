@@ -20,8 +20,9 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 /**
  * PHP-CS-Fixer `php_unit_method_casing`: `test_my_code()` becomes
  * `testMyCode()`, and `@depends` follows. A magic method stays as it is, as does
- * one whose new name is taken or is no name, or that the class calls or names in
- * a string.
+ * one whose new name is taken or is no name, or that the class refers to (see
+ * {@see TestMethods::referenced()}). A name that `php_unit_test_annotation` is to
+ * write counts as taken, since both rules may fix a file in one pass.
  *
  * Ported from `PhpUnitMethodCasingFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -50,6 +51,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
         $seen = [];
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
             [$tests, $kept] = $this->plan($tokens, $declarations, $class);
+            $own = TestMethods::ownNames($tokens, $class);
             foreach ($tests as [$index, $docBlock, $new]) {
                 if (isset($seen[$index])) {
                     continue;
@@ -63,7 +65,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
 
                 if (null !== $docBlock) {
                     $text = $tokens->all[$docBlock]->text;
-                    $updated = self::updateDepends($text, $kept);
+                    $updated = self::updateDepends($text, $kept, $own);
                     if ($updated !== $text) {
                         $rewrite->replace($docBlock, $updated);
                     }
@@ -86,6 +88,16 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
     {
         $names = TestMethods::names($tokens, $class);
         $referenced = TestMethods::referenced($tokens, $class);
+        foreach (TestMethods::of($class) as $method) {
+            $name = (string) $method->name;
+            if (!str_starts_with($name, 'test') && TestMethods::isTagged($tokens, TestClasses::docBlock($tokens, $method->keyword))) {
+                // Also in camel case, which this rule writes a pass later.
+                $prefixed = TestMethods::prefixed($name);
+                $names[strtolower($prefixed)] = true;
+                $names[strtolower(self::camelCase($prefixed))] = true;
+            }
+        }
+
         $tests = [];
         $kept = [];
         foreach (TestMethods::of($class) as $method) {
@@ -111,11 +123,11 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                 )
             ) {
                 $kept[strtolower($name)] = true;
-
-                continue;
+                $new = $name;
+            } else {
+                $names[$lower] = true;
             }
 
-            $names[$lower] = true;
             $tests[] = [(int) $method->nameIndex, $docBlock, $new === $name ? null : $new];
         }
 
@@ -189,13 +201,17 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
         return implode('::', $parts);
     }
 
-    /** @param array<string, true> $kept */
-    private static function updateDepends(string $docBlock, array $kept): string
+    /**
+     * @param array<string, true> $kept
+     * @param array<string, true> $own
+     */
+    private static function updateDepends(string $docBlock, array $kept, array $own): string
     {
-        $update = static function (array $matches) use ($kept): string {
-            // `Class::method` names no method of this class for certain.
+        $update = static function (array $matches) use ($kept, $own): string {
             foreach (explode(' ', strtolower($matches[2])) as $word) {
-                if (isset($kept[$word])) {
+                // `Other::method` names no method of this class.
+                $parts = explode('::', $word);
+                if (isset($kept[2 === count($parts) && isset($own[$parts[0]]) ? $parts[1] : $word])) {
                     return $matches[0];
                 }
             }

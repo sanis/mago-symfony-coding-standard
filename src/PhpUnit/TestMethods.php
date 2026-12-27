@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\PhpUnit;
 
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
+use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /** What the rules that rename test methods need to know about a test class. */
@@ -58,34 +59,133 @@ final class TestMethods
     }
 
     /**
-     * The names the class uses to reach a method other than by declaring it,
-     * lowercased: called on an object or a class, or written in a string as in
-     * `#[Depends('test_it')]`. Renaming such a method would leave them behind.
+     * The names the class refers to its own methods by, lowercased, which a
+     * rename would leave behind: called on `$this`, `self`, `static`, `parent`
+     * or the class by name, written in a string in an attribute as in
+     * `#[Depends('test_it')]`, or in a callable on the class itself such as
+     * `[$this, 'test_it']` or `'self::test_it'`.
      *
      * @return array<string, true>
      */
     public static function referenced(Tokens $tokens, ClassLike $class): array
     {
+        $own = self::ownNames($tokens, $class);
         $names = [];
+        $attributeEnd = 0;
         for ($i = $class->open + 1; $i < $class->close; ++$i) {
             $token = $tokens->all[$i];
-            if ($token->is(T_CONSTANT_ENCAPSED_STRING)) {
-                $parts = explode('::', substr($token->text, 1, -1));
-                $names[strtolower($parts[count($parts) - 1])] = true;
-            } elseif ($token->is(T_STRING) && $tokens->is($tokens->previous($i), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON)) {
-                $next = $tokens->next($i);
-                if (null !== $next && '(' === $tokens->all[$next]->text) {
-                    $names[strtolower($token->text)] = true;
+            if ($token->is(T_ATTRIBUTE)) {
+                $attributeEnd = $tokens->blockEnd($i) ?? $i;
+            } elseif ($token->is(T_CONSTANT_ENCAPSED_STRING)) {
+                $parts = explode('::', strtolower(str_replace('\\\\', '\\', substr($token->text, 1, -1))));
+                if (
+                    $i < $attributeEnd
+                    || (2 === count($parts) ? isset($own[$parts[0]]) : self::isInOwnCallable($tokens, $i, $own))
+                ) {
+                    $names[$parts[count($parts) - 1]] = true;
                 }
+            } elseif ($token->is(T_STRING) && self::isCalledOnOwn($tokens, $i, $own)) {
+                $names[strtolower($token->text)] = true;
             }
         }
 
         return $names;
     }
 
+    /**
+     * The ways a class writes its own name, lowercased.
+     *
+     * @return array<string, true>
+     */
+    public static function ownNames(Tokens $tokens, ClassLike $class): array
+    {
+        $names = ['self' => true, 'static' => true];
+        if (null !== $class->name) {
+            $namespace = (new Declarations($tokens))->namespaceAt($class->keyword);
+            $full = strtolower((null === $namespace ? '' : $namespace.'\\').$class->name);
+            $names[strtolower($class->name)] = true;
+            $names[$full] = true;
+            $names['\\'.$full] = true;
+        }
+
+        return $names;
+    }
+
+    /** Whether the docblock has a whole `@test` tag, not `@testWith` or `@testdox`. */
+    public static function isTagged(Tokens $tokens, ?int $docBlock): bool
+    {
+        return null !== $docBlock && 1 === preg_match('/@test(?![\w-])/', $tokens->all[$docBlock]->text);
+    }
+
+    /** The name `php_unit_test_annotation` gives a method. */
+    public static function prefixed(string $name): string
+    {
+        return 'test'.ucfirst($name);
+    }
+
     /** Whether PHP keeps the name for itself: renaming a magic method breaks the class. */
     public static function canRename(string $from, string $to): bool
     {
         return !str_starts_with($from, '__') && !str_starts_with($to, '__') && 1 === preg_match('/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/', $to);
+    }
+
+    /**
+     * @param array<string, true> $own
+     */
+    private static function isCalledOnOwn(Tokens $tokens, int $index, array $own): bool
+    {
+        $operator = $tokens->previous($index);
+        $next = $tokens->next($index);
+        if (!$tokens->is($operator, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON) || null === $next || '(' !== $tokens->all[$next]->text) {
+            return false;
+        }
+
+        $object = $tokens->previous((int) $operator);
+        $written = null === $object ? '' : strtolower($tokens->all[$object]->text);
+
+        return '$this' === $written || $tokens->is($operator, T_DOUBLE_COLON) && ('parent' === $written || isset($own[$written]));
+    }
+
+    /**
+     * Whether the string at `$index` is the method of a `[$this, 'name']` or
+     * `array(self::class, 'name')` callable.
+     *
+     * @param array<string, true> $own
+     */
+    private static function isInOwnCallable(Tokens $tokens, int $index, array $own): bool
+    {
+        $comma = $tokens->previous($index);
+        $close = $tokens->next($index);
+        if ($tokens->is($close, ord(','))) {
+            $close = $tokens->next((int) $close);
+        }
+
+        if (!$tokens->is($comma, ord(',')) || null === $close) {
+            return false;
+        }
+
+        $object = $tokens->previous((int) $comma);
+        if (null === $object) {
+            return false;
+        }
+
+        $written = strtolower($tokens->all[$object]->text);
+        if ('class' === $written) {
+            $colon = $tokens->previous($object);
+            $object = $tokens->is($colon, T_DOUBLE_COLON) ? $tokens->previous((int) $colon) : null;
+            if (null === $object || !isset($own[strtolower($tokens->all[$object]->text)])) {
+                return false;
+            }
+        } elseif ('$this' !== $written) {
+            return false;
+        }
+
+        $open = $tokens->previous($object);
+
+        return match ($tokens->all[$close]->text) {
+            ']' => $tokens->is($open, ord('[')),
+            ')' => $tokens->is($open, ord('(')) && $tokens->is($tokens->previous((int) $open), T_ARRAY),
+            default => false,
+        };
     }
 }
