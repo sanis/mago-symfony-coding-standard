@@ -16,7 +16,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  *
  * Ported from `NonPrintableCharacterFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  * Unlike it, a string keeps its value, also where its quotes have to change or a
- * backslash stands before the character.
+ * backslash stands before the character, and heredoc or nowdoc text that an
+ * escape sequence would end early is left alone.
  */
 final class NonPrintableCharacterRule extends AbstractTokenRule
 {
@@ -52,13 +53,13 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         $pattern = '/'.implode('|', array_keys(self::CHARACTERS)).'/';
-        // The `<<<` of the heredoc or nowdoc the token is in.
-        $heredoc = null;
+        // The `<<<` of the heredocs and nowdocs the token is in, the innermost last.
+        $heredocs = [];
         foreach ($tokens->all as $index => $token) {
             if ($token->is(T_START_HEREDOC)) {
-                $heredoc = $index;
+                $heredocs[] = $index;
             } elseif ($token->is(T_END_HEREDOC)) {
-                $heredoc = null;
+                array_pop($heredocs);
             }
 
             if (1 !== preg_match($pattern, $token->text)) {
@@ -69,6 +70,12 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
             if ($token->is(T_CONSTANT_ENCAPSED_STRING)) {
                 $rewrite->replace($index, $this->escapeString($token->text));
             } elseif ($token->is(T_ENCAPSED_AND_WHITESPACE)) {
+                $heredoc = $heredocs[count($heredocs) - 1] ?? null;
+                $before = $tokens->all[$index - 1]->text;
+                if (null !== $heredoc && $this->wouldEnd($tokens->all[$heredoc]->text, $before, $token->text)) {
+                    continue;
+                }
+
                 if (null !== $heredoc && str_contains($tokens->all[$heredoc]->text, "'")) {
                     // Only a heredoc knows escape sequences.
                     $rewrite->replace($heredoc, str_replace("'", '', $tokens->all[$heredoc]->text));
@@ -87,6 +94,16 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
 
             yield $index => $rewrite;
         }
+    }
+
+    /** Whether a line of the text would end its heredoc with the character escaped. */
+    private function wouldEnd(string $start, string $before, string $text): bool
+    {
+        $label = trim((string) strstr($start, '<'), "<\"' \t\r\n");
+        $characters = implode('|', array_keys(self::CHARACTERS));
+
+        // Only what follows a line break starts a line, not what follows an interpolation.
+        return 1 === preg_match('/[\r\n][ \t]*'.$label.'(?:'.$characters.')/', substr($before, -1).$text);
     }
 
     private function escapeString(string $string): string

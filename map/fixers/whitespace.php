@@ -22,7 +22,7 @@ return [
     'no_singleline_whitespace_before_semicolons' => Entry::formatter(),
     'no_trailing_whitespace' => Entry::formatter(),
     'no_whitespace_in_blank_line' => Entry::formatter(),
-    'non_printable_character' => Entry::extension('non_printable_character', 'Unlike PHP-CS-Fixer, keeps the value of a string, also where its quotes change or a backslash stands before the character, and leaves alone a comment or variable that would stop being one and inline HTML that would become code. As PHP-CS-Fixer, removes a zero-width character from a variable name, which then names another variable.')->potentiallyUnsafe(),
+    'non_printable_character' => Entry::extension('non_printable_character', 'Unlike PHP-CS-Fixer, keeps the value of a string, also where its quotes change or a backslash stands before the character, and leaves alone a comment or variable that would stop being one, inline HTML that would become code, and heredoc or nowdoc text that would then end early. As PHP-CS-Fixer, removes a zero-width character from a variable name, which then names another variable.')->potentiallyUnsafe(),
     'single_blank_line_at_eof' => Entry::formatter(),
     'space_after_semicolon' => Entry::formatter(),
     'statement_indentation' => Entry::formatter(),

@@ -152,6 +152,20 @@ final class StringAndFileRulesTest extends TestCase
         self::assertSame($expected, (new MagoWorkspace())->fix(['a' => $source], '8.3', $rules)['a']);
     }
 
+    public function testAHeredocThatAnEscapeWouldEndIsNotReported(): void
+    {
+        $sources = [
+            'heredoc' => "<?php\n\n\$a = <<<NOTE\n    NOTE\u{a0}: b\n    NOTE;\n",
+            'nowdoc' => "<?php\n\n\$a = <<<'NOTE'\nNOTE\u{200b}\nNOTE;\n",
+            'nested' => "<?php\n\n\$a = <<<A\n{\$f(<<<B\nb\nB)}\nA\u{a0}\nA;\n",
+            'after an interpolation' => "<?php\n\n\$a = <<<NOTE\n{\$b}NOTE\u{a0}: c\nNOTE;\n",
+        ];
+
+        $reported = (new MagoWorkspace())->report($sources, '8.3', ['symfony/non_printable_character']);
+
+        self::assertSame(['heredoc' => 0, 'nowdoc' => 0, 'nested' => 0, 'after an interpolation' => 1], $reported);
+    }
+
     public function testACommandThatIsOneVariableStaysAString(): void
     {
         $source = "<?php\n\n\$a = `\$b`;\n";
