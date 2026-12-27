@@ -130,6 +130,23 @@ final class PhpUnitRulesTest extends TestCase
         self::assertSame($file('userLogsIn'), $mago->fix(['FooTest' => $file('UserLogsIn')], '8.3', ['symfony/php_unit_method_casing'])['FooTest']);
     }
 
+    public function testRenamesAMethodThatIsTheDataProviderOfAnotherClass(): void
+    {
+        $file = static fn (string $name): string => "<?php\n\nclass FooTest extends TestCase\n{\n    /** @dataProvider Other::test_cases */\n    public function testIt(\$a): void\n    {\n    }\n\n    public function $name(): void\n    {\n    }\n}\n";
+        $mago = new MagoWorkspace();
+
+        self::assertSame($file('testCases'), $mago->fix(['FooTest' => $file('test_cases')], '8.3', ['symfony/php_unit_method_casing'])['FooTest']);
+    }
+
+    /** PHPUnit reads a tag's value after spaces or tabs. */
+    public function testFollowsADependencyAfterATab(): void
+    {
+        $file = static fn (string $tag, string $name): string => "<?php\n\nclass FooTest extends TestCase\n{\n    /**$tag */\n    public function $name(): void\n    {\n    }\n\n    /**\n     * @depends\t$name\n     */\n    public function testTwo(): void\n    {\n    }\n}\n";
+        $mago = new MagoWorkspace();
+
+        self::assertSame($file('', 'testOne'), $mago->fix(['FooTest' => $file(' @test', 'one')], '8.3', ['symfony/php_unit_test_annotation'])['FooTest']);
+    }
+
     /** @return iterable<string, array{string}> */
     public static function untouched(): iterable
     {
@@ -148,6 +165,11 @@ final class PhpUnitRulesTest extends TestCase
         yield 'a callable in a string' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        array_map('self::foo', []);\n    }\n");
         yield 'a case-only rename of a method named in an attribute' => $file("    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    public function UserLogsIn(): void\n    {\n    }\n\n    #[Depends('UserLogsIn')]\n    public function testUserLogsOut(): void\n    {\n    }\n");
         yield 'an email address that looks like the tag' => $file("    /** Logs in as admin@test.com. */\n    public function helper(): void\n    {\n    }\n");
+        yield 'a data provider named in a docblock' => $file("    /** @dataProvider test_cases */\n    public function testIt(\$a): void\n    {\n    }\n\n    public static function test_cases(): array\n    {\n    }\n");
+        yield 'a data provider named after the class' => $file("    /** @dataProvider FooTest::test_cases */\n    public function testIt(\$a): void\n    {\n    }\n\n    public static function test_cases(): array\n    {\n    }\n");
+        yield 'a case-only rename of a data provider' => $file("    #[\\PHPUnit\\Framework\\Attributes\\Test]\n    public function UserLogsIn(): void\n    {\n    }\n\n    /** @dataProvider UserLogsIn */\n    public function testIt(\$a): void\n    {\n    }\n");
+        yield 'a tagged data provider' => $file("    /** @test */\n    public function cases(): array\n    {\n    }\n\n    /** @dataProvider cases */\n    public function testIt(\$a): void\n    {\n    }\n");
+        yield 'a kept dependency with a note after a tab' => $file("    public function test_foo(): void\n    {\n    }\n\n    /** @depends test_foo\tfirst */\n    public function testBar(): void\n    {\n        \$this->test_foo();\n    }\n");
         yield 'a dependency that keeps its name' => $file("    public function test_foo(): void\n    {\n    }\n\n    public function testFoo(): void\n    {\n    }\n\n    /** @depends test_foo */\n    public function testBar(): void\n    {\n    }\n");
         yield 'an assertion the class declares' => $file("    public function testIt(): void\n    {\n        \$this->assertSame(true, \$a);\n    }\n\n    private function assertSame(\$a, \$b): void\n    {\n    }\n");
         yield 'a stub the class declares' => $file("    public function testIt(): void\n    {\n        \$m->will(\$this->returnValue(1));\n    }\n\n    private function returnValue(\$a): void\n    {\n    }\n");

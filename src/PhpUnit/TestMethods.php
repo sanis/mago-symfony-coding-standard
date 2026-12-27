@@ -62,10 +62,12 @@ final class TestMethods
      * The names the class refers to its own methods by, lowercased, which a
      * rename would leave behind: called on `$this`, `self`, `static`, `parent`
      * or the class by name, written in a string in an attribute as in
-     * `#[Depends('test_it')]`, or in a callable on the class itself such as
-     * `[$this, 'test_it']` or `'self::test_it'`.
+     * `#[Depends('test_it')]`, in a `@dataProvider` tag that names no other
+     * class, or in a callable on the class itself such as `[$this, 'test_it']`
+     * or `'self::test_it'`.
      *
-     * @return array<string, bool> whether a string in an attribute names it, which unlike PHP minds the case
+     * @return array<string, bool> whether an attribute string or a `@dataProvider` tag names it, which holds
+     *                             back even a change of letter case
      */
     public static function referenced(Tokens $tokens, ClassLike $class): array
     {
@@ -84,6 +86,13 @@ final class TestMethods
                 ) {
                     $name = $parts[count($parts) - 1];
                     $names[$name] = ($names[$name] ?? false) || $i < $attributeEnd;
+                }
+            } elseif ($token->is(T_DOC_COMMENT)) {
+                preg_match_all('/(?<=[\s*])@dataProvider[ \t]+(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?![a-zA-Z0-9_\\\\:\x80-\xff])/', $token->text, $providers, PREG_SET_ORDER);
+                foreach ($providers as [, $qualifier, $provider]) {
+                    if ('' === $qualifier || isset($own[strtolower($qualifier)])) {
+                        $names[strtolower($provider)] = true;
+                    }
                 }
             } elseif ($token->is(T_STRING) && self::isCalledOnOwn($tokens, $i, $own)) {
                 $names[strtolower($token->text)] ??= false;

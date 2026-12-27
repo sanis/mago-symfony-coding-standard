@@ -203,7 +203,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
     private static function updateDepends(string $docBlock, array $kept, array $own): string
     {
         $update = static function (array $matches) use ($kept, $own): string {
-            foreach (explode(' ', strtolower($matches[2])) as $word) {
+            foreach (Preg::split('/\s+/', strtolower($matches[2])) as $word) {
                 // `Other::method` names no method of this class.
                 $parts = explode('::', $word);
                 if (isset($kept[2 === count($parts) && isset($own[$parts[0]]) ? $parts[1] : $word])) {
