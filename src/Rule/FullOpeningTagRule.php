@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -94,21 +95,29 @@ final class FullOpeningTagRule extends AbstractTokenRule
         foreach ($tokens->all as $index => $token) {
             // With `short_open_tag` on, the tag is a token and what follows it another.
             if ($token->is(T_OPEN_TAG) && '<?' === $token->text) {
-                if (1 === preg_match('/\G(?=\s|$)/D', $code, offset: $token->pos + 2)) {
+                if ($this->endsTag($code, $token->pos + 2)) {
                     return $token->pos;
                 }
 
                 continue;
             }
 
-            if ($token->is(T_INLINE_HTML) && 1 === preg_match('/<\?(?=\s|$)/D', $code, $match, PREG_OFFSET_CAPTURE, $token->pos)) {
-                if ($match[0][1] < ($token->pos + strlen($token->text))) {
-                    return $match[0][1];
+            if ($token->is(T_INLINE_HTML)) {
+                $end = $token->pos + strlen($token->text);
+                for ($at = strpos($code, '<?', $token->pos); false !== $at && $at < $end; $at = strpos($code, '<?', $at + 2)) {
+                    if ($this->endsTag($code, $at + 2)) {
+                        return $at;
+                    }
                 }
             }
         }
 
         return null;
+    }
+
+    private function endsTag(string $code, int $offset): bool
+    {
+        return Preg::match('/^(?=\s|$)/D', substr($code, $offset));
     }
 
     private function parses(string $code): bool

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -71,7 +72,7 @@ final class SingleLineCommentSpacingRule extends AbstractTokenRule
 
     private static function spacedAfter(string $opening, string $comment): string
     {
-        return 1 === preg_match('@^'.preg_quote($opening, '@').'\h+.*$@', $comment)
+        return Preg::match('@^'.preg_quote($opening, '@').'\h+.*$@', $comment)
             ? $comment
             : $opening.' '.substr($comment, strlen($opening));
     }

@@ -146,9 +146,8 @@ Elsewhere:
   `%`, `sprintf(1)` becomes the number `1`, and a function that takes its
   argument by reference now gets the variable itself.
 - As PHP-CS-Fixer, `symfony/non_printable_character` removes a zero-width
-  character from a variable name, so the code then uses another variable, and in
-  a string `[0]` after such a name becomes an offset of it. This needs
-  `--potentially-unsafe`.
+  character from a variable name, so the code then uses another variable. This
+  needs `--potentially-unsafe`.
 - As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
   sorted like any other: `rc` becomes `cr`, which opens the file differently.
 - `yoda-conditions` also swaps comparisons with arrays and function calls that

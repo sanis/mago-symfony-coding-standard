@@ -127,7 +127,7 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
 
         if ($token->is(T_INLINE_HTML)) {
             // Must not make an open tag.
-            return substr_count($text, '<?') > substr_count($token->text, '<?') ? null : $text;
+            return self::openTags($text) > self::openTags($token->text) ? null : $text;
         }
 
         if (str_starts_with($text, '/*')) {
@@ -140,5 +140,10 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
             || str_starts_with($text, '#[') && !str_starts_with($token->text, '#[');
 
         return $breaks ? null : $text;
+    }
+
+    private static function openTags(string $html): int
+    {
+        return (int) preg_match_all('/<\?(?:=|php(?:\s|\z)|\s|\z)/i', $html);
     }
 }

@@ -93,6 +93,56 @@ final class StringAndFileRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
+    public function testQuotesAreSingledBeforeStringsAreJoined(): void
+    {
+        $source = "<?php\n\necho \"foo\".\"\\n\";\necho \"a\".\"b\";\n";
+        $expected = "<?php\n\necho 'foo'.\"\\n\";\necho 'ab';\n";
+
+        $rules = ['symfony/no_useless_concat_operator', 'symfony/single_quote'];
+
+        self::assertSame($expected, (new MagoWorkspace())->fix(['a' => $source], '8.3', $rules)['a']);
+    }
+
+    public function testAUnicodeSpaceAlreadySetsACommentApart(): void
+    {
+        $source = "<?php\n\n//\u{3000}a\n//\u{a0}b\n#\u{3000}c\n/*\u{a0}d */\n";
+
+        $rules = ['symfony/single_line_comment_spacing'];
+
+        self::assertSame($source, (new MagoWorkspace())->fix(['a' => $source], '8.3', $rules)['a']);
+    }
+
+    public function testAShortTagBeforeAUnicodeSpaceIsCompleted(): void
+    {
+        $rules = ['symfony/full_opening_tag'];
+        $fixed = (new MagoWorkspace())->fix(['a' => "<p><?\u{3000}?></p>\n"], '8.3', $rules)['a'];
+
+        self::assertSame("<p><?php\u{3000}?></p>\n", $fixed);
+    }
+
+    public function testInlineHtmlDoesNotBecomeCode(): void
+    {
+        $tags = [
+            "<\u{200b}?php",
+            "<?\u{200b}php",
+            "<?ph\u{200b}p",
+            "<?php\u{a0}",
+            "<?\u{200b}=",
+            "<\u{200b}?",
+            "<?\u{200b}",
+            "<?\u{a0}",
+        ];
+        $sources = array_map(static fn (string $tag): string => "<p>{$tag} echo 1; ?></p>\n", $tags);
+        $sources['text'] = "<p>a\u{a0}b\u{200b}c</p>\n";
+        $sources['name'] = "<p><?foo\u{a0}?></p>\n";
+
+        $fixed = (new MagoWorkspace())->fix($sources, '8.3', ['symfony/non_printable_character']);
+
+        $changed = ['text' => "<p>a bc</p>\n", 'name' => "<p><?foo ?></p>\n"];
+
+        self::assertSame(array_replace($sources, $changed), $fixed);
+    }
+
     public function testBackticksStayWhereShellExecIsAnotherFunction(): void
     {
         $source = "<?php\n\nnamespace A;\n\nuse function B\\shell_exec;\n\n\$c = `d`;\n\$e = `echo \"f\"`;\n";
