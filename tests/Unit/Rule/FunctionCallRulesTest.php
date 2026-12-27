@@ -6,7 +6,6 @@ namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
 /**
  * The rules that rewrite calls of global functions, each on the code it changes
@@ -74,16 +73,20 @@ final class FunctionCallRulesTest extends TestCase
     #[DataProvider('fixes')]
     public function testFixesAsAPotentiallyUnsafeChange(string $rule, string $code, string $fixed): void
     {
-        $mago = new MagoWorkspace();
-        $rules = ['symfony/'.$rule];
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::fixes() as [$name, $before, $after]) {
+                yield [$name, "<?php\n".$before."\n"];
+                yield [$name, "<?php\n".$after."\n"];
+            }
+        });
         $code = "<?php\n".$code."\n";
         $fixed = "<?php\n".$fixed."\n";
         // PHP-CS-Fixer calls every one of these risky but `native_function_casing`.
         $plain = 'native_function_casing' === $rule ? $fixed : $code;
 
-        self::assertSame($plain, $mago->fix(['Case' => $code], '8.1', $rules, safety: [])['Case']);
-        self::assertSame($fixed, $mago->fix(['Case' => $code], '8.1', $rules, safety: ['--potentially-unsafe'])['Case']);
-        self::assertSame(0, $mago->report(['Case' => $fixed], '8.1', $rules)['Case']);
+        self::assertSame($plain, $batch->fixed($rule, $code, safety: []));
+        self::assertSame($fixed, $batch->fixed($rule, $code, safety: ['--potentially-unsafe']));
+        self::assertSame(0, $batch->reported($rule, $fixed));
     }
 
     /** @return iterable<string, array{string, string}> rule and code */
@@ -125,6 +128,12 @@ final class FunctionCallRulesTest extends TestCase
     #[DataProvider('lookAlikes')]
     public function testLeavesLookAlikes(string $rule, string $code): void
     {
-        self::assertSame(0, (new MagoWorkspace())->report(['Case' => "<?php\n".$code."\n"], '8.1', ['symfony/'.$rule])['Case']);
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::lookAlikes() as [$name, $lookAlike]) {
+                yield [$name, "<?php\n".$lookAlike."\n"];
+            }
+        });
+
+        self::assertSame(0, $batch->reported($rule, "<?php\n".$code."\n"));
     }
 }

@@ -19,8 +19,10 @@ abstract class AbstractRuleTestCase extends TestCase
         $rules = ['symfony/'.$this->rule()];
 
         self::assertSame($expected, $mago->fix(['Case' => $input], '8.1', $rules, safety: [])['Case']);
-        self::assertGreaterThan(0, $mago->report(['Case' => $input], '8.1', $rules)['Case']);
-        self::assertSame(0, $mago->report(['Case' => $expected], '8.1', $rules)['Case']);
+        // Both in one run, under the same file name.
+        $reports = $mago->report(['Case' => $input, 'expected/Case' => $expected], '8.1', $rules);
+        self::assertGreaterThan(0, $reports['Case']);
+        self::assertSame(0, $reports['expected/Case']);
     }
 
     protected function assertAccepts(string $code): void

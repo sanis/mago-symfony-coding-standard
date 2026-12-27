@@ -24,10 +24,10 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('risky')]
     public function testAPlainFixLeavesRiskyChangesAlone(string $rule, string $code): void
     {
-        $mago = new MagoWorkspace();
+        $batch = RuleBatch::of(__METHOD__, static fn (): iterable => self::risky());
 
-        self::assertSame($code, $mago->fix(['Case' => $code], '8.1', ['symfony/'.$rule], safety: [])['Case']);
-        self::assertGreaterThan(0, $mago->report(['Case' => $code], '8.1', ['symfony/'.$rule])['Case']);
+        self::assertSame($code, $batch->fixed($rule, $code, safety: []));
+        self::assertGreaterThan(0, $batch->reported($rule, $code));
     }
 
     /** @return iterable<string, array{string, string}> code PHP-CS-Fixer would break or change in meaning */
@@ -141,7 +141,7 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('setOnlyParameters')]
     public function testLeavesASetOnlyParameterAlone(string $rule, string $code): void
     {
-        self::assertSame(0, (new MagoWorkspace())->report(['Case' => $code], '8.4', ['symfony/'.$rule])['Case']);
+        self::assertSame(0, RuleBatch::of(__METHOD__, static fn (): iterable => self::setOnlyParameters(), '8.4')->reported($rule, $code));
     }
 
     public function testAReadonlyParameterWithASetVisibilityIsStillPromoted(): void
@@ -163,7 +163,13 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('traitsInOrder')]
     public function testLeavesTraitImportsInOrder(string $code): void
     {
-        self::assertSame(0, (new MagoWorkspace())->report(['Case' => $code], '8.1', ['symfony/ordered_traits'])['Case']);
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::traitsInOrder() as [$inOrder]) {
+                yield ['ordered_traits', $inOrder];
+            }
+        });
+
+        self::assertSame(0, $batch->reported('ordered_traits', $code));
     }
 
     public function testTraitImportsSortByTheNamesAsWritten(): void
@@ -189,7 +195,13 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('commentedCalls')]
     public function testKeepsACommentInsideARewrittenCall(string $code, string $expected): void
     {
-        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/no_php4_constructor'])['Case']);
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::commentedCalls() as [$commented]) {
+                yield ['no_php4_constructor', $commented];
+            }
+        });
+
+        self::assertSame($expected, $batch->fixed('no_php4_constructor', $code));
     }
 
     /** @return iterable<string, array{string, string, string}> rule, code and what PHP-CS-Fixer makes of it */
@@ -206,7 +218,7 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('fixedDespiteTheGuards')]
     public function testFixesWhatStaysValid(string $rule, string $code, string $expected): void
     {
-        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/'.$rule])['Case']);
+        self::assertSame($expected, RuleBatch::of(__METHOD__, static fn (): iterable => self::fixedDespiteTheGuards())->fixed($rule, $code));
     }
 
     public function testATypeNextToADefaultOrAnAttributeStillUsesSelf(): void
@@ -234,7 +246,13 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('commentsAroundTraitImports')]
     public function testSortedTraitImportsLeaveTheCommentOfTheMemberInFront(string $code, string $expected): void
     {
-        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', ['symfony/ordered_traits'])['Case']);
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::commentsAroundTraitImports() as [$commented]) {
+                yield ['ordered_traits', $commented];
+            }
+        });
+
+        self::assertSame($expected, $batch->fixed('ordered_traits', $code));
     }
 
     /** @return iterable<string, array{string, string}> code and what PHP-CS-Fixer makes of it with all three rules */
@@ -253,9 +271,14 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('fixedTogether')]
     public function testClassRulesRunTogetherKeepCommentsWithTheirMembers(string $code, string $expected): void
     {
-        $rules = ['symfony/modifier_keywords', 'symfony/ordered_class_elements', 'symfony/ordered_traits'];
+        $rules = ['modifier_keywords', 'ordered_class_elements', 'ordered_traits'];
+        $batch = RuleBatch::of(__METHOD__, static function () use ($rules): iterable {
+            foreach (self::fixedTogether() as [$together]) {
+                yield [$rules, $together];
+            }
+        });
 
-        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.1', $rules)['Case']);
+        self::assertSame($expected, $batch->fixed($rules, $code));
     }
 
     /** @return iterable<string, array{string}> code with a constant, not a type, in a hook of a promoted parameter */
@@ -271,7 +294,17 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('constantsInHooks')]
     public function testLeavesAConstantInAHookAlone(string $code): void
     {
-        self::assertSame(0, (new MagoWorkspace())->report(['Case' => $code], '8.4', ['symfony/self_accessor'])['Case']);
+        $batch = RuleBatch::of(
+            __METHOD__,
+            static function (): iterable {
+                foreach (self::constantsInHooks() as [$hooked]) {
+                    yield ['self_accessor', $hooked];
+                }
+            },
+            '8.4',
+        );
+
+        self::assertSame(0, $batch->reported('self_accessor', $code));
     }
 
     /** @return iterable<string, array{string, string}> code and fixed code */
@@ -290,7 +323,17 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('typesAroundHooks')]
     public function testTypesAroundHooksUseSelf(string $code, string $expected): void
     {
-        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.4', ['symfony/self_accessor'])['Case']);
+        $batch = RuleBatch::of(
+            __METHOD__,
+            static function (): iterable {
+                foreach (self::typesAroundHooks() as [$hooked]) {
+                    yield ['self_accessor', $hooked];
+                }
+            },
+            '8.4',
+        );
+
+        self::assertSame($expected, $batch->fixed('self_accessor', $code));
     }
 
     /** @return iterable<string, array{string, string, string}> rule, code and fixed code */
@@ -306,7 +349,7 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('computedNames')]
     public function testABraceOfAComputedNameDoesNotEndTheStatement(string $rule, string $code, string $expected): void
     {
-        self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $code], '8.4', ['symfony/'.$rule])['Case']);
+        self::assertSame($expected, RuleBatch::of(__METHOD__, static fn (): iterable => self::computedNames(), '8.4')->fixed($rule, $code));
     }
 
     public function testAListWithAComputedNameThatIsRightIsNotReported(): void
@@ -317,8 +360,6 @@ final class ClassRulesTest extends TestCase
     #[DataProvider('leftAlone')]
     public function testLeavesAlone(string $rule, string $code): void
     {
-        $mago = new MagoWorkspace();
-
-        self::assertSame(0, $mago->report(['Case' => $code], '8.1', ['symfony/'.$rule])['Case']);
+        self::assertSame(0, RuleBatch::of(__METHOD__, static fn (): iterable => self::leftAlone())->reported($rule, $code));
     }
 }

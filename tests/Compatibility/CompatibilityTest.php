@@ -31,9 +31,7 @@ final class CompatibilityTest extends TestCase
     #[DataProvider('coveredFixers')]
     public function testCasesFailExactlyAsListed(string $fixer): void
     {
-        $harness = new Harness(self::cases(), new RuleMap());
-
-        $found = array_map(Harness::kind(...), $harness->failures($fixer));
+        $found = array_map(Harness::kind(...), self::failures($fixer));
         $listed = array_map(static fn (array $failure): string => $failure['kind'], (new KnownFailures())->read($fixer));
         ksort($found);
         ksort($listed);
@@ -149,6 +147,31 @@ final class CompatibilityTest extends TestCase
         }
 
         self::assertSame([], $misrecorded);
+    }
+
+    /**
+     * The fixers of a group of the map run together, on first use.
+     *
+     * @return array<string, string>
+     */
+    private static function failures(string $fixer): array
+    {
+        static $found = [];
+        static $tried = [];
+        $map = new RuleMap();
+        $harness = new Harness(self::cases(), $map);
+        foreach ($map->groups as $group => $entries) {
+            if (isset($entries[$fixer]) && !isset($tried[$group])) {
+                $tried[$group] = true;
+                try {
+                    $found += $harness->failuresOfEach(array_keys(array_filter($entries, static fn (Entry $entry): bool => $entry->status->isDone())));
+                } catch (\RuntimeException) {
+                    // Each fixer of the group then runs alone, and fails with its own message.
+                }
+            }
+        }
+
+        return $found[$fixer] ?? $harness->failures($fixer);
     }
 
     private static function cases(): CaseSet
