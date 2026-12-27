@@ -99,6 +99,24 @@ final class PhpUnitRulesTest extends TestCase
             $file($method('test_foo'), $method('testBar', $depends('FooTest::test_foo'), "        \$this->test_foo();\n")),
             $file($method('test_foo'), $method('testBar', $depends('FooTest::test_foo'), "        \$this->test_foo();\n")),
         ];
+        $attribute = "    #[PHPUnit\\Framework\\Attributes\\Test]\n";
+        $flagged = static fn (string $on, string $type): string => "    /**\n     * @depends $on\n     *\n     * @param $type \$a the flag\n     */\n";
+        yield 'a dependency the casing rule renames, on a tagged method' => [
+            $file($method('itWorks', $attribute), $method('testGoesOn', "    /**\n     * @depends itWorks\n     */\n")),
+            $file($method('it_works', $attribute), $method('goes_on', "    /**\n     * @test\n     * @depends it_works\n     */\n")),
+        ];
+        yield 'a dependency the casing rule renames, in a docblock another rule fixes' => [
+            $file($method('itWorks', $attribute), str_replace('()', '($a)', $method('testGoesOn', $flagged('itWorks', 'bool')))),
+            $file($method('it_works', $attribute), str_replace('()', '($a)', $method('test_goes_on', $flagged('it_works', 'boolean')))),
+        ];
+        yield 'a dependency on a method that is prefixed a pass later' => [
+            $file($method('testIt_works'), $method('testItWorks'), $method('testGoesOn', $depends('FooTest::testItWorks'))),
+            $file($method('testIt_works'), $method('it_works', $tag), $method('goes_on', "    /**\n     * @test\n     * @depends FooTest::it_works\n     */\n")),
+        ];
+        yield 'a dependency on an inherited method' => [
+            $file($method('testTwo', $depends('testItWorks'))),
+            $file($method('testTwo', $depends('it_works'))),
+        ];
         yield 'a dependency renamed under the class name' => [
             $file($method('testOne'), $method('testTwo', $depends('FooTest::testOne'))),
             $file($method('one', $tag), $method('testTwo', $depends('FooTest::one'))),

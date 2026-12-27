@@ -133,6 +133,16 @@ final class TestMethods
         return 'test'.ucfirst($name);
     }
 
+    /** The name `php_unit_method_casing` gives a method, or a `Class::method`. */
+    public static function camelCase(string $name): string
+    {
+        $parts = explode('::', $name);
+        $last = array_pop($parts);
+        $parts[] = lcfirst(str_replace('_', '', ucwords($last, '_')));
+
+        return implode('::', $parts);
+    }
+
     /** Whether a method may be renamed so: neither name is one PHP keeps for itself (`__…`), and the new one is valid. */
     public static function canRename(string $from, string $to): bool
     {

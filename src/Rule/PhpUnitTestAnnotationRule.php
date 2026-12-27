@@ -59,7 +59,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
                 }
 
                 $text = $tokens->all[$docBlock]->text;
-                $updated = self::updateDocBlock($text, $kept, $own, isset($kept[strtolower($tokens->all[$index]->text)]));
+                $updated = self::updateDocBlock($text, $class, $kept, $own, isset($kept[strtolower($tokens->all[$index]->text)]));
                 if ($updated !== $text) {
                     $rewrite->replace($docBlock, $updated);
                 }
@@ -113,10 +113,10 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
      * @param array<string, true> $own
      * @param bool                $keepsTag whether the method keeps its name, so `@test` must stay
      */
-    private static function updateDocBlock(string $docBlock, array $kept, array $own, bool $keepsTag): string
+    private static function updateDocBlock(string $docBlock, ClassLike $class, array $kept, array $own, bool $keepsTag): string
     {
         return implode('', array_map(
-            static function (Line $line) use ($kept, $own, $keepsTag): string {
+            static function (Line $line) use ($class, $kept, $own, $keepsTag): string {
                 $content = $line->content;
                 if (!$keepsTag && !str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
                     $content = (string) preg_replace('/ @test(?![\w-])/', '', $content);
@@ -125,9 +125,16 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
                 // Only a method name, maybe cloned or after the class's own name, is one of this class for certain.
                 return (string) preg_replace_callback(
                     '/(@depends[ \t]+(?:(?:!?clone|!?shallowClone) +)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
-                    static function (array $matches) use ($kept, $own): string {
-                        [$match, $tag, $class, $name] = $matches;
-                        if ('' !== $class && !isset($own[strtolower($class)]) || str_starts_with($name, 'test') || isset($kept[strtolower($name)])) {
+                    static function (array $matches) use ($class, $kept, $own): string {
+                        [$match, $tag, $qualifier, $name] = $matches;
+                        if (
+                            '' !== $qualifier
+                            && !isset($own[strtolower($qualifier)])
+                            || str_starts_with($name, 'test')
+                            || isset($kept[strtolower($name)])
+                            || null === $class->method($name)
+                            && null !== $class->method(TestMethods::camelCase($name))
+                        ) {
                             return $match;
                         }
 

@@ -88,7 +88,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                 // Also in camel case, which this rule writes a pass later.
                 $prefixed = TestMethods::prefixed($name);
                 $names[strtolower($prefixed)] = true;
-                $names[strtolower(self::camelCase($prefixed))] = true;
+                $names[strtolower(TestMethods::camelCase($prefixed))] = true;
             }
         }
 
@@ -103,7 +103,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                 continue;
             }
 
-            $new = self::camelCase($name);
+            $new = TestMethods::camelCase($name);
             $lower = strtolower($new);
             if (
                 $new !== $name
@@ -187,15 +187,6 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
         return null === $rest ? $import : $import.'\\'.$rest;
     }
 
-    private static function camelCase(string $name): string
-    {
-        $parts = explode('::', $name);
-        $last = array_pop($parts);
-        $parts[] = lcfirst(str_replace('_', '', ucwords($last, '_')));
-
-        return implode('::', $parts);
-    }
-
     /**
      * @param array<string, true> $kept
      * @param array<string, true> $own
@@ -211,7 +202,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                 }
             }
 
-            return $matches[1].self::camelCase($matches[2]).$matches[3];
+            return $matches[1].TestMethods::camelCase($matches[2]).$matches[3];
         };
 
         return implode('', array_map(
