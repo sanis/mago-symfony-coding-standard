@@ -49,16 +49,22 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        foreach (array_reverse(TestClasses::of($tokens)) as $class) {
+        $fixes = [];
+        foreach (TestClasses::of($tokens) as $class) {
             $tests = $this->plan($tokens, $class);
             $own = TestMethods::ownNames($tokens, $class);
-            yield from TestMethods::fixes($tokens, $class, $tests, static function (string $docBlock, bool $isOwn, \Closure $declared, ClassMember $method) use ($tests, $own): string {
+            $fixes += iterator_to_array(TestMethods::fixes($tokens, $class, $tests, static function (string $docBlock, bool $isOwn, \Closure $declared, ClassMember $method) use ($tests, $own): string {
                 // A method that is not prefixed and keeps its name stays a test only by `@test`.
                 $stripsTag = $isOwn && (null !== $tests[(int) $method->nameIndex] || str_starts_with((string) $method->name, 'test'));
 
                 return self::updateDocBlock($docBlock, $declared, $own, $isOwn, $stripsTag);
-            });
+            }));
         }
+
+        // In source order: Mago gives a pragma above a docblock to the first issue reported after it.
+        ksort($fixes);
+
+        return $fixes;
     }
 
     /**

@@ -47,16 +47,22 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         $declarations = new Declarations($tokens);
-        foreach (array_reverse(TestClasses::of($tokens)) as $class) {
+        $fixes = [];
+        foreach (TestClasses::of($tokens) as $class) {
             $tests = $this->plan($tokens, $declarations, $class);
             $own = TestMethods::ownNames($tokens, $class);
-            yield from TestMethods::fixes(
+            $fixes += iterator_to_array(TestMethods::fixes(
                 $tokens,
                 $class,
                 $tests,
                 static fn (string $docBlock, bool $isOwn, \Closure $declared): string => self::updateDepends($docBlock, $declared, $own, $isOwn),
-            );
+            ));
         }
+
+        // In source order: Mago gives a pragma above a docblock to the first issue reported after it.
+        ksort($fixes);
+
+        return $fixes;
     }
 
     /** @return array<int, string|null> by name token, the new name of each test method, or null if it keeps its name */

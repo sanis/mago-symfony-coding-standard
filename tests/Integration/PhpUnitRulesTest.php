@@ -240,6 +240,16 @@ final class PhpUnitRulesTest extends TestCase
             $file($method('testOne'), $method('test_two', $on('testOne').$held)),
             $file($method('test_one'), $method('test_two', $on('test_one').$held)),
         ];
+        yield 'casing, above the docblock of a method with another one after it' => [
+            $rule,
+            $file($method('test_one', $held."    /** @test */\n"), $method('testTwo')),
+            $file($method('test_one', $held."    /** @test */\n"), $method('test_two')),
+        ];
+        yield 'casing, above the docblock of a method with another class after it' => [
+            $rule,
+            $file($method('test_one', $held."    /** @test */\n"))."\nclass BarTest extends TestCase\n{\n".$method('testTwo')."}\n",
+            $file($method('test_one', $held."    /** @test */\n"))."\nclass BarTest extends TestCase\n{\n".$method('test_two')."}\n",
+        ];
         yield 'casing, on one of two methods a docblock names' => [
             $rule,
             $file($method('test_a', $held), $method('testB'), $method('testAll', $both('test_a', 'testB'))),
@@ -261,6 +271,16 @@ final class PhpUnitRulesTest extends TestCase
             $rule,
             $file($method('testOne', $stripped), $method('two', $tagged('testOne').$held)),
             $file($method('one', $tag), $method('two', $tagged('one').$held)),
+        ];
+        yield 'prefix, above the docblock of a method with another one after it' => [
+            $rule,
+            $file($method('one', $held.$tag), $method('testTwo', $stripped)),
+            $file($method('one', $held.$tag), $method('two', $tag)),
+        ];
+        yield 'prefix, above the docblock of a method with another class after it' => [
+            $rule,
+            $file($method('one', $held.$tag))."\nclass BarTest extends TestCase\n{\n".$method('testTwo', $stripped)."}\n",
+            $file($method('one', $held.$tag))."\nclass BarTest extends TestCase\n{\n".$method('two', $tag)."}\n",
         ];
         yield 'prefix, on one of two methods a docblock names' => [
             $rule,
