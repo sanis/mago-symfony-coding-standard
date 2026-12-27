@@ -76,21 +76,26 @@ final class CompatibilityTest extends TestCase
     {
         $known = new KnownFailures();
         $map = new RuleMap();
+        $unexpected = [];
         foreach ($known->fixers() as $fixer) {
             foreach ($known->read($fixer) as $id => $failure) {
                 if ('broken' !== $failure['kind']) {
                     continue;
                 }
 
-                self::assertSame(Status::Formatter, $map->entries[$fixer]->status, $fixer.':'.$id);
-                self::assertStringContainsString('?>', self::cases()->cases($fixer)[$id]->input, $fixer.':'.$id);
+                if (Status::Formatter !== $map->entries[$fixer]->status || !str_contains(self::cases()->cases($fixer)[$id]->input, '?>')) {
+                    $unexpected[] = $fixer.':'.$id;
+                }
             }
         }
+
+        self::assertSame([], $unexpected);
     }
 
     public function testRulesThatOnlyReportDoNotBreakCodeWhenTheirFixesRun(): void
     {
         $harness = new Harness(self::cases(), new RuleMap());
+        $broken = [];
         foreach ((new RuleMap())->entries as $fixer => $entry) {
             if (Status::Builtin !== $entry->status || $entry->fixes) {
                 continue;
@@ -98,14 +103,19 @@ final class CompatibilityTest extends TestCase
 
             $failures = $harness->failuresWith($fixer, Entry::builtin(implode(' ', $entry->rules), '', $entry->php));
 
-            self::assertNotContains(Harness::BROKEN, $failures, $fixer);
+            foreach (array_keys($failures, Harness::BROKEN, true) as $id) {
+                $broken[] = $fixer.':'.$id;
+            }
         }
+
+        self::assertSame([], $broken);
     }
 
     /** The fixes the map says need `--potentially-unsafe` are the ones that do. */
     public function testFixSafetyIsRecorded(): void
     {
         $mago = new MagoWorkspace();
+        $misrecorded = [];
         foreach ((new RuleMap())->entries as $fixer => $entry) {
             if (Status::Builtin !== $entry->status || !$entry->fixes) {
                 continue;
@@ -133,8 +143,12 @@ final class CompatibilityTest extends TestCase
                 }
             }
 
-            self::assertSame($entry->potentiallyUnsafe, $unfixed > 0, $fixer);
+            if ($unfixed > 0 !== $entry->potentiallyUnsafe) {
+                $misrecorded[] = $fixer;
+            }
         }
+
+        self::assertSame([], $misrecorded);
     }
 
     private static function cases(): CaseSet
