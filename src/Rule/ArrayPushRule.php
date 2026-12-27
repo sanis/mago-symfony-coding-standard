@@ -111,9 +111,7 @@ final class ArrayPushRule extends AbstractFunctionCallRule
             } else {
                 // A name is a constant unless a call or a static property follows.
                 $writable = false;
-                if ($tokens->is($i, T_DOUBLE_COLON) && $tokens->is($tokens->next($i), ord('{'))) {
-                    $i = (int) $tokens->blockEnd((int) $tokens->next($i));
-                } elseif ($tokens->is($i, T_DOUBLE_COLON) && !$tokens->is($tokens->next($i), T_VARIABLE, ord('$'))) {
+                if ($tokens->is($i, T_DOUBLE_COLON) && !$tokens->is($tokens->next($i), T_VARIABLE, ord('$'))) {
                     $i = (int) $tokens->next($i);
                 }
             }

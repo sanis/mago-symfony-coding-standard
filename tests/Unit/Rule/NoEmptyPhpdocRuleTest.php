@@ -46,7 +46,7 @@ final class NoEmptyPhpdocRuleTest extends AbstractRuleTestCase
         yield 'on a blank line' => ["<?php\nfoo();\n \n/** */\nbar();\n"];
     }
 
-    /** The preset leaves `no-empty-comment` on, which deletes the docblock too. */
+    /** A project may turn `no-empty-comment` on, which deletes the docblock too. */
     #[DataProvider('besideTheBuiltInRule')]
     public function testFixesBesideTheBuiltInRule(string $expected, string $code): void
     {

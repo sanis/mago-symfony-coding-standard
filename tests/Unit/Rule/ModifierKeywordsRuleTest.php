@@ -11,8 +11,8 @@ use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 final class ModifierKeywordsRuleTest extends TestCase
 {
     /**
-     * The built-in `no-empty-comment` removes `/* *\/` in the same pass, which
-     * must not join the words the comment kept apart.
+     * `no_empty_comment` runs beside it, which must not join the words a comment
+     * keeps apart.
      *
      * @return iterable<string, array{string, string}> the member and the fixed one
      */
@@ -27,10 +27,10 @@ final class ModifierKeywordsRuleTest extends TestCase
     }
 
     #[DataProvider('emptyCommentsBetweenWords')]
-    public function testKeepsWordsApartWhenAnEmptyCommentGoes(string $member, string $fixed): void
+    public function testKeepsWordsApartBesideNoEmptyComment(string $member, string $fixed): void
     {
         $code = "<?php\nclass Foo { $member }\n";
-        $result = (new MagoWorkspace())->fix(['Case' => $code], '8.3', ['no-empty-comment', 'symfony/modifier_keywords'])['Case'];
+        $result = (new MagoWorkspace())->fix(['Case' => $code], '8.3', ['symfony/no_empty_comment', 'symfony/modifier_keywords'])['Case'];
 
         self::assertSame($fixed, trim((string) preg_replace('/\s+/', ' ', substr($result, strlen("<?php\nclass Foo {"), -2))));
     }
