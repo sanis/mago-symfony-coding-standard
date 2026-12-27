@@ -39,7 +39,8 @@ final class RealCodeTest extends TestCase
      */
     private const MOVED_PARAMETER = ['console-Command-SignalableCommandInterface', 'no_superfluous_phpdoc_tags'];
 
-    public function testTheRecipeSettlesAndDoesOnlyKnownDamage(): void
+    /** @return array<string, string> the files of the components, by a name made of their path */
+    public static function sources(): array
     {
         $vendor = dirname(__DIR__, 2).'/vendor/symfony/';
         $sources = [];
@@ -53,6 +54,12 @@ final class RealCodeTest extends TestCase
             }
         }
 
+        return $sources;
+    }
+
+    public function testTheRecipeSettlesAndDoesOnlyKnownDamage(): void
+    {
+        $sources = self::sources();
         self::assertGreaterThan(150, count($sources));
         $mago = new MagoWorkspace();
         $result = $mago->recipe($sources, '8.5');

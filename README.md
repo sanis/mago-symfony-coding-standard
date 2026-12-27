@@ -340,10 +340,17 @@ composer install
 composer check                  # formatting, lint, PHPStan and all tests
 composer compat -- phpdoc_order # the harness for some rules, or all without a name
 composer docs                   # rewrite docs/ and the numbers above
+composer stress -- --against main cast_spaces # some rules, or all without a name
 ```
 
 The harness needs PHP 8.5 and PHP-CS-Fixer installed from source, which
 `composer install` does.
+
+`composer stress` is for a change that must change nothing, such as a
+refactoring. It runs the same inputs through the extension at a git ref and in
+the working copy, prints the differences and exits with 1 if there are any. It
+compares the two and judges neither, so it does not find mistakes that both
+have, and a difference that none of its inputs reaches does not show.
 
 To port a rule:
 

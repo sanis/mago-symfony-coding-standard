@@ -47,27 +47,34 @@ final class MagoWorkspace
      *
      * @param array<array-key, string> $sources
      * @param list<string>             $rules
-     * @param list<string>             $safety  extra `mago lint` flags, empty for safe fixes only
+     * @param list<string>             $safety   extra `mago lint` flags, empty for safe fixes only
+     * @param string                   $settings tables to add to the configuration
      *
      * @return array<array-key, string>
      */
-    public function fix(array $sources, string $php, array $rules, array $safety = ['--unsafe']): array
+    public function fix(array $sources, string $php, array $rules, array $safety = ['--unsafe'], string $settings = ''): array
     {
-        return $this->inDirectory($sources, $php, function (string $directory) use ($rules, $safety): void {
-            $previous = null;
-            for ($pass = 0; $pass < self::MAXIMUM_PASSES; ++$pass) {
-                $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', ...$safety]);
+        return $this->inDirectory(
+            $sources,
+            $php,
+            function (string $directory) use ($rules, $safety): void {
+                // A first pass that changes nothing is already the last one.
+                $previous = $this->fingerprint($directory);
+                for ($pass = 0; $pass < self::MAXIMUM_PASSES; ++$pass) {
+                    $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', ...$safety]);
 
-                $current = $this->fingerprint($directory);
-                if ($current === $previous) {
-                    return;
+                    $current = $this->fingerprint($directory);
+                    if ($current === $previous) {
+                        return;
+                    }
+
+                    $previous = $current;
                 }
 
-                $previous = $current;
-            }
-
-            throw new \RuntimeException(sprintf('Fixes of %s do not settle.', implode(', ', $rules)));
-        });
+                throw new \RuntimeException(sprintf('Fixes of %s do not settle.', implode(', ', $rules)));
+            },
+            $settings,
+        );
     }
 
     /**
@@ -105,9 +112,9 @@ final class MagoWorkspace
      *
      * @return array<array-key, int> how many issues the rules report in each source
      */
-    public function report(array $sources, string $php, array $rules): array
+    public function report(array $sources, string $php, array $rules, string $settings = ''): array
     {
-        return array_map(count(...), $this->lines($sources, $php, $rules));
+        return array_map(count(...), $this->lines($sources, $php, $rules, $settings));
     }
 
     /**
@@ -116,21 +123,26 @@ final class MagoWorkspace
      *
      * @return array<array-key, list<int>> the line of every issue the rules report in each source
      */
-    public function lines(array $sources, string $php, array $rules): array
+    public function lines(array $sources, string $php, array $rules, string $settings = ''): array
     {
         $lines = array_fill_keys(array_keys($sources), []);
-        $this->inDirectory($sources, $php, function (string $directory) use ($rules, &$lines): void {
-            $output = $this->mago(
-                $directory,
-                ['lint', '--only', implode(',', $rules), '--reporting-format', 'emacs'],
-            );
-            // Parse errors are listed the same way, so only the asked rules are counted.
-            $codes = implode('|', array_map(static fn (string $rule): string => preg_quote($rule, '~'), $rules));
-            preg_match_all(sprintf('~(?:^|/)src/([^:\n]*?)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
-            foreach ($matches[1] as $match => $name) {
-                $lines[$name][] = (int) $matches[2][$match];
-            }
-        });
+        $this->inDirectory(
+            $sources,
+            $php,
+            function (string $directory) use ($rules, &$lines): void {
+                $output = $this->mago(
+                    $directory,
+                    ['lint', '--only', implode(',', $rules), '--reporting-format', 'emacs'],
+                );
+                // Parse errors are listed the same way, so only the asked rules are counted.
+                $codes = implode('|', array_map(static fn (string $rule): string => preg_quote($rule, '~'), $rules));
+                preg_match_all(sprintf('~(?:^|/)src/([^:\n]*?)\.php:(\d+):\d+:\w+ - (?:%s):~m', $codes), $output, $matches);
+                foreach ($matches[1] as $match => $name) {
+                    $lines[$name][] = (int) $matches[2][$match];
+                }
+            },
+            $settings,
+        );
 
         return $lines;
     }
@@ -149,7 +161,7 @@ final class MagoWorkspace
         return $this->inDirectory($sources, $php, function (string $directory): void {
             $this->mago($directory, ['format']);
 
-            $previous = null;
+            $previous = $this->fingerprint($directory);
             for ($pass = 0; $pass < self::MAXIMUM_PASSES; ++$pass) {
                 $this->mago($directory, ['lint', '--fix', '--potentially-unsafe']);
                 $current = $this->fingerprint($directory);
@@ -203,11 +215,41 @@ final class MagoWorkspace
     }
 
     /**
-     * @param array<array-key, string> $sources keys must be usable as relative paths without `.php`
+     * Settings that let each rule see only its own directories, so that one run
+     * can check many rules, each on its own code. Only for rules of the
+     * extension: the recommended file already has a table for built-in ones.
+     *
+     * @param array<array-key, list<string>> $rules the codes that apply below each directory of `src/`
+     */
+    public static function keptApart(array $rules): string
+    {
+        $settings = '';
+        foreach (array_unique(array_merge([], ...array_values($rules))) as $code) {
+            $elsewhere = [];
+            foreach ($rules as $directory => $codes) {
+                if (!in_array($code, $codes, true)) {
+                    $elsewhere[] = 'src/'.$directory.'/';
+                }
+            }
+
+            if ([] !== $elsewhere) {
+                $settings .= sprintf("\n[linter.rules.\"%s\"]\nexclude = %s\n", $code, json_encode($elsewhere, \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
+            }
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Writes the sources and the configuration to a directory, lets `$run` work
+     * in it and reads the sources back.
+     *
+     * @param array<array-key, string> $sources  keys must be usable as relative paths without `.php`
+     * @param string                   $settings tables to add to the configuration
      *
      * @return array<array-key, string>
      */
-    private function inDirectory(array $sources, string $php, \Closure $run): array
+    public function inDirectory(array $sources, string $php, \Closure $run, string $settings = ''): array
     {
         if ([] === $sources) {
             return [];
@@ -226,7 +268,7 @@ final class MagoWorkspace
                 file_put_contents($file, $source);
             }
 
-            file_put_contents($directory.'/mago.toml', $this->configuration($php));
+            file_put_contents($directory.'/mago.toml', $this->configuration($php).$settings);
             $run($directory);
 
             $results = [];
@@ -261,7 +303,7 @@ final class MagoWorkspace
     }
 
     /** @param list<string> $arguments */
-    private function mago(string $directory, array $arguments): string
+    public function mago(string $directory, array $arguments): string
     {
         // A file, not a second pipe, so neither stream can block the other.
         $errors = $directory.'/stderr';
