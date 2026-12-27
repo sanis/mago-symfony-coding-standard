@@ -42,6 +42,76 @@ final class ConfigurationTest extends TestCase
         self::assertSame($mapped, (new MagoWorkspace())->activeRules('8.5'));
     }
 
+    public function testOfTheRulesForThePageOnlyThoseSymfonyOftenBreaksAreOff(): void
+    {
+        $source = <<<'PHP'
+            <?php
+
+            namespace App;
+
+            enum ModeEnum
+            {
+                case is_on;
+            }
+
+            final class Missing extends \RuntimeException
+            {
+            }
+
+            final class ExampleTest extends \PHPUnit\Framework\TestCase
+            {
+                private function find($found): void
+                {
+                }
+
+                public function testIt(): void
+                {
+                }
+
+                private $late;
+
+                protected function setUp(): void
+                {
+                }
+            }
+
+            function find($found)
+            {
+                if ($found) {
+                    return 1;
+                }
+
+                return;
+            }
+
+            PHP;
+
+        $codes = (new MagoWorkspace())->issues(['Example' => $source], '8.5');
+        $reported = array_values(array_unique(array_intersect($codes, [
+            'symfony/class_member_order',
+            'symfony/enum_case_name',
+            'symfony/exception_suffix',
+            'symfony/method_visibility_order',
+            'symfony/no_enum_suffix',
+            'symfony/return_null',
+            'symfony/test_helper_void_return',
+            'symfony/test_void_return',
+        ])));
+        sort($reported);
+
+        self::assertSame(
+            [
+                'symfony/class_member_order',
+                'symfony/enum_case_name',
+                'symfony/exception_suffix',
+                'symfony/no_enum_suffix',
+                'symfony/return_null',
+                'symfony/test_void_return',
+            ],
+            $reported,
+        );
+    }
+
     public function testEachMappedRuleRunsFromTheLowestVersionTheMapNames(): void
     {
         $mago = new MagoWorkspace();

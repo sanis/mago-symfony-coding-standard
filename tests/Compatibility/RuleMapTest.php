@@ -55,12 +55,15 @@ final class RuleMapTest extends TestCase
 
     public function testEveryExtensionRuleIsInTheMap(): void
     {
+        $entries = [...array_values((new RuleMap())->entries), ...array_column((new PageMap())->items(), 'own')];
         $mapped = [];
-        foreach ((new RuleMap())->entries as $entry) {
-            if (Status::Extension === $entry->status) {
+        foreach ($entries as $entry) {
+            if (Status::Extension === $entry?->status) {
                 $mapped = [...$mapped, ...$entry->rules];
             }
         }
+
+        $mapped = array_values(array_unique($mapped));
 
         $registered = array_map(
             static fn (object $rule): string => $rule->getDefinition()->code,

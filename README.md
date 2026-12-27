@@ -39,7 +39,9 @@ includes = ["vendor"]
 The preset sets up the formatter, loads the extension and turns on the lint
 rules that stand for something in the Symfony standard. It switches off every
 other rule Mago runs by default, except the two that report a format-ignore
-marker with no effect. Turn any of the others back on in your own file.
+marker with no effect. It also leaves off the extension's rules that Symfony's
+own code often does not follow; [docs/symfony-page.md](docs/symfony-page.md)
+says which. Turn any rule that is off back on in your own file.
 
 The formatter leaves imports in their order: `symfony/ordered_imports` sorts
 them, as PHP-CS-Fixer does, when `mago lint --fix` runs.
@@ -92,7 +94,7 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 5 done, 12 partial, 9 reported without a fix, 15 needing an extension rule (15 with nothing yet, 0 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 5 done, 16 partial, 12 reported without a fix, 8 needing an extension rule (8 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
