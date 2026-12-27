@@ -38,7 +38,8 @@ includes = ["vendor"]
 
 The preset sets up the formatter, loads the extension and turns on the lint
 rules that stand for something in the Symfony standard. It switches off every
-other rule Mago runs by default. Turn any of them back on in your own file.
+other rule Mago runs by default, except the two that report a format-ignore
+marker with no effect. Turn any of the others back on in your own file.
 
 The formatter leaves imports in their order: `symfony/ordered_imports` sorts
 them, as PHP-CS-Fixer does, when `mago lint --fix` runs.
@@ -169,7 +170,8 @@ Eight built-in rules stay off because their fixes damage code:
 - `no-is-null` writes `return!is_null($a)` as `returnnull !== $a`, and adds no
   parentheses where a following `->` or `[` needs them.
 - `braced-string-interpolation` rewrites `"$name"`.
-- `no-redundant-string-concat` joins strings split over lines.
+- `no-redundant-string-concat` joins `"$" . "name"` into `"$name"`, which
+  reads a variable.
 - `no-protected-in-final` can cause a fatal error when a used trait declares the
   same property.
 - `use-compound-assignment` can cause one on string offsets, and runs `$a[$i++]`
