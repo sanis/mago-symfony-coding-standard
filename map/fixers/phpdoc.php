@@ -9,11 +9,11 @@ return [
     'general_phpdoc_tag_rename' => Entry::extension('general_phpdoc_tag_rename'),
     'no_blank_lines_after_phpdoc' => Entry::extension(
         'no_blank_lines_after_phpdoc',
-        'Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure.',
+        'Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. It leaves a docblock that starts on the line of the opening tag, or after a space behind other code, as in `use X; /**` or `} /**`, where the formatter keeps the blank line or removes it itself.',
     ),
     'no_empty_phpdoc' => Entry::extension(
         'no_empty_phpdoc',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. The built-in `no-empty-comment`, which stays on for other comments, reports an empty docblock as well.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words, and leaves the docblock, without a report, where removing it would change the tokens around it, as in `(INT/** */)`.',
     ),
     'no_superfluous_phpdoc_tags' => Entry::extension(
         'no_superfluous_phpdoc_tags',
@@ -32,7 +32,7 @@ return [
         'phpdoc_no_package',
         'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words.',
     ),
-    'phpdoc_no_useless_inheritdoc' => Entry::extension('phpdoc_no_useless_inheritdoc'),
+    'phpdoc_no_useless_inheritdoc' => Entry::extension('phpdoc_no_useless_inheritdoc', 'Unlike PHP-CS-Fixer, leaves the docblocks of an anonymous class whose constructor arguments hold a brace, as in `new class($a->{\'b\'}) {}`.'),
     'phpdoc_order' => Entry::extension('phpdoc_order'),
     'phpdoc_return_self_reference' => Entry::extension(
         'phpdoc_return_self_reference',

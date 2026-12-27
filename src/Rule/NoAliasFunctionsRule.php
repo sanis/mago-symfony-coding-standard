@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\Arguments;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 
@@ -78,7 +79,12 @@ final class NoAliasFunctionsRule extends AbstractFunctionCallRule
     {
         foreach ($calls->named(...array_keys(self::ALIASES)) as $call) {
             $function = self::ALIASES[$call->function];
-            if ($calls->declaresGlobally($call->function, $function) || !$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
+            if (
+                $calls->declaresGlobally($call->function, $function)
+                || !$call->qualified
+                && !$calls->reachesGlobal($call->name, $function)
+                || Arguments::isAssignedByReference($calls->tokens, $call)
+            ) {
                 continue;
             }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\Arguments;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Precedence;
@@ -39,7 +40,7 @@ final class ModernizeStrposRule extends AbstractFunctionCallRule
     {
         $tokens = $calls->tokens;
         foreach ($calls->named('strpos') as $call) {
-            if (2 !== count($call->arguments) || $this->unpacks($tokens, $call)) {
+            if (2 !== count($call->arguments) || $this->unpacks($tokens, $call) || Arguments::isAssignedByReference($tokens, $call)) {
                 continue;
             }
 

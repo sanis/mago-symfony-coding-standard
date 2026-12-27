@@ -32,7 +32,9 @@ final class Arguments
 
     /**
      * Whether a call is assigned by reference, as in `$x = &f()`. PHP allows
-     * that of a call, but not of what a constant or a literal would leave.
+     * that of a call, but what a fix leaves instead may not parse there, or
+     * means something else. It also refuses some built-in functions there once
+     * their name resolves when the file is compiled.
      */
     public static function isAssignedByReference(Tokens $tokens, FunctionCall $call): bool
     {

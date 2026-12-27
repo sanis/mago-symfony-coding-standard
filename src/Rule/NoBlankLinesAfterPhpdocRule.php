@@ -13,6 +13,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * docblock and what it documents.
  *
  * Before the statements listed here the docblock is not taken to document them.
+ * Unlike PHP-CS-Fixer it leaves a docblock on the line of the opening tag, or
+ * after a space behind other code, where the formatter decides.
  *
  * Ported from `NoBlankLinesAfterPhpdocFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -62,6 +64,23 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
                 || !$space->is(T_WHITESPACE)
                 || substr_count($space->text, "\n") < 2
                 || $next->is(self::UNDOCUMENTED)
+            ) {
+                continue;
+            }
+
+            $before = $index - 1;
+            if ($tokens->is($before, T_WHITESPACE) && !str_contains($tokens->all[$before]->text, "\n")) {
+                --$before;
+            }
+
+            // After the opening tag, or after a space behind other code on the
+            // line, the formatter keeps the blank line or removes it itself.
+            if (
+                !str_contains($tokens->all[$before]->text, "\n")
+                && (
+                    $before < ($index - 1)
+                    || $tokens->is($before, T_OPEN_TAG)
+                )
             ) {
                 continue;
             }

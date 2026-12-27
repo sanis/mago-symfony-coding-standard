@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\Arguments;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Precedence;
@@ -63,7 +64,12 @@ final class PowToExponentiationRule extends AbstractFunctionCallRule
         $tokens = $calls->tokens;
         $powers = array_values(array_filter(
             $calls->named('pow'),
-            fn (FunctionCall $call): bool => 2 === count($call->arguments) && $call->hasOnlyPlainArguments() && !$this->unpacks($tokens, $call),
+            fn (FunctionCall $call): bool => (
+                2 === count($call->arguments)
+                && $call->hasOnlyPlainArguments()
+                && !$this->unpacks($tokens, $call)
+                && !Arguments::isAssignedByReference($tokens, $call)
+            ),
         ));
 
         $comparisons = array_fill_keys(array_column(IsNullRule::rewritten($calls), 'name'), true);

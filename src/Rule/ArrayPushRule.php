@@ -14,6 +14,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `array_push`: `array_push($a, $b);` becomes
  * `$a[] = $b;` where the returned count is not used.
  *
+ * Unlike PHP-CS-Fixer it leaves a first argument `[]` cannot follow.
+ *
  * Ported from `ArrayPushFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class ArrayPushRule extends AbstractFunctionCallRule
@@ -57,9 +59,10 @@ final class ArrayPushRule extends AbstractFunctionCallRule
                 continue;
             }
 
-            $comma = $tokens->next($this->targetEnd($tokens, $call->open));
+            $target = $this->targetEnd($tokens, $call->open);
+            $comma = $tokens->next($target);
             [$start, $end] = $call->arguments[1];
-            if (null === $comma || ',' !== $tokens->all[$comma]->text || Precedence::needsParentheses($tokens, $start, $end, Precedence::WEAKER_THAN_ASSIGNMENT)) {
+            if (null === $comma || ',' !== $tokens->all[$comma]->text || !$this->canAppend($tokens, (int) $tokens->next($call->open), $target) || Precedence::needsParentheses($tokens, $start, $end, Precedence::WEAKER_THAN_ASSIGNMENT)) {
                 continue;
             }
 
@@ -74,6 +77,47 @@ final class ArrayPushRule extends AbstractFunctionCallRule
 
             yield $call->name => $rewrite;
         }
+    }
+
+    /**
+     * Whether PHP can append to the expression `$first` to `$last`: not to a
+     * literal, a constant or a first-class callable, nor to an offset of one.
+     * A call passes, as PHP-CS-Fixer's own tests have it.
+     */
+    private function canAppend(Tokens $tokens, int $first, int $last): bool
+    {
+        if ($tokens->is($first, ord('['), ord('('))) {
+            return false;
+        }
+
+        $writable = false;
+        for ($i = $first; null !== $i && $i <= $last; $i = $tokens->next($i)) {
+            if ($tokens->is($i, T_VARIABLE, ord('$'), T_OBJECT_OPERATOR)) {
+                $writable = true;
+                // The name of the property, which is no constant.
+                if ($tokens->is($i, T_OBJECT_OPERATOR)) {
+                    $i = (int) $tokens->next($i);
+                    $i = $tokens->is($i, ord('{')) ? (int) $tokens->blockEnd($i) : ($tokens->is($i, T_STRING) ? $i : (int) $tokens->previous($i));
+                }
+            } elseif ($tokens->is($i, ord('('))) {
+                if ($tokens->is($tokens->next($i), T_ELLIPSIS) && $tokens->is($tokens->next((int) $tokens->next($i)), ord(')'))) {
+                    return false;
+                }
+
+                $writable = true;
+                $i = (int) $tokens->blockEnd($i);
+            } elseif ($tokens->is($i, ord('['), ord('{'))) {
+                $i = (int) $tokens->blockEnd($i);
+            } else {
+                // A name is a constant unless a call or a static property follows.
+                $writable = false;
+                if ($tokens->is($i, T_DOUBLE_COLON) && !$tokens->is($tokens->next($i), T_VARIABLE, ord('$'))) {
+                    $i = (int) $tokens->next($i);
+                }
+            }
+        }
+
+        return $writable;
     }
 
     /** The last token of a first argument that `[]` can follow, such as `$a->b['c']`. */

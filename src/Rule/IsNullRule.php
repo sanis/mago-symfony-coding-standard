@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\Arguments;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Precedence;
@@ -62,7 +63,7 @@ final class IsNullRule extends AbstractFunctionCallRule
     {
         return array_values(array_filter(
             $calls->named('is_null'),
-            static fn (FunctionCall $call): bool => 1 === count($call->arguments) && $call->hasOnlyPlainArguments(),
+            static fn (FunctionCall $call): bool => 1 === count($call->arguments) && $call->hasOnlyPlainArguments() && !Arguments::isAssignedByReference($calls->tokens, $call),
         ));
     }
 

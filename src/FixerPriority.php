@@ -36,6 +36,7 @@ final class FixerPriority
         'phpdoc_no_useless_inheritdoc' => 6,
         'no_useless_concat_operator' => 5,
         'no_empty_phpdoc' => 3,
+        'no_empty_comment' => 2,
         'no_unneeded_import_alias' => 1,
         'single_import_per_statement' => 1,
         'global_namespace_import' => 0,

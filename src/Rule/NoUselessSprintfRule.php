@@ -16,8 +16,9 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `no_useless_sprintf`: `sprintf($a)` with a format alone becomes
  * `$a`.
  *
- * Unlike PHP-CS-Fixer it leaves a format written with a `%`, and a call that is
- * used further, and it keeps the parentheses of an expression next to another
+ * Unlike PHP-CS-Fixer it leaves a format written with a `%`, a call that is
+ * used further, and any call in a function or property hook that returns by
+ * reference, and it keeps the parentheses of an expression next to another
  * operator.
  *
  * Ported from `NoUselessSprintfFixer` (MIT, see THIRD_PARTY_NOTICES.md).
@@ -101,6 +102,7 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             || Arguments::isUsedFurther($tokens, $call)
             || Arguments::isAssignedByReference($tokens, $call)
             || $tokens->is($tokens->next($call->close), ord('['), ord('{'))
+            || $this->isInBodyReturningByReference($tokens, $call->name)
         ) {
             return false;
         }
@@ -117,6 +119,59 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
         }
 
         return true;
+    }
+
+    /**
+     * Whether a call is in a function, arrow function or property hook that
+     * returns or yields by reference, where a variable in place of the call
+     * could be written to from outside.
+     */
+    private function isInBodyReturningByReference(Tokens $tokens, int $call): bool
+    {
+        for ($i = 0; $i < $call; ++$i) {
+            if ('&' !== $tokens->all[$i]->text) {
+                continue;
+            }
+
+            $name = (int) $tokens->next($i);
+            $isGetHook = 'get' === strtolower($tokens->all[$name]->text) && $tokens->is($tokens->next($name), ord('{'), T_DOUBLE_ARROW);
+            if (!$isGetHook && !$tokens->is($tokens->previous($i), T_FUNCTION, T_FN)) {
+                continue;
+            }
+
+            // The body follows the parameters, `use` and the return type.
+            for ($body = $name; null !== $body && !$tokens->is($body, ord('{'), T_DOUBLE_ARROW, ord(';')); $body = $tokens->next($body)) {
+                if ($tokens->is($body, ord('('))) {
+                    $body = $tokens->blockEnd($body) ?? $body;
+                }
+            }
+
+            if (null === $body || $call < $body || $tokens->is($body, ord(';'))) {
+                continue;
+            }
+
+            if ($call < ($tokens->is($body, ord('{')) ? $tokens->blockEnd($body) : $this->arrowBodyEnd($tokens, $body))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** What ends the expression after the `=>` of an arrow function or hook. */
+    private function arrowBodyEnd(Tokens $tokens, int $arrow): ?int
+    {
+        for ($i = $tokens->next($arrow); null !== $i; $i = $tokens->next($i)) {
+            if ($tokens->is($i, ord(')'), ord(']'), ord('}'), ord(','), ord(';'), T_CLOSE_TAG)) {
+                return $i;
+            }
+
+            if ($tokens->is($i, ord('('), ord('['), ord('{'), T_ATTRIBUTE, T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
+                $i = $tokens->blockEnd($i) ?? $i;
+            }
+        }
+
+        return null;
     }
 
     /** @param non-empty-list<FunctionCall> $nest each call the whole argument of the one before */

@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Imports\GlobalImports;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
+use Sanis\MagoSymfony\Syntax\Arguments;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 
@@ -91,7 +92,12 @@ final class NativeFunctionInvocationRule extends AbstractFunctionCallRule
                 }
 
                 $qualified = !$global && in_array($call->function, self::COMPILER_OPTIMIZED, true);
-                if ($qualified === $call->qualified || !$qualified && !$calls->reachesGlobal($call->name, $call->function)) {
+                if (
+                    $qualified === $call->qualified
+                    || !$qualified
+                    && !$calls->reachesGlobal($call->name, $call->function)
+                    || Arguments::isAssignedByReference($calls->tokens, $call)
+                ) {
                     continue;
                 }
 

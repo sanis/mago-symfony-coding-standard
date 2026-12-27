@@ -92,6 +92,13 @@ final class NoBreakCommentRule extends AbstractCodeRule
                 return $i;
             }
 
+            // The `:` of `?:` ends no label.
+            if ($code->is($i, '?') && $code->is($code->next($i), ':')) {
+                $i = (int) $code->next($i);
+
+                continue;
+            }
+
             if ($code->is($i, '?', T_FUNCTION, T_FN)) {
                 return null;
             }

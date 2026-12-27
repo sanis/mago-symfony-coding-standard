@@ -11,8 +11,8 @@ does.
 | --- | --- | --- | --- | --- | --- | --- |
 | `align_multiline_comment` |  | done | formatter | 13 of 13 |  |  |
 | `general_phpdoc_tag_rename` | `{"replacements":{"inheritDocs":"inheritDoc"}}` | done | this extension | 2 of 2 |  |  |
-| `no_blank_lines_after_phpdoc` |  | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. |
-| `no_empty_phpdoc` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words. The built-in `no-empty-comment`, which stays on for other comments, reports an empty docblock as well. |
+| `no_blank_lines_after_phpdoc` |  | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. It leaves a docblock that starts on the line of the opening tag, or after a space behind other code, as in `use X; /**` or `} /**`, where the formatter keeps the blank line or removes it itself. |
+| `no_empty_phpdoc` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words, and leaves the docblock, without a report, where removing it would change the tokens around it, as in `(INT/** */)`. |
 | `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; counts a parameter in a comment right after the `)` as declared; and keeps a `@var` whose `$this` type touches the end of the comment, such as `/** @var $this*/`. |
 | `phpdoc_align` |  | done | this extension | 46 of 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |
@@ -21,7 +21,7 @@ does.
 | `phpdoc_no_access` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
 | `phpdoc_no_alias_tag` | `{"replacements":{"const":"var","link":"see","property-read":"property","property-write":"property","type":"var"}}` | done | this extension | 9 of 9 |  |  |
 | `phpdoc_no_package` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. |
-| `phpdoc_no_useless_inheritdoc` |  | done | this extension | 13 of 13 |  |  |
+| `phpdoc_no_useless_inheritdoc` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, leaves the docblocks of an anonymous class whose constructor arguments hold a brace, as in `new class($a->{'b'}) {}`. |
 | `phpdoc_order` | `{"order":["param","return","throws"]}` | done | this extension | 9 of 9 |  |  |
 | `phpdoc_return_self_reference` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it also fixes the methods of an anonymous class whose arguments hold braces, such as a closure. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
 | `phpdoc_scalar` | `{"types":["boolean","callback","double","integer","never-return","never-returns","no-return","real","str"]}` | done | this extension | 19 of 19 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |

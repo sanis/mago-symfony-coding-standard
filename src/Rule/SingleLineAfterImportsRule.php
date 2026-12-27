@@ -13,6 +13,9 @@ use Sanis\MagoSymfony\Imports\Token;
  * PHP-CS-Fixer `single_line_after_imports`: each import has a line of its own,
  * and one blank line follows the last.
  *
+ * Unlike PHP-CS-Fixer it asks for none before the end of a file with other code,
+ * or before the `}` of a namespace, where the formatter removes it.
+ *
  * Ported from `SingleLineAfterImportsFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 final class SingleLineAfterImportsRule extends AbstractImportRule
@@ -84,7 +87,26 @@ final class SingleLineAfterImportsRule extends AbstractImportRule
                 ++$insert;
             }
 
+            // The formatter takes blank lines away before the end of a file and of
+            // the braces of a namespace. PHP-CS-Fixer's tests ask for one at the
+            // end of a file that holds nothing but imports, so only there it stays.
+            $after = $tokens->nextNonWhitespace($insert);
+            if (
+                $tokens->isWhitespace($insert)
+                && str_contains($tokens->text($insert), "\n")
+                && (null === $after ? $this->holdsMoreThanImports($tokens) : $tokens->is($after, '}'))
+            ) {
+                continue;
+            }
+
+            // The formatter moves a docblock written against the `;` to a line of
+            // its own, and adds no blank line after it, which
+            // `no_blank_lines_after_phpdoc` would remove again.
             $following = $tokens->next($semicolon);
+            if ($tokens->is($semicolon + 1, T_DOC_COMMENT) && !(null !== $following && $tokens->is($following, T_USE))) {
+                continue;
+            }
+
             if (null === $following || !$tokens->is($following, T_USE)) {
                 $newline .= $ending;
             }
@@ -108,5 +130,23 @@ final class SingleLineAfterImportsRule extends AbstractImportRule
 
             $tokens->set($insert, $newline.$indent.ltrim($text), T_WHITESPACE);
         }
+    }
+
+    /** Whether the file has code besides its opening tag, namespaces and imports. */
+    private function holdsMoreThanImports(Buffer $tokens): bool
+    {
+        for ($index = 0, $count = $tokens->count(); $index < $count; ++$index) {
+            if ($tokens->is($index, T_NAMESPACE) || $tokens->is($index, T_USE) && $tokens->hasRole($index, 'import')) {
+                $index = $tokens->nextOf($index, ';', '{', T_CLOSE_TAG) ?? $index;
+                // The braces of a group import.
+                if ($tokens->is($index, '{') && $tokens->is($index - 1, T_NS_SEPARATOR)) {
+                    $index = $tokens->nextOf($index, ';', T_CLOSE_TAG) ?? $index;
+                }
+            } elseif (!$tokens->is($index, T_OPEN_TAG, T_INLINE_HTML, T_WHITESPACE, T_COMMENT, T_DOC_COMMENT, T_CLOSE_TAG, ';', '}')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
