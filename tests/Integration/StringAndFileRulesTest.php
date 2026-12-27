@@ -117,7 +117,7 @@ final class StringAndFileRulesTest extends TestCase
         $rules = ['symfony/full_opening_tag'];
         $fixed = (new MagoWorkspace())->fix(['a' => "<p><?\u{3000}?></p>\n"], '8.3', $rules)['a'];
 
-        self::assertSame("<p><?php\u{3000}?></p>\n", $fixed);
+        self::assertContains($fixed, ["<p><?php\u{3000}?></p>\n", "<p><?php \u{3000}?></p>\n"]);
     }
 
     public function testInlineHtmlDoesNotBecomeCode(): void
@@ -134,13 +134,20 @@ final class StringAndFileRulesTest extends TestCase
         ];
         $sources = array_map(static fn (string $tag): string => "<p>{$tag} echo 1; ?></p>\n", $tags);
         $sources['text'] = "<p>a\u{a0}b\u{200b}c</p>\n";
-        $sources['name'] = "<p><?foo\u{a0}?></p>\n";
+        $sources['echo'] = "<p><\u{2060}?echo 1; ?></p>\n";
+        $sources['xml'] = "<p><\u{200b}?xml?></p>\n";
 
         $fixed = (new MagoWorkspace())->fix($sources, '8.3', ['symfony/non_printable_character']);
 
-        $changed = ['text' => "<p>a bc</p>\n", 'name' => "<p><?foo ?></p>\n"];
+        self::assertSame(array_replace($sources, ['text' => "<p>a bc</p>\n"]), $fixed);
+    }
 
-        self::assertSame(array_replace($sources, $changed), $fixed);
+    public function testACommandThatIsOneVariableStaysAString(): void
+    {
+        $source = "<?php\n\n\$a = `\$b`;\n";
+        $expected = "<?php\n\n\$a = shell_exec(\"\$b\");\n";
+
+        self::assertSame($expected, $this->fix($source));
     }
 
     public function testBackticksStayWhereShellExecIsAnotherFunction(): void

@@ -9,7 +9,7 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `backtick_to_shell_exec` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, leaves the command alone where `shell_exec` names another function. |
+| `backtick_to_shell_exec` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, leaves the command alone where `shell_exec` names another function, and writes `shell_exec("$b")`, not `shell_exec($b)`, for a command that is only a variable, as backticks make a string of it. |
 | `echo_tag_syntax` |  | done | this extension | 9 of 9 |  |  |
 | `no_binary_string` |  | done | `no-redundant-binary-string-prefix` | 15 of 15 |  |  |
 | `no_mixed_echo_print` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, changes only a `print` that is a whole statement, as `echo` cannot stand in `for (;; print 1)` or before `or`. |

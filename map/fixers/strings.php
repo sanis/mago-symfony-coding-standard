@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
-    'backtick_to_shell_exec' => Entry::extension('backtick_to_shell_exec', 'Unlike PHP-CS-Fixer, leaves the command alone where `shell_exec` names another function.'),
+    'backtick_to_shell_exec' => Entry::extension('backtick_to_shell_exec', 'Unlike PHP-CS-Fixer, leaves the command alone where `shell_exec` names another function, and writes `shell_exec("$b")`, not `shell_exec($b)`, for a command that is only a variable, as backticks make a string of it.'),
     'echo_tag_syntax' => Entry::extension('echo_tag_syntax'),
     'no_binary_string' => Entry::builtin('no-redundant-binary-string-prefix'),
     'no_mixed_echo_print' => Entry::extension('no_mixed_echo_print', 'Unlike PHP-CS-Fixer, changes only a `print` that is a whole statement, as `echo` cannot stand in `for (;; print 1)` or before `or`.'),

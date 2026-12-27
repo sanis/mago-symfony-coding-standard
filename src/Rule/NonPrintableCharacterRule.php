@@ -127,7 +127,11 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
 
         if ($token->is(T_INLINE_HTML)) {
             // Must not make an open tag.
-            return self::openTags($text) > self::openTags($token->text) ? null : $text;
+            $opens =
+                substr_count($text, '<?') > substr_count($token->text, '<?')
+                || self::openTags($text) > self::openTags($token->text);
+
+            return $opens ? null : $text;
         }
 
         if (str_starts_with($text, '/*')) {
