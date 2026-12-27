@@ -7,7 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Imports\AbstractImportRule;
 use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Imports\Imports;
-use Sanis\MagoSymfony\Imports\Token;
+use Sanis\MagoSymfony\Rewrite\Token;
 
 /**
  * PHP-CS-Fixer `ordered_imports` with Symfony's options: classes, functions and
@@ -132,7 +132,7 @@ final class OrderedImportsRule extends AbstractImportRule
                     continue;
                 }
 
-                $parts[] = $tokens->at($index);
+                $parts[] = $tokens->token($index);
                 ++$index;
             }
         }

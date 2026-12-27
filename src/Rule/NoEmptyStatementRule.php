@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
 
 /**
  * PHP-CS-Fixer `no_empty_statement`.

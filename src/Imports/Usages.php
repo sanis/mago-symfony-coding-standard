@@ -38,7 +38,7 @@ final class Usages
 
     private const MEMBER_OPERATORS = [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON];
 
-    private const NAME_PARTS = [T_STRING, T_NS_SEPARATOR, Token::NAMESPACE_OPERATOR];
+    private const NAME_PARTS = [T_STRING, T_NS_SEPARATOR, Buffer::NAMESPACE_OPERATOR];
 
     private const DECLARED_TYPE = ['type', 'function-type', 'catch-type'];
 

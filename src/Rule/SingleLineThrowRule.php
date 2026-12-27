@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
 
 /**
  * PHP-CS-Fixer `single_line_throw`.
@@ -128,7 +128,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
             $token = $code->token($i);
             if ($code->isBlockStart($i)) {
                 $open[] = $i;
-                if ('{' === $token->text && 'dynamic' !== $token->role && '' !== trim($code->text($i + 1, $code->blockEnd($i) - 1))) {
+                if ('{' === $token->text && 'dynamic' !== $token->role && '' !== trim($code->partialCode($i + 1, $code->blockEnd($i) - 1))) {
                     return true;
                 }
             } elseif ($code->isBlockEnd($i)) {
@@ -156,7 +156,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
         $ternary = false;
         for ($i = $start; $i <= $end; ++$i) {
             $literalEnd = $this->literalEnd($code, $i);
-            if (($literalEnd > $i || $code->is($i, T_CONSTANT_ENCAPSED_STRING)) && str_contains($code->text($i, $literalEnd), "\n")) {
+            if (($literalEnd > $i || $code->is($i, T_CONSTANT_ENCAPSED_STRING)) && str_contains($code->partialCode($i, $literalEnd), "\n")) {
                 if ($unanswered > 0) {
                     return true;
                 }

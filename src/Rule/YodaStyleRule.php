@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
 use Sanis\MagoSymfony\Rewrite\Token;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
 
 /**
  * PHP-CS-Fixer `yoda_style` with Symfony's defaults: `==`, `!=`, `===` and `!==`.
@@ -124,8 +124,8 @@ final class YodaStyleRule extends AbstractCodeRule
      */
     private function swap(Code $code, array $left, array $right): void
     {
-        $newRight = $this->fixedPart($code->text(...$left));
-        $newLeft = $this->fixedPart($code->text(...$right));
+        $newRight = $this->fixedPart($code->partialCode(...$left));
+        $newLeft = $this->fixedPart($code->partialCode(...$right));
 
         foreach ([$right, $left] as [$start, $end]) {
             for ($i = $start; $i <= $end; ++$i) {

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Sanis\MagoSymfony\Rewrite\AbstractCodeRule;
 use Sanis\MagoSymfony\Rewrite\Code;
 use Sanis\MagoSymfony\Rewrite\Token;
+use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
 
 /**
  * PHP-CS-Fixer `empty_loop_body` with Symfony's `style: braces`.
@@ -55,6 +55,6 @@ final class EmptyLoopBodyRule extends AbstractCodeRule
      */
     private function takesBody(Code $code, int $semicolon): bool
     {
-        return Code::parses($code->text(0, $semicolon - 1).'{}'.$code->text($semicolon + 1));
+        return Code::parses($code->partialCode(0, $semicolon - 1).'{}'.$code->partialCode($semicolon + 1, $code->count() - 1));
     }
 }

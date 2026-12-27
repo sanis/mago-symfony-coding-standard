@@ -17,8 +17,8 @@ final class Token
         public int $id,
         public string $text,
         public readonly ?int $offset = null,
-        /** What a brace, bracket or colon is part of, where the character alone does not say. */
-        public string $role = '',
+        /** What the token is part of, where its kind or character alone does not say. */
+        public ?string $role = null,
     ) {
         $this->original = null === $offset ? null : $text;
     }

@@ -81,11 +81,11 @@ final class StatementTest extends TestCase
         $statement = Statement::at($code, 1);
 
         self::assertNotNull($statement);
-        self::assertSame($whole, trim($code->text(1, $statement->end)));
+        self::assertSame($whole, trim($code->partialCode(1, $statement->end)));
         self::assertSame(
             $parts,
             array_map(
-                static fn (array $part): array => [$code->token($part['keyword'])->text, trim($code->text($part['body'], $part['end']))],
+                static fn (array $part): array => [$code->token($part['keyword'])->text, trim($code->partialCode($part['body'], $part['end']))],
                 $statement->parts,
             ),
         );

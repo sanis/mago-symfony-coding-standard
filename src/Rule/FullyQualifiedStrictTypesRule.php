@@ -71,9 +71,9 @@ final class FullyQualifiedStrictTypesRule extends AbstractImportRule
      */
     private function claim(Buffer $tokens, Import $import): array
     {
-        $start = (int) $tokens->at($import->start)->pos;
-        $end = (int) $tokens->at($import->end)->pos;
+        $start = (int) $tokens->token($import->start)->offset;
+        $end = (int) $tokens->token($import->end)->offset;
 
-        return [$start, $end, substr($tokens->code, $start, $end - $start)];
+        return [$start, $end, substr($tokens->original, $start, $end - $start)];
     }
 }

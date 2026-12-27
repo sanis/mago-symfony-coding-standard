@@ -9,9 +9,9 @@ use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Imports\Import;
 use Sanis\MagoSymfony\Imports\Imports;
 use Sanis\MagoSymfony\Imports\NamespaceScope;
-use Sanis\MagoSymfony\Imports\Token;
 use Sanis\MagoSymfony\Imports\Usages;
 use Sanis\MagoSymfony\PhpDoc\Preg;
+use Sanis\MagoSymfony\Rewrite\Token;
 
 /**
  * PHP-CS-Fixer `no_unused_imports`: removes imports nothing uses, and those of

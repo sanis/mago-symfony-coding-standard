@@ -36,7 +36,7 @@ final class TypePositions
     public function mark(): void
     {
         for ($index = 0; $index < $this->tokens->count(); ++$index) {
-            $token = $this->tokens->at($index);
+            $token = $this->tokens->token($index);
             if (T_FUNCTION === $token->id && null === $token->role) {
                 $this->signature($index, 'function-type');
             } elseif (T_FN === $token->id) {
@@ -102,7 +102,7 @@ final class TypePositions
                 if ($this->tokens->is($i, T_VARIABLE, T_ELLIPSIS) || $this->isReference($i)) {
                     $expectType = false;
                 } elseif (!$this->tokens->is($i, ...$this->modifiers) && 'readonly' !== strtolower($this->tokens->text($i))) {
-                    $this->tokens->at($i)->role ??= $role;
+                    $this->tokens->token($i)->role ??= $role;
                 }
             } elseif ($this->tokens->is($i, '(', '[', '{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {
                 ++$depth;
@@ -131,9 +131,9 @@ final class TypePositions
 
     private function returnType(int $colon, string $role): void
     {
-        $this->tokens->at($colon)->role = 'type-colon';
+        $this->tokens->token($colon)->role = 'type-colon';
         for ($i = $colon + 1; $i < $this->tokens->count() && !$this->tokens->is($i, '{', ';', T_DOUBLE_ARROW); ++$i) {
-            $this->tokens->at($i)->role ??= $role;
+            $this->tokens->token($i)->role ??= $role;
         }
     }
 
@@ -141,7 +141,7 @@ final class TypePositions
     {
         $open = $this->tokens->next($keyword);
         for ($i = (int) $open + 1; $i < $this->tokens->count() && !$this->tokens->is($i, T_VARIABLE, ')'); ++$i) {
-            $this->tokens->at($i)->role ??= 'catch-type';
+            $this->tokens->token($i)->role ??= 'catch-type';
         }
     }
 
@@ -156,7 +156,7 @@ final class TypePositions
                 continue;
             }
 
-            if (!$this->tokens->is($i, T_STRING, T_NS_SEPARATOR, Token::NAMESPACE_OPERATOR, T_ARRAY, T_CALLABLE, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG, '?', '|', '(', ')')) {
+            if (!$this->tokens->is($i, T_STRING, T_NS_SEPARATOR, Buffer::NAMESPACE_OPERATOR, T_ARRAY, T_CALLABLE, T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG, '?', '|', '(', ')')) {
                 break;
             }
 
@@ -179,7 +179,7 @@ final class TypePositions
         }
 
         foreach ($found as $index) {
-            $this->tokens->at($index)->role ??= 'type';
+            $this->tokens->token($index)->role ??= 'type';
         }
     }
 
@@ -189,9 +189,9 @@ final class TypePositions
         $depth = 0;
         $expectName = true;
         for ($i = $open + 1; $i < $close; ++$i) {
-            if ($this->tokens->is($i, T_STRING, T_NS_SEPARATOR, Token::NAMESPACE_OPERATOR)) {
+            if ($this->tokens->is($i, T_STRING, T_NS_SEPARATOR, Buffer::NAMESPACE_OPERATOR)) {
                 if ($expectName) {
-                    $this->tokens->at($i)->role = 'attribute-name';
+                    $this->tokens->token($i)->role = 'attribute-name';
                     $expectName = $this->tokens->is($this->tokens->next($i), T_STRING, T_NS_SEPARATOR);
                 }
             } elseif ($this->tokens->is($i, '(', '[', '{', T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)) {

@@ -7,7 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Imports\AbstractImportRule;
 use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Imports\Imports;
-use Sanis\MagoSymfony\Imports\Token;
+use Sanis\MagoSymfony\Rewrite\Token;
 
 /**
  * PHP-CS-Fixer `single_import_per_statement`: lists and groups of imports
@@ -181,7 +181,7 @@ final class SingleImportPerStatementRule extends AbstractImportRule
             }
 
             $text = $tokens->text($whitespace);
-            $before = $tokens->at($whitespace - 1);
+            $before = $tokens->token($whitespace - 1);
             if (str_contains($text, "\n") || in_array($before->id, [T_OPEN_TAG, T_COMMENT], true) && str_ends_with($before->text, "\n")) {
                 $lines = explode("\n", $text);
 

@@ -7,7 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Sanis\MagoSymfony\Imports\AbstractImportRule;
 use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Imports\Imports;
-use Sanis\MagoSymfony\Imports\Token;
+use Sanis\MagoSymfony\Rewrite\Token;
 
 /**
  * PHP-CS-Fixer `single_line_after_imports`: each import has a line of its own,
