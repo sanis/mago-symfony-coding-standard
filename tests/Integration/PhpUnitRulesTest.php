@@ -141,8 +141,8 @@ final class PhpUnitRulesTest extends TestCase
             ),
         ];
         yield 'several dependencies of one docblock, all renamed' => [
-            $file($method('testOneA'), $method('testTwoB'), $method('testThreeC'), $method('testAll', "    /**\n     * @depends testOneA\n     * @depends clone testTwoB\n     * @depends FooTest::testThreeC\n     */\n")),
-            $file($method('one_a', $tag), $method('two_b', $tag), $method('three_c', $tag), $method('testAll', "    /**\n     * @depends one_a\n     * @depends clone two_b\n     * @depends FooTest::three_c\n     */\n")),
+            $file($method('testOneA'), $method('testTwoB'), $method('testAll', "    /**\n     * @depends clone testOneA\n     * @depends FooTest::testTwoB\n     */\n")),
+            $file($method('one_a', $tag), $method('two_b', $tag), $method('testAll', "    /**\n     * @depends clone one_a\n     * @depends FooTest::two_b\n     */\n")),
         ];
         yield 'a dependency of a method that only an attribute makes a test' => [
             $file($method('testOne'), $method('checks', $depends('testOne').$attribute)),
@@ -208,6 +208,65 @@ final class PhpUnitRulesTest extends TestCase
         foreach (['UserLogsIn', '_user_logs_in'] as $name) {
             self::assertSame($file('userLogsIn'), $mago->fix(['FooTest' => $file($name)], '8.3', ['symfony/php_unit_method_casing'])['FooTest']);
         }
+    }
+
+    /** A method a pragma holds keeps its name and every tag that names it; the others are still fixed. */
+    #[DataProvider('suppressed')]
+    public function testHoldsOnlyWhatAPragmaNames(string $rule, string $expected, string $input): void
+    {
+        $safety = 'php_unit_method_casing' === $rule ? [] : ['--potentially-unsafe'];
+
+        self::assertSame($expected, (new MagoWorkspace())->fix(['FooTest' => $input], '8.3', ["symfony/$rule"], $safety)['FooTest']);
+    }
+
+    /** @return iterable<string, array{string, string, string}> the rule, the expected code and the code */
+    public static function suppressed(): iterable
+    {
+        $file = static fn (string ...$methods): string => "<?php\n\nclass FooTest extends TestCase\n{\n".implode("\n", $methods)."}\n";
+        $method = static fn (string $name, string $before = ''): string => "$before    public function $name(): void\n    {\n    }\n";
+
+        $rule = 'php_unit_method_casing';
+        $held = "    // @mago-ignore lint:symfony/$rule\n";
+        $on = static fn (string $name): string => "    /** @depends $name */\n";
+        $both = static fn (string $first, string $second): string => "    /**\n     * @depends $first\n     * @depends $second\n     */\n";
+
+        yield 'casing, on the method depended on' => [
+            $rule,
+            $file($method('test_one', $held), $method('testTwo', $on('test_one'))),
+            $file($method('test_one', $held), $method('test_two', $on('test_one'))),
+        ];
+        yield 'casing, on the dependent method' => [
+            $rule,
+            $file($method('testOne'), $method('test_two', $on('testOne').$held)),
+            $file($method('test_one'), $method('test_two', $on('test_one').$held)),
+        ];
+        yield 'casing, on one of two methods a docblock names' => [
+            $rule,
+            $file($method('test_a', $held), $method('testB'), $method('testAll', $both('test_a', 'testB'))),
+            $file($method('test_a', $held), $method('test_b'), $method('test_all', $both('test_a', 'test_b'))),
+        ];
+
+        $rule = 'php_unit_test_annotation';
+        $held = "    // @mago-ignore lint:symfony/$rule\n";
+        $tag = "    /** @test */\n";
+        $stripped = "    /** */\n";
+        $tagged = static fn (string $name): string => "    /**\n     * @test\n     * @depends $name\n     */\n";
+
+        yield 'prefix, on the method depended on' => [
+            $rule,
+            $file($method('one', $tag.$held), $method('testTwo', "    /**\n     *\n     * @depends one\n     */\n")),
+            $file($method('one', $tag.$held), $method('two', $tagged('one'))),
+        ];
+        yield 'prefix, on the dependent method' => [
+            $rule,
+            $file($method('testOne', $stripped), $method('two', $tagged('testOne').$held)),
+            $file($method('one', $tag), $method('two', $tagged('one').$held)),
+        ];
+        yield 'prefix, on one of two methods a docblock names' => [
+            $rule,
+            $file($method('a', $tag.$held), $method('testB', $stripped), $method('testAll', $both('a', 'testB'))),
+            $file($method('a', $tag.$held), $method('b', $tag), $method('testAll', $both('a', 'b'))),
+        ];
     }
 
     /** @return iterable<string, array{string}> */

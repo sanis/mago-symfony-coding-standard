@@ -33,84 +33,56 @@ final class TestMethods
     }
 
     /**
-     * The fixes of one class. A rename and the `@depends` tags that name the
-     * method are one fix, as are renames whose tags share a docblock: Mago applies
-     * the edits of an issue all or none, so no tag is left to be guessed later.
+     * The fixes of one class, one for each method: its rename, what the rule
+     * changes in its own docblock, and the `@depends` tags that name it. Mago
+     * applies the edits of an issue all or none, so a rename is never parted
+     * from its tags, and a pragma on a method holds both.
      *
-     * @param array<int, string|null>                                          $tests  by name token, the new name of each
-     *                                                                                 method whose docblock the rule reads,
-     *                                                                                 or null if it keeps its name
-     * @param \Closure(string, ClassMember, \Closure(string): ?string): string $update rewrites the docblock of a method.
-     *                                                                                 It asks the closure what a `@depends`
-     *                                                                                 is to say for a name: null if the class
-     *                                                                                 declares no such method.
+     * @param array<int, string|null>                                                $tests  by name token, the new name of each
+     *                                                                                       method whose docblock the rule reads,
+     *                                                                                       or null if it keeps its name
+     * @param \Closure(string, bool, \Closure(string): ?string, ClassMember): string $update rewrites the docblock of a method.
+     *                                                                                       It is told whether the fix is that
+     *                                                                                       method's own, and asks the closure what
+     *                                                                                       a `@depends` is to say for a name: null
+     *                                                                                       if the class declares no such method.
      *
-     * @return iterable<int, Rewrite> by name token, one for each method of a fix, the first of which holds it
+     * @return iterable<int, Rewrite> by name token
      */
     public static function fixes(Tokens $tokens, ClassLike $class, array $tests, \Closure $update): iterable
     {
-        /** @var list<array{array<int, true>, array<int, string>}> $fixes the methods and the changes of each */
-        $fixes = [];
-        $join = static function (array $methods, array $changes) use (&$fixes): void {
-            foreach ($fixes as $key => [$others, $done]) {
-                if ([] !== array_intersect_key($methods, $others)) {
-                    $methods += $others;
-                    $changes += $done;
-                    unset($fixes[$key]);
-                }
-            }
-
-            $fixes[] = [$methods, $changes];
-        };
-
         foreach ($tests as $index => $new) {
-            if (null !== $new) {
-                $join([$index => true], [$index => $new]);
-            }
-        }
-
-        foreach (self::of($class) as $method) {
-            $docBlock = TestClasses::docBlock($tokens, $method->keyword);
-            if (null === $docBlock) {
-                continue;
-            }
-
-            $index = (int) $method->nameIndex;
-            $renamed = isset($tests[$index]) ? [$index => true] : [];
-            $declared = static function (string $name) use ($class, $tests, &$renamed): ?string {
+            $declared = static function (string $name) use ($class, $index, $new): ?string {
                 $target = $class->method($name);
                 if (null === $target) {
                     return null;
                 }
 
-                $new = $tests[(int) $target->nameIndex] ?? null;
-                if (null === $new) {
-                    return $name;
-                }
-
-                $renamed[(int) $target->nameIndex] = true;
-
-                return $new;
+                return $index === (int) $target->nameIndex ? $new ?? $name : $name;
             };
 
-            $text = $tokens->all[$docBlock]->text;
-            $updated = $update($text, $method, $declared);
-            if ($updated !== $text) {
-                $join(
-                    [] === $renamed ? [$index => true] : $renamed,
-                    [$docBlock => $updated],
-                );
-            }
-        }
-
-        foreach ($fixes as [$methods, $changes]) {
             $rewrite = new Rewrite($tokens);
-            foreach ($changes as $index => $text) {
-                $rewrite->replace($index, $text);
+            if (null !== $new) {
+                $rewrite->replace($index, $new);
             }
 
-            foreach (array_keys($methods) as $position => $index) {
-                yield $index => 0 === $position ? $rewrite : new Rewrite($tokens);
+            foreach (self::of($class) as $method) {
+                $isOwn = $index === (int) $method->nameIndex;
+                $docBlock = TestClasses::docBlock($tokens, $method->keyword);
+                // Elsewhere, only a renamed method has tags to follow it.
+                if (null === $docBlock || !$isOwn && (null === $new || false === stripos($tokens->all[$docBlock]->text, '@depends'))) {
+                    continue;
+                }
+
+                $text = $tokens->all[$docBlock]->text;
+                $updated = $update($text, $isOwn, $declared, $method);
+                if ($updated !== $text) {
+                    $rewrite->replace($docBlock, $updated);
+                }
+            }
+
+            if ([] !== $rewrite->edits()) {
+                yield $index => $rewrite;
             }
         }
     }

@@ -52,13 +52,11 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
             $tests = $this->plan($tokens, $class);
             $own = TestMethods::ownNames($tokens, $class);
-            yield from TestMethods::fixes($tokens, $class, $tests, static function (string $docBlock, ClassMember $method, \Closure $declared) use ($tests, $own): string {
-                $index = (int) $method->nameIndex;
-                $follows = array_key_exists($index, $tests);
+            yield from TestMethods::fixes($tokens, $class, $tests, static function (string $docBlock, bool $isOwn, \Closure $declared, ClassMember $method) use ($tests, $own): string {
                 // A method that is not prefixed and keeps its name stays a test only by `@test`.
-                $stripsTag = $follows && (null !== $tests[$index] || str_starts_with((string) $method->name, 'test'));
+                $stripsTag = $isOwn && (null !== $tests[(int) $method->nameIndex] || str_starts_with((string) $method->name, 'test'));
 
-                return self::updateDocBlock($docBlock, $declared, $own, $follows, $stripsTag);
+                return self::updateDocBlock($docBlock, $declared, $own, $isOwn, $stripsTag);
             });
         }
     }

@@ -54,7 +54,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                 $tokens,
                 $class,
                 $tests,
-                static fn (string $docBlock, ClassMember $method, \Closure $declared): string => self::updateDepends($docBlock, $declared, $own, array_key_exists((int) $method->nameIndex, $tests)),
+                static fn (string $docBlock, bool $isOwn, \Closure $declared): string => self::updateDepends($docBlock, $declared, $own, $isOwn),
             );
         }
     }

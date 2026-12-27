@@ -71,6 +71,35 @@ final class MagoWorkspace
     }
 
     /**
+     * Like {@see fix()} for one source, but keeps what each pass writes and allows more of them.
+     *
+     * @param list<string> $rules
+     *
+     * @return list<string> the source after each pass that changed it
+     */
+    public function passes(string $source, string $php, array $rules): array
+    {
+        $passes = [];
+        $this->inDirectory(['Case' => $source], $php, function (string $directory) use ($source, $rules, &$passes): void {
+            $previous = $source;
+            for ($pass = 0; $pass < (4 * self::MAXIMUM_PASSES); ++$pass) {
+                $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', '--potentially-unsafe']);
+
+                $current = (string) file_get_contents($directory.'/src/Case.php');
+                if ($current === $previous) {
+                    return;
+                }
+
+                $passes[] = $previous = $current;
+            }
+
+            throw new \RuntimeException(sprintf('Fixes of %s do not settle.', implode(', ', $rules)));
+        });
+
+        return $passes;
+    }
+
+    /**
      * @param array<array-key, string> $sources
      * @param list<string>             $rules
      *
