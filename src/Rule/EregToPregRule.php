@@ -50,7 +50,7 @@ final class EregToPregRule extends AbstractFunctionCallRule
         $tokens = $calls->tokens;
         foreach ($calls->named(...array_keys(self::FUNCTIONS)) as $call) {
             [$function, $modifier] = self::FUNCTIONS[$call->function];
-            if ([] === $call->arguments || !$call->hasOnlyPlainArguments()) {
+            if ([] === $call->arguments || !$call->hasOnlyPlainArguments() || Arguments::isAssignedByReference($tokens, $call)) {
                 continue;
             }
 

@@ -31,6 +31,56 @@ final class NoEmptyPhpdocRuleTest extends AbstractRuleTestCase
         $this->assertFixes("<?php\nfoo();\n", "<?php\n/** */foo();\n");
     }
 
+    #[DataProvider('keptApart')]
+    public function testLeavesADocblockThatKeepsTokensApart(string $code): void
+    {
+        $mago = new MagoWorkspace();
+
+        self::assertSame(0, $mago->report(['Case' => "<?php\n".$code."\n"], '8.3', ['symfony/'.$this->rule()])['Case']);
+    }
+
+    /** @return iterable<string, array{string}> code that reads as other tokens without the docblock */
+    public static function keptApart(): iterable
+    {
+        yield 'a name that would turn into a cast' => ['(INT/** */) + 1;'];
+        yield 'the same after the parenthesis' => ['(/** */INT) + 1;'];
+        yield 'a cast with a space before the name' => ['( /** */INT ) + 1;'];
+        yield 'a cast with a space after the name' => ['(INT /** */) + 1;'];
+        yield 'a cast that would not parse' => ['f(INT/** */);'];
+        yield 'the same before the name' => ['f(/** */INT);'];
+        yield 'two pluses' => ['$a = $b+/** */+$c;'];
+    }
+
+    #[DataProvider('besideStrings')]
+    public function testRemovesADocblockAfterAString(string $code, string $fixed): void
+    {
+        $this->assertFixes("<?php\n".$fixed."\n", "<?php\n".$code."\n");
+    }
+
+    /** @return iterable<string, array{string, string}> the code and the fixed one */
+    public static function besideStrings(): iterable
+    {
+        yield 'after an indented heredoc' => ["\$a = <<<EOT\n  x\n  EOT/** */.'b';", "\$a = <<<EOT\n  x\n  EOT.'b';"];
+        yield 'after a heredoc with a quote' => ["\$a = <<<EOT\nit's\nEOT;\nf(/** */\$a);", "\$a = <<<EOT\nit's\nEOT;\nf(\$a);"];
+        yield 'after a string with a variable' => ['echo "a$b"/** */;', 'echo "a$b";'];
+    }
+
+    #[DataProvider('docblocksBesideAnotherFix')]
+    public function testKeepsWordsApartBesideAnotherFix(string $docblocks): void
+    {
+        $rules = ['symfony/'.$this->rule(), 'symfony/is_null'];
+        $fixed = (new MagoWorkspace())->fix(['Case' => "<?php\nreturn".$docblocks."!is_null(\$a);\n"], '8.3', $rules, safety: ['--potentially-unsafe'])['Case'];
+
+        self::assertSame("<?php\nreturn null !== \$a;\n", $fixed);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function docblocksBesideAnotherFix(): iterable
+    {
+        yield 'one docblock' => ['/** */'];
+        yield 'two that touch' => ['/** *//** */'];
+    }
+
     #[DataProvider('trailingSpaces')]
     public function testKeepsTheLineBreakAfterTrailingSpaces(string $code): void
     {

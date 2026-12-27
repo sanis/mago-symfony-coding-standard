@@ -13,7 +13,7 @@ return [
     ),
     'no_empty_phpdoc' => Entry::extension(
         'no_empty_phpdoc',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words, and leaves the docblock, without a report, where removing it would change the tokens around it, as in `(INT/** */)`.',
     ),
     'no_superfluous_phpdoc_tags' => Entry::extension(
         'no_superfluous_phpdoc_tags',

@@ -19,6 +19,12 @@ final class NoEmptyCommentRuleTest extends TestCase
         yield 'a keyword and a name' => ['$a = new/**/Foo();'];
         yield 'two pluses' => ['$a = $b+/**/+$c;'];
         yield 'a number and a dot' => ['$a = 1/**/.\'a\';'];
+        yield 'a name that would turn into a cast' => ['(INT/**/) + 1;'];
+        yield 'the same after the parenthesis' => ['(/**/INT) + 1;'];
+        yield 'a cast with a space before the name' => ['( /**/INT ) + 1;'];
+        yield 'a cast with a space after the name' => ['(INT /**/) + 1;'];
+        yield 'a cast that would not parse' => ['f(INT/**/);'];
+        yield 'the same before the name' => ['f(/**/INT);'];
     }
 
     #[DataProvider('keptApart')]
@@ -35,6 +41,9 @@ final class NoEmptyCommentRuleTest extends TestCase
         yield 'between two tokens that stay' => ['f(/**/$a);', 'f($a);'];
         yield 'one of two that together keep words apart' => ['return/**//**/1;', 'return/**/1;'];
         yield 'before an empty docblock that may go too' => ['return/** *//**/1;', 'return/** *//**/1;'];
+        yield 'after an indented heredoc' => ["\$a = <<<EOT\n  x\n  EOT/**/.'b';", "\$a = <<<EOT\n  x\n  EOT.'b';"];
+        yield 'after a heredoc with a quote' => ["\$a = <<<EOT\nit's\nEOT;\nf(/**/\$a);", "\$a = <<<EOT\nit's\nEOT;\nf(\$a);"];
+        yield 'after a string with a variable' => ['echo "a$b"/**/;', 'echo "a$b";'];
     }
 
     #[DataProvider('removed')]

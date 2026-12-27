@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
+use Sanis\MagoSymfony\Syntax\CommentRemoval;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -13,8 +14,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `no_empty_comment`: removes a `/* *\/` comment without text, and
  * a block of `//` or `#` lines of which none has text.
  *
- * Unlike PHP-CS-Fixer it leaves a comment without whose presence the code on
- * both sides would be read as other tokens, as in `return/**\/1`.
+ * Unlike PHP-CS-Fixer it leaves a comment without which the code would be read
+ * as other tokens, as in `return/**\/1` or `(INT/**\/)`.
  *
  * Ported from `NoEmptyCommentFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -37,23 +38,27 @@ final class NoEmptyCommentRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        // The last token that stays for certain: `no_empty_phpdoc` may remove a docblock.
-        $kept = 0;
+        // `no_empty_phpdoc` may remove a docblock in the same pass.
+        $gone = [];
+        foreach ($tokens->all as $index => $token) {
+            if ($token->is(T_DOC_COMMENT)) {
+                $gone[$index] = '';
+            }
+        }
+
         for ($i = 1, $count = count($tokens->all); $i < $count; ++$i) {
             if (!$tokens->is($i, T_COMMENT)) {
-                $kept = $tokens->is($i, T_DOC_COMMENT) ? $kept : $i;
-
                 continue;
             }
 
             $block = $this->block($tokens, $i);
             $i = $block[array_key_last($block)];
-            if (!$this->isEmpty($tokens, $block) || $this->joins($tokens, $kept, $block[0])) {
-                $kept = $i;
-
+            $removed = array_fill_keys($block, '');
+            if (!$this->isEmpty($tokens, $block) || CommentRemoval::joinTokens($tokens, $gone, $removed)) {
                 continue;
             }
 
+            $gone += $removed;
             $rewrite = new Rewrite($tokens);
             $rewrite->delete(...$block);
             // Where nothing else keeps them apart, the tokens against the comment are
@@ -115,24 +120,5 @@ final class NoEmptyCommentRule extends AbstractTokenRule
         }
 
         return true;
-    }
-
-    /** Whether the tokens around a comment would be read as other tokens without it. */
-    private function joins(Tokens $tokens, int $before, int $comment): bool
-    {
-        $after = $comment + 1;
-        while ($tokens->is($after, T_DOC_COMMENT)) {
-            ++$after;
-        }
-
-        if (!isset($tokens->all[$after]) || $tokens->is($before, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_WHITESPACE) || $tokens->is($after, T_WHITESPACE)) {
-            return false;
-        }
-
-        $left = $tokens->all[$before]->text;
-        $right = $tokens->all[$after]->text;
-        $texts = array_column(\PhpToken::tokenize('<?php '.$left.$right), 'text');
-
-        return array_slice($texts, 1) !== [$left, $right];
     }
 }

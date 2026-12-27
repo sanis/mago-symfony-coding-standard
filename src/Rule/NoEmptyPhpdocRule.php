@@ -8,12 +8,14 @@ use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
 use Sanis\MagoSymfony\PhpDoc\Preg;
+use Sanis\MagoSymfony\Syntax\CommentRemoval;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * PHP-CS-Fixer `no_empty_phpdoc`: removes a docblock without content, and its
  * line when it is alone on it. As in PHP-CS-Fixer, the line stays when another
- * empty docblock was removed just before.
+ * empty docblock was removed just before. Unlike PHP-CS-Fixer it leaves a
+ * docblock without which the code would be read as other tokens.
  *
  * Ported from `NoEmptyPhpdocFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -38,6 +40,7 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
     {
         // Whether only whitespace separates the token from a removed docblock.
         $afterRemoved = false;
+        $gone = [];
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(T_DOC_COMMENT) || !Preg::match('#^/\*\*[\s\*]*\*/$#', $token->text)) {
                 $afterRemoved = $afterRemoved && $token->is(T_WHITESPACE);
@@ -46,6 +49,13 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
             }
 
             [$start, $end, $replacement] = $this->removal($tokens, $index);
+            if (CommentRemoval::joinTokens($tokens, $gone, [$index => $replacement])) {
+                $afterRemoved = false;
+
+                continue;
+            }
+
+            $gone[$index] = $replacement;
             $before = $tokens->all[$index - 1] ?? null;
             $after = $tokens->all[$index + 1] ?? null;
             if (
@@ -63,10 +73,27 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
                 $end += strlen($newLine[0]);
             }
 
+            if (null !== $before && null !== $after && self::touches($before) && self::touches($after)) {
+                if (!$before->is([T_COMMENT, T_DOC_COMMENT])) {
+                    $start = $before->pos;
+                    $replacement = $before->text.$replacement;
+                }
+
+                if (!$after->is([T_COMMENT, T_DOC_COMMENT])) {
+                    $end += strlen($after->text);
+                    $replacement .= $after->text;
+                }
+            }
+
             $afterRemoved = true;
 
             yield $index => [$start, $end, $replacement];
         }
+    }
+
+    private static function touches(\PhpToken $token): bool
+    {
+        return !$token->is([T_WHITESPACE, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO]);
     }
 
     /**
