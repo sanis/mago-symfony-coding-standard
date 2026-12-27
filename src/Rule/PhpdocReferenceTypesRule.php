@@ -71,7 +71,7 @@ final class PhpdocReferenceTypesRule extends AbstractReportRule
             }
 
             $content = (string) preg_replace('/(?<![\w\\\\-])non-empty-(array|list)(?=\h*\{)/i', '$1', $annotation->getContent());
-            $type = (new Annotation([new Line($content)], 0))->getTypesContent();
+            $type = $annotation->getTypesContent() ?? (new Annotation([new Line($content)], 0))->getTypesContent();
             if (null === $type) {
                 continue;
             }

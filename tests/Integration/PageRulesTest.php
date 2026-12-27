@@ -654,6 +654,7 @@ final class PageRulesTest extends TestCase
              * @param list<non-empty-array{a: int}> $i // !
              * @param array {a: int} $j // !
              * @param non-empty-array {a: int} $k // !
+             * @return non-empty-array {@see Foo} // !
              */
             function a() {}
             /** @var key-of<self::ALL> $g */ // !
@@ -884,6 +885,12 @@ final class PageRulesTest extends TestCase
         yield 'a heredoc without a dot' => ['exception_message_dot', <<<'PHP'
             throw new \RuntimeException(<<<'TXT'
                 Cannot read the file
+                TXT);
+            PHP, 3];
+        yield 'an indented nowdoc of two lines without a dot' => ['exception_message_dot', <<<'PHP'
+            throw new \LogicException(<<<'TXT'
+                The option is missing
+                and nothing replaces it
                 TXT);
             PHP, 3];
         yield 'a shape over several lines' => ['phpdoc_reference_types', <<<'PHP'
