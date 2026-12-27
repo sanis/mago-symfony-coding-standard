@@ -97,10 +97,11 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
     }
 
     /**
-     * The built-in `no-empty-comment` deletes the docblock too, and Mago skips
-     * a fix that overlaps another unless both make the very same edit. So the
-     * docblock is deleted by an edit of its own, apart from what changes around
-     * it; the replacement goes before it.
+     * The built-in `no-empty-comment`, which the preset switches off, deletes
+     * the docblock too where a project turns it on, and Mago skips a fix that
+     * overlaps another unless both make the very same edit. So the docblock is
+     * deleted by an edit of its own, apart from what changes around it; the
+     * replacement goes before it.
      */
     protected function textEdits(\PhpToken $token, int $start, int $end, string $replacement): array
     {
