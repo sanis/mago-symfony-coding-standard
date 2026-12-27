@@ -25,6 +25,9 @@ final class Harness
     /* Worse than any mismatch. Only the formatter has such cases, never a fix. */
     public const BROKEN = 'Mago turns code that parses into code that does not.';
 
+    /** Fixers whose rule reads the path of a file, so their cases run alone, under their own names. */
+    private const PATH_DEPENDENT = ['psr_autoloading'];
+
     public function __construct(
         private readonly CaseSet $cases,
         private readonly RuleMap $map,
@@ -56,33 +59,77 @@ final class Harness
     public function failuresWith(string $fixer, Entry $entry): array
     {
         return match ($entry->status) {
-            Status::Formatter => $this->formatterFailures($fixer),
+            Status::Formatter => $this->formatterFailures([$fixer])[$fixer],
             Status::Builtin, Status::Extension => $entry->fixes
-                ? $this->fixFailures($fixer, $entry)
-                : $this->reportFailures($fixer, $entry),
+                ? $this->fixFailures([$fixer => $entry])[$fixer]
+                : $this->reportFailures([$fixer => $entry])[$fixer],
             Status::Planned, Status::Impossible => [],
         };
     }
 
-    /** @return array<string, string> */
-    private function formatterFailures(string $fixer): array
+    /**
+     * {@see failures()} of many fixers in far fewer `mago` runs: those of the
+     * formatter share one per PHP version, and so do those of the extension,
+     * each in a directory only its own rules see.
+     *
+     * @param list<string> $fixers
+     *
+     * @return array<string, array<string, string>> by fixer, for those that can share a run
+     */
+    public function failuresOfEach(array $fixers): array
     {
-        $failures = [];
-        foreach ($this->byPhp($this->cases->cases($fixer)) as $php => $cases) {
-            $inputs = [];
-            $expected = [];
-            foreach (array_values($cases) as $i => $case) {
-                $inputs["in-$i"] = $case->input;
-                $expected["ex-$i"] = $case->expected;
+        $formatter = [];
+        $fixing = [];
+        $reporting = [];
+        foreach ($fixers as $fixer) {
+            $entry = $this->map->entries[$fixer];
+            if (Status::Formatter === $entry->status) {
+                $formatter[] = $fixer;
+            } elseif (Status::Extension === $entry->status && !in_array($fixer, self::PATH_DEPENDENT, true)) {
+                if ($entry->fixes) {
+                    $fixing[$fixer] = $entry;
+                } else {
+                    $reporting[$fixer] = $entry;
+                }
+            }
+        }
+
+        return $this->formatterFailures($formatter) + $this->fixFailures($fixing) + $this->reportFailures($reporting);
+    }
+
+    /**
+     * @param list<string> $fixers
+     *
+     * @return array<string, array<string, string>>
+     */
+    private function formatterFailures(array $fixers): array
+    {
+        $runs = [];
+        foreach ($fixers as $fixer) {
+            foreach ($this->byPhp($this->cases->cases($fixer)) as $php => $cases) {
+                $runs[$php][$fixer] = array_values($cases);
+            }
+        }
+
+        $failures = array_fill_keys($fixers, []);
+        foreach ($runs as $php => $ofFixers) {
+            $sources = [];
+            foreach ($ofFixers as $fixer => $cases) {
+                foreach ($cases as $i => $case) {
+                    $sources["$fixer/in-$i"] = $case->input;
+                    $sources["$fixer/ex-$i"] = $case->expected;
+                }
             }
 
-            $formatted = $this->mago->format($inputs + $expected, (string) $php);
-            foreach (array_values($cases) as $i => $case) {
-                $reason = $this->breaks($case->input, $formatted["in-$i"]) || $this->breaks($case->expected, $formatted["ex-$i"])
-                    ? self::BROKEN
-                    : $this->formatterReason($fixer, $formatted["in-$i"], $formatted["ex-$i"]);
-                if (null !== $reason) {
-                    $failures[$case->id] = $reason;
+            $formatted = $this->mago->format($sources, (string) $php);
+            foreach ($ofFixers as $fixer => $cases) {
+                foreach ($cases as $i => $case) {
+                    $reason = $this->breaks($case->input, $formatted["$fixer/in-$i"]) || $this->breaks($case->expected, $formatted["$fixer/ex-$i"])
+                        ? self::BROKEN
+                        : $this->formatterReason($fixer, $formatted["$fixer/in-$i"], $formatted["$fixer/ex-$i"]);
+                    if (null !== $reason) {
+                        $failures[$fixer][$case->id] = $reason;
+                    }
                 }
             }
         }
@@ -108,28 +155,25 @@ final class Harness
         return $input === $expected ? null : 'Mago formats the input and the expected code differently.';
     }
 
-    /** @return array<string, string> */
-    private function fixFailures(string $fixer, Entry $entry): array
+    /**
+     * @param array<string, Entry> $entries by fixer
+     *
+     * @return array<string, array<string, string>>
+     */
+    private function fixFailures(array $entries): array
     {
-        $failures = [];
-        foreach ($this->byPhp($this->cases->cases($fixer), $entry->php) as $php => $cases) {
-            $inputs = [];
-            $expected = [];
-            foreach (array_values($cases) as $i => $case) {
-                $inputs[$case->sourceName("in-$i")] = $case->input;
-                $expected[$case->sourceName("ex-$i")] = $case->expected;
-            }
-
-            $fixed = $this->mago->fix($inputs + $expected, (string) $php, $entry->rules);
-            foreach (array_values($cases) as $i => $case) {
-                $input = $fixed[$case->sourceName("in-$i")];
-                $output = $fixed[$case->sourceName("ex-$i")];
+        $failures = array_fill_keys(array_keys($entries), []);
+        foreach ($this->runs($entries) as [$php, $sources, $rules, $settings, $cases]) {
+            $fixed = $this->mago->fix($sources, $php, $rules, settings: $settings);
+            foreach ($cases as [$fixer, $case, $in, $ex]) {
+                $input = $fixed[$in];
+                $output = $fixed[$ex];
                 if ($this->breaks($case->input, $input) || $this->breaks($case->expected, $output)) {
-                    $failures[$case->id] = self::BROKEN;
+                    $failures[$fixer][$case->id] = self::BROKEN;
                 } elseif ($output !== $case->expected) {
-                    $failures[$case->id] = self::ALTERED_BY_FIX;
+                    $failures[$fixer][$case->id] = self::ALTERED_BY_FIX;
                 } elseif ($input !== $case->expected) {
-                    $failures[$case->id] = $input === $case->input
+                    $failures[$fixer][$case->id] = $input === $case->input
                         ? 'Mago does not change the input: the rule does not report it, or has no fix.'
                         : 'The fixed input differs from the expected code.';
                 }
@@ -143,29 +187,72 @@ final class Harness
      * A rule that only reports passes a case when it flags code that needs
      * changing and stays silent on code that does not.
      *
-     * @return array<string, string>
+     * @param array<string, Entry> $entries by fixer
+     *
+     * @return array<string, array<string, string>>
      */
-    private function reportFailures(string $fixer, Entry $entry): array
+    private function reportFailures(array $entries): array
     {
-        $failures = [];
-        foreach ($this->byPhp($this->cases->cases($fixer), $entry->php) as $php => $cases) {
-            $sources = [];
-            foreach (array_values($cases) as $i => $case) {
-                $sources[$case->sourceName("in-$i")] = $case->input;
-                $sources[$case->sourceName("ex-$i")] = $case->expected;
-            }
-
-            $reports = $this->mago->report($sources, (string) $php, $entry->rules);
-            foreach (array_values($cases) as $i => $case) {
-                if ($reports[$case->sourceName("ex-$i")] > 0) {
-                    $failures[$case->id] = self::ALTERED_BY_REPORT;
-                } elseif ($case->changes() && 0 === $reports[$case->sourceName("in-$i")]) {
-                    $failures[$case->id] = 'Mago does not report the input.';
+        $failures = array_fill_keys(array_keys($entries), []);
+        foreach ($this->runs($entries) as [$php, $sources, $rules, $settings, $cases]) {
+            $reports = $this->mago->report($sources, $php, $rules, $settings);
+            foreach ($cases as [$fixer, $case, $in, $ex]) {
+                if ($reports[$ex] > 0) {
+                    $failures[$fixer][$case->id] = self::ALTERED_BY_REPORT;
+                } elseif ($case->changes() && 0 === $reports[$in]) {
+                    $failures[$fixer][$case->id] = 'Mago does not report the input.';
                 }
             }
         }
 
         return $failures;
+    }
+
+    /**
+     * The `lint` runs that do the cases of some fixers, one per PHP version.
+     *
+     * @param array<string, Entry> $entries by fixer
+     *
+     * @return list<array{string, array<string, string>, list<string>, string, list<array{string, HarnessCase, string, string}>}>
+     *                                                                                                                            the PHP version, the sources, the rules, the settings and, for each case, its fixer and the names of its two sources
+     */
+    private function runs(array $entries): array
+    {
+        $byPhp = [];
+        foreach ($entries as $fixer => $entry) {
+            foreach ($this->byPhp($this->cases->cases($fixer), $entry->php) as $php => $cases) {
+                $byPhp[$php][$fixer] = array_values($cases);
+            }
+        }
+
+        $runs = [];
+        foreach ($byPhp as $php => $ofFixers) {
+            $sources = [];
+            $rules = [];
+            $listed = [];
+            foreach ($ofFixers as $fixer => $cases) {
+                // A directory of its own only where fixers share the run.
+                $directory = 1 === count($entries) ? '' : $fixer.'/';
+                $rules[$fixer] = $entries[$fixer]->rules;
+                foreach ($cases as $i => $case) {
+                    $in = $case->sourceName($directory."in-$i");
+                    $ex = $case->sourceName($directory."ex-$i");
+                    $sources[$in] = $case->input;
+                    $sources[$ex] = $case->expected;
+                    $listed[] = [$fixer, $case, $in, $ex];
+                }
+            }
+
+            $runs[] = [
+                (string) $php,
+                $sources,
+                array_values(array_unique(array_merge(...array_values($rules)))),
+                1 === count($entries) ? '' : MagoWorkspace::keptApart($rules),
+                $listed,
+            ];
+        }
+
+        return $runs;
     }
 
     private function breaks(string $before, string $after): bool

@@ -68,6 +68,10 @@
     "scripts": {
         "compat": "@php tests/compat.php",
         "docs": "@php tests/docs.php",
+        "stress": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php tests/stress.php"
+        ],
         "test": "phpunit",
         "analyse": "phpstan analyse --memory-limit=1G",
         "lint": "mago lint --minimum-fail-level note",

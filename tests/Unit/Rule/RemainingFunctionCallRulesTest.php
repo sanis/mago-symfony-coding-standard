@@ -6,7 +6,6 @@ namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
 /**
  * The rules of the second half of the global function calls. PHP-CS-Fixer's own
@@ -63,14 +62,18 @@ final class RemainingFunctionCallRulesTest extends TestCase
     #[DataProvider('fixes')]
     public function testFixesAsAPotentiallyUnsafeChange(string $rule, string $code, string $fixed): void
     {
-        $mago = new MagoWorkspace();
-        $rules = ['symfony/'.$rule];
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::fixes() as [$name, $before, $after]) {
+                yield [$name, "<?php\n".$before."\n"];
+                yield [$name, "<?php\n".$after."\n"];
+            }
+        });
         $code = "<?php\n".$code."\n";
         $fixed = "<?php\n".$fixed."\n";
 
-        self::assertSame($code, $mago->fix(['Case' => $code], '8.1', $rules, safety: [])['Case']);
-        self::assertSame($fixed, $mago->fix(['Case' => $code], '8.1', $rules, safety: ['--potentially-unsafe'])['Case']);
-        self::assertSame(0, $mago->report(['Case' => $fixed], '8.1', $rules)['Case']);
+        self::assertSame($code, $batch->fixed($rule, $code, safety: []));
+        self::assertSame($fixed, $batch->fixed($rule, $code, safety: ['--potentially-unsafe']));
+        self::assertSame(0, $batch->reported($rule, $fixed));
     }
 
     /** @return iterable<string, array{string, string}> rule and code */
@@ -107,9 +110,13 @@ final class RemainingFunctionCallRulesTest extends TestCase
     #[DataProvider('lookAlikes')]
     public function testLeavesLookAlikes(string $rule, string $code): void
     {
-        $mago = new MagoWorkspace();
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::lookAlikes() as [$name, $lookAlike]) {
+                yield [$name, "<?php\n".$lookAlike."\n"];
+            }
+        });
 
-        self::assertSame(0, $mago->report(['Case' => "<?php\n".$code."\n"], '8.1', ['symfony/'.$rule])['Case']);
+        self::assertSame(0, $batch->reported($rule, "<?php\n".$code."\n"));
     }
 
     /** @return iterable<string, array{list<string>, string, string}> rules, code and fixed code */
@@ -129,12 +136,12 @@ final class RemainingFunctionCallRulesTest extends TestCase
     #[DataProvider('together')]
     public function testRulesSettleTogether(array $rules, string $code, string $fixed): void
     {
-        $mago = new MagoWorkspace();
-        $rules = array_map(static fn (string $rule): string => 'symfony/'.$rule, $rules);
+        $batch = RuleBatch::of(__METHOD__, static function (): iterable {
+            foreach (self::together() as [$names, $before]) {
+                yield [$names, "<?php\n".$before."\n"];
+            }
+        });
 
-        self::assertSame(
-            "<?php\n".$fixed."\n",
-            $mago->fix(['Case' => "<?php\n".$code."\n"], '8.1', $rules, safety: ['--potentially-unsafe'])['Case'],
-        );
+        self::assertSame("<?php\n".$fixed."\n", $batch->fixed($rules, "<?php\n".$code."\n", safety: ['--potentially-unsafe']));
     }
 }
