@@ -521,6 +521,35 @@ final class PageRulesTest extends TestCase
             throw new \Symfony\Component\Validator\Exception\UnexpectedValueException('value', 'int');
             throw new \Symfony\Component\Validator\Exception\UnexpectedTypeException('a value', Foo::class);
             PHP];
+        yield 'arguments that are no message, or only a part of one' => ['exception_message_capital', <<<'PHP'
+            use Symfony\Component\JsonPath\Exception\InvalidJsonPathException;
+            use Symfony\Component\JsonPath\Exception\JsonCrawlerException;
+
+            throw new InvalidJsonPathException('unclosed bracket.', $position);
+            throw new InvalidJsonPathException(message: 'unclosed bracket.');
+            throw new JsonCrawlerException($path, message: 'unexpected end.');
+            throw new \Symfony\Component\ExpressionLanguage\SyntaxError('unexpected token', $cursor);
+            throw new \Symfony\Component\Dotenv\Exception\FormatException('missing quote', $context);
+            throw new \Symfony\Component\Intl\Exception\UnexpectedTypeException('a value', 'int');
+            throw new \Symfony\Component\Process\Exception\ProcessStartFailedException($process, message: 'no such file');
+            PHP];
+        yield 'class names and resources are no message' => ['exception_message_dot', <<<'PHP'
+            use Symfony\Component\VarExporter\Exception\ClassNotFoundException;
+            use Symfony\Component\VarExporter\Exception\NotInstantiableTypeException;
+
+            throw new NotInstantiableTypeException(get_resource_type($value).' resource');
+            throw new ClassNotFoundException('Some Class');
+            throw new \Symfony\Component\JsonPath\Exception\InvalidJsonStringInputException('unexpected end of input');
+            PHP];
+        yield 'a named message after something else' => ['exception_message_capital', <<<'PHP'
+            use Symfony\Component\DependencyInjection\Exception\AutowiringFailedException;
+            use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+
+            throw new UnauthorizedHttpException('Basic realm', message: 'the token is wrong.'); // !
+            throw new UnauthorizedHttpException('the realm', 'the token is wrong.');
+            throw new AutowiringFailedException('the service', message: 'the argument is missing.'); // !
+            throw new MissingThingException('one thing', 'another thing', message: 'the thing is missing.'); // !
+            PHP];
         yield 'class names by ::class' => ['exception_message_debug_type', <<<'PHP'
             throw new \LogicException(sprintf('No "%s" here.', $value::class)); // !
             throw new \LogicException(sprintf('No "%s" here.', $this->value::class)); // !
@@ -537,6 +566,7 @@ final class PageRulesTest extends TestCase
             throw new \LogicException(sprintf('No "%s" here.', $this->names[$value::class]));
             throw new \LogicException(sprintf('No "%s" here.', $this->name($value::class)));
             throw new \LogicException(sprintf('No "%s" here.', $value::class === Foo::class ? 'x' : 'y'));
+            throw new \Symfony\Component\VarExporter\Exception\NotInstantiableTypeException($value::class);
             throw new UnexpectedTypeException($value::class, Foo::class);
             PHP];
         yield 'tags outside the reference' => ['phpdoc_reference_tags', <<<'PHP'
@@ -576,6 +606,39 @@ final class PageRulesTest extends TestCase
             function a() {}
             // @experimental
             /* @experimental */
+            PHP];
+        yield 'tags after a code block that ends within a line' => ['phpdoc_reference_tags', <<<'PHP'
+            /**
+             * <code>$x->foo()</code>
+             * @experimental // !
+             * <code>
+             * $x->foo();</code>
+             * @experimental // !
+             * ```foo```
+             * @experimental // !
+             * <code>a</code> <code>
+             * @experimental
+             * </code>
+             * ```
+             * echo '</code>';
+             * @experimental
+             * ```
+             * Write ``` to fence code.
+             * @experimental // !
+             */
+            function a() {}
+            PHP];
+        yield 'types in the aliases of typed tags' => ['phpdoc_reference_types', <<<'PHP'
+            /**
+             * @template-extends Base<array{a: int}> // !
+             * @template-implements Base<non-empty-string> // !
+             * @template-use Base<array{a: int}> // !
+             * @psalm-extends Base<array{a: int}> // !
+             * @phpstan-implements Base<array{a: int}> // !
+             * @phpstan-use Base<int<0, max>> // !
+             * @global array{a: int} $b // !
+             */
+            function a() {}
             PHP];
         yield 'types outside the reference' => ['phpdoc_reference_types', <<<'PHP'
             /**
@@ -629,6 +692,27 @@ final class PageRulesTest extends TestCase
                 }
             }
             PHP];
+        yield 'the tag, not a mention or an example of it' => ['phpdoc_return_void', <<<'PHP'
+            /**
+             * Like a method with an `@return void`.
+             *
+             * @return void // !
+             */
+            function a() {}
+            /**
+             * ```
+             * @return void
+             * ```
+             */
+            function b() {}
+            /**
+             * <code>
+             * @return void
+             * </code>
+             * @return void // !
+             */
+            function c() {}
+            PHP];
         yield 'return void that says something else' => ['phpdoc_return_void', <<<'PHP'
             /** @return void */
             function a() { return 1; }
@@ -647,6 +731,54 @@ final class PageRulesTest extends TestCase
              * @var \Closure():void
              */
             final class H {}
+            PHP];
+        yield 'a file without a license header' => ['license_header', <<<'PHP'
+            namespace App; // !
+
+            // Copyright after the namespace is not at the top.
+            final class A {}
+            PHP];
+        yield 'a comment that names no license' => ['license_header', <<<'PHP'
+            /* The entry point. */
+            declare(strict_types=1);
+
+            function a() {} // !
+            PHP];
+        yield 'a statement before the declaration' => ['license_header', <<<'PHP'
+            require 'vendor/autoload.php'; // !
+
+            final class A {}
+            PHP];
+        yield 'a license header' => ['license_header', <<<'PHP'
+            /*
+             * This file is part of the Acme package.
+             *
+             * For the full copyright and license information, please view the LICENSE file.
+             */
+
+            declare(strict_types=1);
+
+            namespace App;
+
+            final class A {}
+            PHP];
+        yield 'a license tag after declare' => ['license_header', <<<'PHP'
+            declare(strict_types=1);
+
+            /** @license MIT */
+            namespace App;
+
+            interface A {}
+            PHP];
+        yield 'a configuration file' => ['license_header', <<<'PHP'
+            return static function (array $config): array {
+                return [Foo::class => new class {}, 'on' => $config];
+            };
+            PHP];
+        yield 'a script' => ['license_header', <<<'PHP'
+            require 'vendor/autoload.php';
+
+            echo Foo::class;
             PHP];
         yield 'one-line docblocks' => ['phpdoc_one_line', <<<'PHP'
             /** A. */ // !

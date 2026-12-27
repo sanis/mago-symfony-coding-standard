@@ -14,38 +14,56 @@ final class Tags
     {
     }
 
+    /** @return iterable<array{string, Span, Annotation}> the tags of every docblock, see {@see self::in()} */
+    public static function of(Tokens $tokens): iterable
+    {
+        foreach ($tokens->all as $token) {
+            if ($token->is(T_DOC_COMMENT)) {
+                foreach (self::in($token) as $tag) {
+                    yield $tag;
+                }
+            }
+        }
+    }
+
     /**
      * A tag is one that starts its line: an `@` further in is text, an example
      * or an annotation inside another. Tags in code blocks are examples too.
      *
-     * @return iterable<array{string, Span, string}> the name without `@`, where it is, and the annotation
+     * @return iterable<array{string, Span, Annotation}> the name without `@`, where it is, and the annotation
      */
-    public static function of(Tokens $tokens): iterable
+    public static function in(\PhpToken $token): iterable
     {
-        foreach ($tokens->all as $token) {
-            if (!$token->is(T_DOC_COMMENT)) {
-                continue;
-            }
+        $docBlock = new DocBlock($token->text);
+        $annotations = [];
+        foreach ($docBlock->getAnnotations() as $annotation) {
+            $annotations[$annotation->start] = $annotation;
+        }
 
-            $docBlock = new DocBlock($token->text);
-            $annotations = [];
-            foreach ($docBlock->getAnnotations() as $annotation) {
-                $annotations[$annotation->start] = $annotation->getContent();
-            }
-
-            $offset = $token->pos;
-            $inCode = false;
-            foreach ($docBlock->getLines() as $number => $line) {
-                if (1 === preg_match('~^\h*\*?\h*(?:```|</?code>)~', $line->content, $fence)) {
-                    $inCode = str_ends_with($fence[0], '```') ? !$inCode : !str_contains($fence[0], '/');
-                } elseif (!$inCode && 1 === preg_match('~^\h*(?:/\*\*|\*)\h?@([A-Za-z][\w\\\\-]*)(?=\s|\(|:|\*/|$)~', $line->content, $match)) {
-                    $at = $offset + (int) strpos($line->content, '@');
-
-                    yield [$match[1], new Span($at, $at + strlen($match[1]) + 1), $annotations[$number] ?? $line->content];
+        $offset = $token->pos;
+        // The marker that ends the code block the line is in.
+        $end = null;
+        foreach ($docBlock->getLines() as $number => $line) {
+            if (null !== $end || 1 === preg_match('~^\h*\*?\h*(?:```|<code>)~', $line->content)) {
+                preg_match_all('~```|</?code>~', $line->content, $markers);
+                foreach ($markers[0] as $marker) {
+                    if ($marker === $end) {
+                        $end = null;
+                    } elseif (null === $end) {
+                        $end = match ($marker) {
+                            '```' => '```',
+                            '<code>' => '</code>',
+                            default => null,
+                        };
+                    }
                 }
+            } elseif (1 === preg_match('~^\h*(?:/\*\*|\*)\h?@([A-Za-z][\w\\\\-]*)(?=\s|\(|:|\*/|$)~', $line->content, $match)) {
+                $at = $offset + (int) strpos($line->content, '@');
 
-                $offset += strlen($line->content);
+                yield [$match[1], new Span($at, $at + strlen($match[1]) + 1), $annotations[$number] ?? new Annotation([$line], $number)];
             }
+
+            $offset += strlen($line->content);
         }
     }
 }

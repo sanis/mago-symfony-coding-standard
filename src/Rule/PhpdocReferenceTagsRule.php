@@ -93,7 +93,7 @@ final class PhpdocReferenceTagsRule extends AbstractReportRule
     protected function reports(SourceFile $file): iterable
     {
         foreach (Tags::of(new Tokens($file->contents)) as [$name, $span, $annotation]) {
-            $isAnnotationClass = ucfirst($name) === $name || str_contains($name, '\\') || str_contains($annotation, '@'.$name.'(');
+            $isAnnotationClass = ucfirst($name) === $name || str_contains($name, '\\') || str_contains($annotation->getContent(), '@'.$name.'(');
             if (!$isAnnotationClass && !in_array($name, self::ALLOWED, true)) {
                 yield [$span, sprintf('`@%s` is not a tag of the PHPDoc reference.', $name)];
             }

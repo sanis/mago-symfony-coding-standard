@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
-use Sanis\MagoSymfony\PhpDoc\Annotation;
-use Sanis\MagoSymfony\PhpDoc\Line;
 use Sanis\MagoSymfony\PhpDoc\Tags;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -21,7 +19,29 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 final class PhpdocReferenceTypesRule extends AbstractReportRule
 {
     /** The tags whose first word after the name is a type. */
-    private const TYPED = ['extends', 'implements', 'param', 'property', 'property-read', 'property-write', 'psalm-return', 'return', 'throws', 'use', 'var'];
+    private const TYPED = [
+        'extends',
+        'global',
+        'implements',
+        'param',
+        'property',
+        'property-read',
+        'property-write',
+        'psalm-return',
+        'return',
+        'throws',
+        'use',
+        'var',
+        'template-extends',
+        'template-implements',
+        'template-use',
+        'psalm-extends',
+        'psalm-implements',
+        'psalm-use',
+        'phpstan-extends',
+        'phpstan-implements',
+        'phpstan-use',
+    ];
 
     /** Hyphenated names that generics and callable types are written with. */
     private const ALLOWED = ['array-key', 'class-string', 'pure-callable', 'pure-closure'];
@@ -48,8 +68,7 @@ final class PhpdocReferenceTypesRule extends AbstractReportRule
                 continue;
             }
 
-            $lines = preg_split('/(?<=\n)/', $annotation, -1, PREG_SPLIT_NO_EMPTY);
-            $type = (new Annotation(array_map(static fn (string $line): Line => new Line($line), false === $lines ? [] : $lines), 0))->getTypesContent();
+            $type = $annotation->getTypesContent();
             if (null === $type) {
                 continue;
             }

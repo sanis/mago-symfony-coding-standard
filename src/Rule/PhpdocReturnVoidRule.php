@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\PhpDoc\Declarations;
-use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\Tags;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -42,8 +41,14 @@ final class PhpdocReturnVoidRule extends AbstractReportRule
                 continue;
             }
 
-            $returns = (new DocBlock($token->text))->getAnnotationsOfType(['return']);
-            if (1 !== count($returns) || 'void' !== strtolower(trim((string) $returns[0]->getTypesContent()))) {
+            $returns = [];
+            foreach (Tags::in($token) as [$name, $span, $annotation]) {
+                if ('return' === $name) {
+                    $returns[] = [$span, $annotation];
+                }
+            }
+
+            if (1 !== count($returns) || 'void' !== strtolower(trim((string) $returns[0][1]->getTypesContent()))) {
                 continue;
             }
 
@@ -52,9 +57,7 @@ final class PhpdocReturnVoidRule extends AbstractReportRule
                 continue;
             }
 
-            $at = $token->pos + (int) strpos($token->text, '@return');
-
-            yield [new Span($at, $at + strlen('@return')), 'Omit `@return` where a function returns nothing.'];
+            yield [$returns[0][0], 'Omit `@return` where a function returns nothing.'];
         }
     }
 

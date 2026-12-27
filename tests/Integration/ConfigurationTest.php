@@ -42,7 +42,7 @@ final class ConfigurationTest extends TestCase
         self::assertSame($mapped, (new MagoWorkspace())->activeRules('8.5'));
     }
 
-    public function testOfTheRulesForThePageOnlyThoseSymfonyOftenBreaksAreOff(): void
+    public function testTheRulesForThePageThatAreOffByDefaultStayQuiet(): void
     {
         $source = <<<'PHP'
             <?php
@@ -113,6 +113,7 @@ final class ConfigurationTest extends TestCase
             'symfony/exception_message_quotes',
             'symfony/exception_message_sprintf',
             'symfony/exception_suffix',
+            'symfony/license_header',
             'symfony/method_visibility_order',
             'symfony/no_enum_suffix',
             'symfony/phpdoc_one_line',
@@ -130,7 +131,6 @@ final class ConfigurationTest extends TestCase
                 'symfony/class_member_order',
                 'symfony/enum_case_name',
                 'symfony/exception_message_capital',
-                'symfony/exception_message_debug_type',
                 'symfony/exception_message_dot',
                 'symfony/exception_message_quotes',
                 'symfony/exception_suffix',

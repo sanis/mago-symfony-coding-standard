@@ -11,11 +11,13 @@ use Mago\Sdk\Syntax\SourceFile;
 /**
  * The messages of the exceptions a file creates where it throws them.
  *
- * The message is the first argument that is written as a string, or the one
- * named `message`. Only PHP's own exceptions, and those named like one of them,
- * are known to take the message first, so for any other class the string has to
- * read as a sentence, and to be the only one: `new ServiceNotFoundException('id')`
- * has no message. Symfony's exceptions that take something else first are known.
+ * The message is the first argument, apart from a status code, where that one is
+ * written as a string, or the argument named `message`. Only PHP's own
+ * exceptions, and those named like one of them, are known to take the message
+ * first, so for any other class the string has to read as a sentence, and to be
+ * the only one: `new MissingFileException('config')` has no message. Symfony's
+ * exceptions that take something else first, or build a longer message around
+ * their argument, are known.
  */
 final class Messages
 {
@@ -50,22 +52,64 @@ final class Messages
         'ValueError',
     ];
 
-    /** Symfony's exceptions whose first argument is a path, a value or a header. */
-    private const SOMETHING_ELSE_FIRST = [
+    /** Symfony's exceptions whose string argument is no message, or only a part of it. */
+    private const NO_MESSAGE = [
         'Symfony\\Component\\Config\\Exception\\FileLoaderLoadException',
         'Symfony\\Component\\Config\\Exception\\LoaderLoadException',
+        'Symfony\\Component\\Console\\ArgumentResolver\\Exception\\ResolverNotFoundException',
         'Symfony\\Component\\Console\\Exception\\RunCommandFailedException',
+        'Symfony\\Component\\DependencyInjection\\Exception\\InvalidParameterTypeException',
+        'Symfony\\Component\\DependencyInjection\\Exception\\ParameterNotFoundException',
+        'Symfony\\Component\\DependencyInjection\\Exception\\ServiceCircularReferenceException',
+        'Symfony\\Component\\DependencyInjection\\Exception\\ServiceNotFoundException',
+        'Symfony\\Component\\Dotenv\\Exception\\FormatException',
         'Symfony\\Component\\Dotenv\\Exception\\PathException',
+        'Symfony\\Component\\ExpressionLanguage\\SyntaxError',
         'Symfony\\Component\\Form\\Exception\\UnexpectedTypeException',
         'Symfony\\Component\\HttpFoundation\\File\\Exception\\AccessDeniedException',
         'Symfony\\Component\\HttpFoundation\\File\\Exception\\FileNotFoundException',
+        'Symfony\\Component\\HttpFoundation\\File\\Exception\\UnexpectedTypeException',
+        'Symfony\\Component\\HttpKernel\\Exception\\ConcurrentRequestHttpException',
+        'Symfony\\Component\\HttpKernel\\Exception\\ResolverNotFoundException',
+        'Symfony\\Component\\Intl\\Exception\\UnexpectedTypeException',
+        'Symfony\\Component\\JsonPath\\Exception\\InvalidJsonPathException',
+        'Symfony\\Component\\JsonPath\\Exception\\InvalidJsonStringInputException',
+        'Symfony\\Component\\JsonPath\\Exception\\JsonCrawlerException',
+        'Symfony\\Component\\KeyManagement\\Bridge\\Kmip\\Kmip\\OperationFailed',
+        'Symfony\\Component\\KeyManagement\\Exception\\DataKeyNotFoundException',
+        'Symfony\\Component\\KeyManagement\\Exception\\KeyNotFoundException',
+        'Symfony\\Component\\Messenger\\Exception\\ClaimCheckNotFoundException',
+        'Symfony\\Component\\Notifier\\Exception\\FlashMessageImportanceMapperException',
+        'Symfony\\Component\\Notifier\\Exception\\IncompleteDsnException',
+        'Symfony\\Component\\Notifier\\Exception\\MissingRequiredOptionException',
+        'Symfony\\Component\\Notifier\\Exception\\UnsupportedMessageTypeException',
+        'Symfony\\Component\\Notifier\\Exception\\UnsupportedOptionsException',
+        'Symfony\\Component\\Process\\Exception\\ProcessStartFailedException',
+        'Symfony\\Component\\PropertyAccess\\Exception\\InvalidTypeException',
+        'Symfony\\Component\\PropertyAccess\\Exception\\UnexpectedTypeException',
+        'Symfony\\Component\\RateLimiter\\Exception\\ReserveNotSupportedException',
+        'Symfony\\Component\\Routing\\Exception\\MissingMandatoryParametersException',
+        'Symfony\\Component\\Routing\\Exception\\RouteCircularReferenceException',
+        'Symfony\\Component\\Semaphore\\Exception\\SemaphoreAcquiringException',
+        'Symfony\\Component\\Semaphore\\Exception\\SemaphoreExpiredException',
+        'Symfony\\Component\\Semaphore\\Exception\\SemaphoreReleasingException',
+        'Symfony\\Component\\Serializer\\Exception\\UnexpectedPropertyException',
+        'Symfony\\Component\\Translation\\Exception\\IncompleteDsnException',
+        'Symfony\\Component\\Translation\\Exception\\MissingRequiredOptionException',
+        'Symfony\\Component\\Validator\\Exception\\UnexpectedTypeException',
+        'Symfony\\Component\\Validator\\Exception\\UnexpectedValueException',
+        'Symfony\\Component\\Validator\\Exception\\ValidationFailedException',
+        'Symfony\\Component\\VarExporter\\Exception\\ClassNotFoundException',
+        'Symfony\\Component\\VarExporter\\Exception\\NotInstantiableTypeException',
+    ];
+
+    /** Symfony's exceptions that take something else first: only `message:` is read. */
+    private const SOMETHING_ELSE_FIRST = [
+        'Symfony\\Component\\DependencyInjection\\Exception\\AutoconfigureFailedException',
+        'Symfony\\Component\\DependencyInjection\\Exception\\AutowiringFailedException',
         'Symfony\\Component\\HttpKernel\\Exception\\ServiceUnavailableHttpException',
         'Symfony\\Component\\HttpKernel\\Exception\\TooManyRequestsHttpException',
         'Symfony\\Component\\HttpKernel\\Exception\\UnauthorizedHttpException',
-        'Symfony\\Component\\JsonPath\\Exception\\JsonCrawlerException',
-        'Symfony\\Component\\PropertyAccess\\Exception\\UnexpectedTypeException',
-        'Symfony\\Component\\Validator\\Exception\\UnexpectedTypeException',
-        'Symfony\\Component\\Validator\\Exception\\UnexpectedValueException',
     ];
 
     /** A conversion of `sprintf()`, or `%%`. */
@@ -96,7 +140,7 @@ final class Messages
             }
 
             $class = $messages->className($instantiation);
-            if (null !== $class && in_array($class, self::SOMETHING_ELSE_FIRST, true)) {
+            if (in_array($class, self::NO_MESSAGE, true)) {
                 continue;
             }
 
@@ -104,7 +148,7 @@ final class Messages
             $short = false === $separator ? $class : substr($class, $separator + 1);
             $messageFirst = in_array($short, self::MESSAGE_FIRST, true);
 
-            $node = $messages->argument($instantiation, $messageFirst);
+            $node = $messages->argument($instantiation, $messageFirst, in_array($class, self::SOMETHING_ELSE_FIRST, true));
             if (null === $node) {
                 continue;
             }
@@ -134,8 +178,9 @@ final class Messages
      * The argument that is the message; null where the file does not show which it is.
      *
      * @param bool $messageFirst whether the class is known to take the message before any other string
+     * @param bool $namedOnly    whether the class is known to take something else first
      */
-    private function argument(Node $instantiation, bool $messageFirst): ?Node
+    private function argument(Node $instantiation, bool $messageFirst, bool $namedOnly): ?Node
     {
         $positional = null;
         $done = false;
@@ -144,14 +189,14 @@ final class Messages
                 return $this->isString($value) ? $value : null;
             }
 
-            if (null !== $name) {
+            if ($namedOnly || null !== $name) {
                 continue;
             }
 
             if ($done) {
                 // Of two strings, either may be the message.
                 if (!$messageFirst && $this->isString($value)) {
-                    return null;
+                    $positional = null;
                 }
 
                 continue;
