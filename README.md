@@ -63,6 +63,8 @@ vendor/bin/mago format
 Mago skips fixes that overlap, such as two on one docblock, so one run of
 `lint --fix` may not be enough. Some fixes, such as replacing function aliases,
 need `--potentially-unsafe`, as PHP-CS-Fixer's risky rules need `--allow-risky`.
+`mago format` can also uncover something for `mago lint`, so repeat both commands
+until `lint` reports nothing.
 
 In CI:
 
