@@ -12,5 +12,5 @@ does.
 | `no_break_comment` |  | needs an extension rule |  | 91 |  |  |
 | `no_empty_comment` |  | partial | `no-empty-comment` | 19 of 20 | 1 |  |
 | `no_trailing_whitespace_in_comment` |  | done | formatter | 6 of 6 |  |  |
-| `single_line_comment_spacing` |  | needs an extension rule | formatter | 1 of 5 |  |  |
-| `single_line_comment_style` | `{"comment_types":["hash"]}` | needs an extension rule | formatter | 5 of 7 |  |  |
+| `single_line_comment_spacing` |  | done | this extension | 5 of 5 |  |  |
+| `single_line_comment_style` | `{"comment_types":["hash"]}` | done | this extension | 7 of 7 |  |  |

@@ -14,8 +14,8 @@ does.
 | `blank_line_after_opening_tag` |  | done | formatter | 9 of 9 |  |  |
 | `blank_line_before_statement` | `{"statements":["return"]}` | partial | formatter | 7 of 8 | 1 |  |
 | `blank_lines_before_namespace` |  | partial | formatter | 5 of 6 |  |  |
-| `encoding` |  | needs an extension rule |  | 2 |  | A rule has to remove a byte order mark. |
-| `full_opening_tag` |  | needs an extension rule |  | 12 |  | Mago's `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run, so it stays off. |
+| `encoding` |  | done | this extension | 2 of 2 |  |  |
+| `full_opening_tag` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, leaves a file alone that would no longer parse. |
 | `indentation_type` |  | done | formatter | 26 of 26 |  |  |
 | `line_ending` |  | done | formatter | 15 of 15 |  |  |
 | `linebreak_after_opening_tag` |  | done | formatter | 4 of 4 |  |  |
@@ -26,7 +26,7 @@ does.
 | `no_singleline_whitespace_before_semicolons` |  | done | formatter | 6 of 6 |  |  |
 | `no_trailing_whitespace` |  | done | formatter | 14 of 14 |  |  |
 | `no_whitespace_in_blank_line` |  | done | formatter | 9 of 9 |  |  |
-| `non_printable_character` |  | needs an extension rule |  | 23 |  |  |
+| `non_printable_character` |  | done | this extension, needs `--potentially-unsafe` | 23 of 23 |  | Unlike PHP-CS-Fixer, keeps the value of a string whose quotes change, and leaves a comment or variable that would stop being one. As PHP-CS-Fixer, removes a zero-width character from a variable name, which then names another variable. |
 | `single_blank_line_at_eof` |  | done | formatter | 11 of 11 |  |  |
 | `space_after_semicolon` | `{"remove_in_empty_for_expressions":true}` | partial | formatter | 21 of 21 | 1 |  |
 | `statement_indentation` | `{"stick_comment_to_next_continuous_control_statement":true}` | partial | formatter | 68 of 72 | 4 |  |

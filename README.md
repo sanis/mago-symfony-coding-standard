@@ -82,9 +82,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 126 (36 by the formatter, 3 by built-in Mago rules, 87 by this extension) |
+| done | 137 (36 by the formatter, 3 by built-in Mago rules, 98 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 29 (18 with nothing yet, 11 covered in part) |
+| needs an extension rule | 18 (12 with nothing yet, 6 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.

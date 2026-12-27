@@ -1,9 +1,0 @@
-{
-    "altered": {
-        "Mago reports every backtick string; PHP-CS-Fixer leaves those with escaped quotes or backticks.": [
-            "testFix:73180c8303",
-            "testFix:a3528c1e2b",
-            "testFix:e8b5a16bfe"
-        ]
-    }
-}

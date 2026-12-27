@@ -50,7 +50,6 @@ yoda-conditions = { enabled = true }
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }
 block-statement = { enabled = true }
-deprecated-shell-execute-string = { enabled = true }
 deprecated-switch-semicolon = { enabled = true }
 no-alternative-syntax = { enabled = true }
 no-empty-comment = { enabled = true }
@@ -76,6 +75,7 @@ variable-name = { enabled = true, camel = true, either = false }
 
 # Rules of the extension do the work of these, as PHP-CS-Fixer does it.
 deprecated-cast = { enabled = false }
+deprecated-shell-execute-string = { enabled = false }
 explicit-nullable-param = { enabled = false }
 no-alias-function = { enabled = false }
 no-legacy-constructor = { enabled = false }
