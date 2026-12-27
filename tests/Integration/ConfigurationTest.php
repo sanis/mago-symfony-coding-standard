@@ -42,13 +42,14 @@ final class ConfigurationTest extends TestCase
         self::assertSame($mapped, (new MagoWorkspace())->activeRules('8.5'));
     }
 
-    public function testOfTheRulesForThePageOnlyThoseSymfonyOftenBreaksAreOff(): void
+    public function testTheRulesForThePageThatAreOffByDefaultStayQuiet(): void
     {
         $source = <<<'PHP'
             <?php
 
             namespace App;
 
+            /** A. */
             enum ModeEnum
             {
                 case is_on;
@@ -75,6 +76,22 @@ final class ConfigurationTest extends TestCase
                 }
             }
 
+            /**
+             * @experimental
+             *
+             * @param non-empty-string $name
+             *
+             * @return void
+             */
+            function fail($name, $value)
+            {
+                if ($name) {
+                    throw new \LogicException('the `x` option of '.$value::class);
+                }
+
+                throw new \LogicException('the option is missing');
+            }
+
             function find($found)
             {
                 if ($found) {
@@ -90,9 +107,19 @@ final class ConfigurationTest extends TestCase
         $reported = array_values(array_unique(array_intersect($codes, [
             'symfony/class_member_order',
             'symfony/enum_case_name',
+            'symfony/exception_message_capital',
+            'symfony/exception_message_debug_type',
+            'symfony/exception_message_dot',
+            'symfony/exception_message_quotes',
+            'symfony/exception_message_sprintf',
             'symfony/exception_suffix',
+            'symfony/license_header',
             'symfony/method_visibility_order',
             'symfony/no_enum_suffix',
+            'symfony/phpdoc_one_line',
+            'symfony/phpdoc_reference_tags',
+            'symfony/phpdoc_reference_types',
+            'symfony/phpdoc_return_void',
             'symfony/return_null',
             'symfony/test_helper_void_return',
             'symfony/test_void_return',
@@ -103,8 +130,13 @@ final class ConfigurationTest extends TestCase
             [
                 'symfony/class_member_order',
                 'symfony/enum_case_name',
+                'symfony/exception_message_capital',
+                'symfony/exception_message_dot',
+                'symfony/exception_message_quotes',
                 'symfony/exception_suffix',
                 'symfony/no_enum_suffix',
+                'symfony/phpdoc_one_line',
+                'symfony/phpdoc_return_void',
                 'symfony/return_null',
                 'symfony/test_void_return',
             ],

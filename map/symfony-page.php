@@ -57,10 +57,30 @@ return [
             ->noting('Disagreement: Symfony\'s set keeps arguments written over several lines (`on_multiline: ignore`).', inPart: true),
         PageItem::checkedBy('Parentheses when instantiating a class.', 'new_with_parentheses')
             ->noting('Disagreement: Symfony\'s set removes them for anonymous classes.'),
-        PageItem::notChecked('Exception and error messages built with `sprintf()`.', Entry::planned()),
-        PageItem::notChecked('No backticks in messages; names are quoted with double quotes.', Entry::planned()),
-        PageItem::notChecked('Messages start with a capital letter and end with a dot.', Entry::planned()),
-        PageItem::notChecked('`get_debug_type()`, not `::class`, for class names in messages.', Entry::planned()),
+        PageItem::notChecked('Exception and error messages built with `sprintf()`.', Entry::reportedByExtension('exception_message_sprintf'))
+            ->proven(
+                '<?php throw new \\RuntimeException(sprintf(\'Cannot read "%s".\', $path));',
+                '<?php throw new \\RuntimeException(\'Cannot read \'.$path);',
+            )
+            ->noting('A message here is that of an exception created where it is thrown: its first argument, apart from a status code, where that is written as a string, or its `message:` argument. For a class not named like one of PHP\'s own exceptions it has to hold a space and be the only string. Symfony\'s exceptions that build a longer message around their argument, or take something else first, are known. Messages assigned or returned first, made by a factory, thrown from within parentheses, as in `throw (new …)`, or passed to `trigger_error()` or `trigger_deprecation()` are not read. Off in the preset: about one in eight Symfony 8.2 messages that take a value are built otherwise.', inPart: true),
+        PageItem::notChecked('No backticks in messages; names are quoted with double quotes.', Entry::reportedByExtension('exception_message_quotes'))
+            ->proven(
+                '<?php throw new \\LogicException(\'The "foo" option is missing.\');',
+                '<?php throw new \\LogicException(\'The `foo` option is missing.\');',
+            )
+            ->noting('Messages as above. Single quotes are reported only around a value, as in `\'%s\'`. After an open bracket or an assignment they are taken for quoted code, so `(expected \'%s\')` is left alone.', inPart: true),
+        PageItem::notChecked('Messages start with a capital letter and end with a dot.', Entry::reportedByExtension('exception_message_capital exception_message_dot'))
+            ->proven(
+                '<?php throw new \\LogicException(\'The option is missing.\');',
+                '<?php throw new \\LogicException(\'the option is missing\');',
+            )
+            ->noting('Messages as above. A first word that is no plain word, such as `json_decode()`, and a value at either end are not judged. The capital is only asked for where a space follows the first word, so not in `\'missing: \'.$name` or `\'invalid, sorry.\'`. No dot is asked for where the last line of the message is itself indented, which is taken for quoted code; the indentation PHP removes from a heredoc does not count. Questions are left alone: none of the 53 in Symfony 8.2 has a dot after the question mark. On in the preset: outside its tests Symfony 8.2 follows the dot almost everywhere (29 of 5,578 messages have none). Most messages without one are in the tests (187 of 1,068 there), which nobody reads as an error.', inPart: true),
+        PageItem::notChecked('`get_debug_type()`, not `::class`, for class names in messages.', Entry::reportedByExtension('exception_message_debug_type'))
+            ->proven(
+                '<?php throw new \\LogicException(sprintf(\'No "%s" here.\', get_debug_type($value)));',
+                '<?php throw new \\LogicException(sprintf(\'No "%s" here.\', $value::class));',
+            )
+            ->noting('Messages as above, so deprecation messages are not read. `Foo::class`, `self::class` and `static::class` name a class without an object and are left alone. A `::class` in a `sprintf()` inside another, or in an arm of a `match`, is not found. Off in the preset: outside tests, 44 Symfony 8.2 messages use `::class` of an object where 362 use `get_debug_type()`, about one in nine.', inPart: true),
         PageItem::checkedBy('No `else`, `elseif` or `break` after a branch that returns or throws.', 'no_useless_else')
             ->noting('Disagreement: Symfony\'s set keeps some of them.', inPart: true),
         PageItem::checkedBy('No spaces around the brackets of an offset.', 'no_spaces_around_offset'),
@@ -118,16 +138,33 @@ return [
     'Documentation' => [
         PageItem::checkedBy('PHPDoc only where it adds to the name, the native type and the context.', 'no_superfluous_phpdoc_tags', 'phpdoc_no_useless_inheritdoc')
             ->noting('Whether a description adds anything takes a reader.', inPart: true),
-        PageItem::notChecked('Only the annotations and types of the PHPDoc reference.', Entry::planned()),
+        PageItem::notChecked('Only the annotations and types of the PHPDoc reference.', Entry::reportedByExtension('phpdoc_reference_tags phpdoc_reference_types'))
+            ->proven(
+                '<?php /** @param list<string> $names */ function f(array $names) {}',
+                '<?php /** @psalm-param non-empty-list<string> $names'."\n".' * @param non-empty-string $name */ function f(array $names, string $name) {}',
+            )
+            ->noting('Both rules are off in the preset. `phpdoc_reference_tags`: Symfony 8.2 writes `@experimental` 244 times, and `@param-immediately-invoked-callable` and type aliases such as `@psalm-type`. Annotations that start with a capital, hold a `\\` or are followed by `(` are left alone. `phpdoc_reference_types`: about one in twelve of its typed tags uses a shape or another type of static analysers. Only shapes, integer ranges, hyphenated names other than `array-key`, `class-string`, `pure-callable` and `pure-closure`, and conditional types outside `@psalm-return` are reported, as a plain word may name a class. The types in `@template` bounds, `@method` and tags such as `@phpstan-param`, `@phpstan-return` and `@psalm-var` are not read.', inPart: true),
         PageItem::checkedBy('Annotations grouped by type, with a blank line between groups.', 'phpdoc_separation')
             ->noting('Annotations of one type that start out apart, such as two `@see`, are not moved together.', inPart: true),
-        PageItem::notChecked('No `@return` when a method returns nothing.', Entry::planned())
-            ->noting('`no_superfluous_phpdoc_tags` covers `@return void` next to a native `void`.'),
-        PageItem::notChecked('No one-line PHPDoc on classes, methods and functions.', Entry::planned()),
+        PageItem::notChecked('No `@return` when a method returns nothing.', Entry::reportedByExtension('phpdoc_return_void'))
+            ->proven(
+                '<?php /**'."\n".' * Resets.'."\n".' */ function reset() {}',
+                '<?php /**'."\n".' * @return void'."\n".' */ function reset() {}',
+            )
+            ->noting('`@return void` is reported, unless the body returns a value or yields. `no_superfluous_phpdoc_tags` removes it next to a native `void`.'),
+        PageItem::notChecked('No one-line PHPDoc on classes, methods and functions.', Entry::reportedByExtension('phpdoc_one_line'))
+            ->proven(
+                '<?php /**'."\n".' * A thing.'."\n".' */ final class Thing {}',
+                '<?php /** A thing. */ final class Thing {}',
+            ),
         PageItem::notChecked('`@author` may be added.', Entry::impossible('Optional, so there is nothing to enforce.')),
     ],
     'License' => [
-        PageItem::notChecked('The license header at the top of every file.', Entry::planned())
-            ->noting('Applies to Symfony\'s own repository; PHP-CS-Fixer sets it there, not in `@Symfony`.'),
+        PageItem::notChecked('The license header at the top of every file.', Entry::reportedByExtension('license_header'))
+            ->proven(
+                '<?php /* For the license information, see the LICENSE file. */ namespace App; final class A {}',
+                '<?php namespace App; final class A {}',
+            )
+            ->noting('It checks that a comment naming a license or a copyright comes before the code, not the wording. Files without a namespace, class, interface, trait, enum or function are left alone. Off in the preset, as the requirement is about Symfony\'s own repository; PHP-CS-Fixer sets the header there, not in `@Symfony`.', inPart: true),
     ],
 ];

@@ -101,7 +101,7 @@ final class Project
 
         // 0 is a clean run and 1 means issues. Anything else is a broken configuration or worker.
         if ($status > 1 || $status < 0 || str_contains($output.$messages, 'No rules found')) {
-            throw new \RuntimeException(sprintf("mago %s exited with %d:\n%s", implode(' ', $arguments), $status, $output.$messages));
+            throw new \RuntimeException(sprintf("Running \"mago %s\" exited with %d:\n%s", implode(' ', $arguments), $status, $output.$messages));
         }
 
         return [$output, $messages];
