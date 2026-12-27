@@ -115,8 +115,13 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
      */
     private static function updateDocBlock(string $docBlock, ClassLike $class, array $kept, array $own, bool $keepsTag): string
     {
+        $cased = [];
+        foreach (TestMethods::of($class) as $method) {
+            $cased[strtolower(TestMethods::camelCase((string) $method->name))] = true;
+        }
+
         return implode('', array_map(
-            static function (Line $line) use ($class, $kept, $own, $keepsTag): string {
+            static function (Line $line) use ($class, $cased, $kept, $own, $keepsTag): string {
                 $content = $line->content;
                 if (!$keepsTag && !str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
                     $content = (string) preg_replace('/ @test(?![\w-])/', '', $content);
@@ -125,7 +130,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
                 // Only a method name, maybe cloned or after the class's own name, is one of this class for certain.
                 return (string) preg_replace_callback(
                     '/(@depends[ \t]+(?:(?:!?clone|!?shallowClone) +)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
-                    static function (array $matches) use ($class, $kept, $own): string {
+                    static function (array $matches) use ($class, $cased, $kept, $own): string {
                         [$match, $tag, $qualifier, $name] = $matches;
                         if (
                             '' !== $qualifier
@@ -133,7 +138,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
                             || str_starts_with($name, 'test')
                             || isset($kept[strtolower($name)])
                             || null === $class->method($name)
-                            && null !== $class->method(TestMethods::camelCase($name))
+                            && isset($cased[strtolower(TestMethods::camelCase($name))])
                         ) {
                             return $match;
                         }

@@ -113,6 +113,18 @@ final class PhpUnitRulesTest extends TestCase
             $file($method('testIt_works'), $method('testItWorks'), $method('testGoesOn', $depends('FooTest::testItWorks'))),
             $file($method('testIt_works'), $method('it_works', $tag), $method('goes_on', "    /**\n     * @test\n     * @depends FooTest::it_works\n     */\n")),
         ];
+        yield 'a dependency renamed before the method it names' => [
+            $file(
+                $method('testFirst'),
+                str_replace('()', '($a = true)', $method('itWorks', $flagged('testFirst', 'bool').$attribute)),
+                $method('testGoesOn', $depends('itWorks')),
+            ),
+            $file(
+                $method('test_first'),
+                str_replace('()', '($a = true)', $method('it_works', $flagged('test_first', 'boolean').$attribute)),
+                $method('testGoesOn', $depends('it_works')),
+            ),
+        ];
         yield 'a dependency on an inherited method' => [
             $file($method('testTwo', $depends('testItWorks'))),
             $file($method('testTwo', $depends('it_works'))),
@@ -163,6 +175,16 @@ final class PhpUnitRulesTest extends TestCase
         $mago = new MagoWorkspace();
 
         self::assertSame($file('', 'testOne'), $mago->fix(['FooTest' => $file(' @test', 'one')], '8.3', ['symfony/php_unit_test_annotation'])['FooTest']);
+    }
+
+    public function testKeepsTheCloneOptionOfADependency(): void
+    {
+        $file = static fn (string $name): string => "<?php\n\nclass FooTest extends TestCase\n{\n    /** @test */\n    public function $name(): void\n    {\n    }\n\n    /**\n     * @depends clone $name\n     * @depends !clone $name\n     * @depends shallowClone $name\n     * @depends !shallowClone $name\n     */\n    public function testLogsOut(): void\n    {\n    }\n}\n";
+        $mago = new MagoWorkspace();
+
+        foreach (['UserLogsIn', '_user_logs_in'] as $name) {
+            self::assertSame($file('userLogsIn'), $mago->fix(['FooTest' => $file($name)], '8.3', ['symfony/php_unit_method_casing'])['FooTest']);
+        }
     }
 
     /** @return iterable<string, array{string}> */
