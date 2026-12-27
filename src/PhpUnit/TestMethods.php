@@ -57,6 +57,32 @@ final class TestMethods
         return $names;
     }
 
+    /**
+     * The names the class uses to reach a method other than by declaring it,
+     * lowercased: called on an object or a class, or written in a string as in
+     * `#[Depends('test_it')]`. Renaming such a method would leave them behind.
+     *
+     * @return array<string, true>
+     */
+    public static function referenced(Tokens $tokens, ClassLike $class): array
+    {
+        $names = [];
+        for ($i = $class->open + 1; $i < $class->close; ++$i) {
+            $token = $tokens->all[$i];
+            if ($token->is(T_CONSTANT_ENCAPSED_STRING)) {
+                $parts = explode('::', substr($token->text, 1, -1));
+                $names[strtolower($parts[count($parts) - 1])] = true;
+            } elseif ($token->is(T_STRING) && $tokens->is($tokens->previous($i), T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON)) {
+                $next = $tokens->next($i);
+                if (null !== $next && '(' === $tokens->all[$next]->text) {
+                    $names[strtolower($token->text)] = true;
+                }
+            }
+        }
+
+        return $names;
+    }
+
     /** Whether PHP keeps the name for itself: renaming a magic method breaks the class. */
     public static function canRename(string $from, string $to): bool
     {

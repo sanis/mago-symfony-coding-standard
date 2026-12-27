@@ -19,8 +19,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `php_unit_test_annotation` in its `prefix` style: a method with
  * `@test` gets the `test` prefix instead, and `@depends` follows.
  *
- * A method stays as it is when it is magic or its new name is taken,
- * and `@depends` then keeps naming it.
+ * A method stays as it is when it is magic, its new name is taken, or the class
+ * calls it or names it in a string. `@depends` then keeps naming it.
  *
  * Ported from `PhpUnitTestAnnotationFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -87,6 +87,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
     private function plan(Tokens $tokens, ClassLike $class): array
     {
         $names = TestMethods::names($tokens, $class);
+        $referenced = TestMethods::referenced($tokens, $class);
         $tests = [];
         $kept = [];
         foreach (TestMethods::of($class) as $method) {
@@ -104,7 +105,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
             $new = null;
             if (!$prefixed) {
                 $new = 'test'.ucfirst($name);
-                if (isset($names[strtolower($new)]) || !TestMethods::canRename($name, $new)) {
+                if (isset($names[strtolower($new)]) || isset($referenced[strtolower($name)]) || !TestMethods::canRename($name, $new)) {
                     $kept[strtolower($name)] = true;
 
                     continue;

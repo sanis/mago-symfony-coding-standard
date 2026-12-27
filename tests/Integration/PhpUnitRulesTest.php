@@ -65,6 +65,11 @@ final class PhpUnitRulesTest extends TestCase
     {
         $file = static fn (string $body): array => ["<?php\n\nclass FooTest extends TestCase\n{\n$body}\n"];
 
+        yield 'a method named in an attribute' => $file("    public function test_foo(): void\n    {\n    }\n\n    #[Depends('test_foo')]\n    public function testBar(): void\n    {\n    }\n");
+        yield 'a method the class calls' => $file("    /** @test */\n    public function foo(): void\n    {\n    }\n\n    public function testBar(): void\n    {\n        \$this->foo();\n    }\n");
+        yield 'a dependency that keeps its name' => $file("    public function test_foo(): void\n    {\n    }\n\n    public function testFoo(): void\n    {\n    }\n\n    /** @depends test_foo */\n    public function testBar(): void\n    {\n    }\n");
+        yield 'an assertion the class declares' => $file("    public function testIt(): void\n    {\n        \$this->assertSame(true, \$a);\n    }\n\n    private function assertSame(\$a, \$b): void\n    {\n    }\n");
+        yield 'a stub the class declares' => $file("    public function testIt(): void\n    {\n        \$m->will(\$this->returnValue(1));\n    }\n\n    private function returnValue(\$a): void\n    {\n    }\n");
         yield 'a call on the stub' => $file("    public function testIt(): void\n    {\n        \$m->will(\$this->returnValue(1)->once());\n    }\n");
         yield 'a second argument of will()' => $file("    public function testIt(): void\n    {\n        \$m->will(\$this->returnValue(1), 2);\n    }\n");
         yield 'a named argument' => $file("    public function testIt(): void\n    {\n        \$this->assertSame(true, actual: \$a);\n    }\n");

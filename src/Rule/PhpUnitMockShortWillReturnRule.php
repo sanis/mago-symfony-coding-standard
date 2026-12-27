@@ -14,7 +14,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 /**
  * PHP-CS-Fixer `php_unit_mock_short_will_return`:
  * `->will($this->returnValue($a))` becomes `->willReturn($a)`, in test classes.
- * The stub has to be all that `will()` gets.
+ * The stub has to be all that `will()` gets, and not a method a test class of
+ * the file declares itself.
  *
  * Ported from `PhpUnitMockShortWillReturnFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -50,6 +51,15 @@ final class PhpUnitMockShortWillReturnRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
+        $own = [];
+        foreach (TestClasses::of($tokens) as $class) {
+            foreach (array_keys(self::METHODS) as $stub) {
+                if (null !== $class->method($stub)) {
+                    $own[$stub] = true;
+                }
+            }
+        }
+
         foreach (TestClasses::bodyTokens($tokens) as $operator) {
             if (!$tokens->is($operator, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
                 continue;
@@ -65,7 +75,7 @@ final class PhpUnitMockShortWillReturnRule extends AbstractTokenRule
             }
 
             $method = self::METHODS[strtolower($tokens->all[$stub]->text)] ?? null;
-            if (null === $method || !TestClasses::isOwnCall($tokens, $stub)) {
+            if (null === $method || isset($own[strtolower($tokens->all[$stub]->text)]) || !TestClasses::isOwnCall($tokens, $stub)) {
                 continue;
             }
 

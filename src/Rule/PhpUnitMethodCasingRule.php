@@ -11,6 +11,7 @@ use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\PhpUnit\TestMethods;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
+use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -18,8 +19,9 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * PHP-CS-Fixer `php_unit_method_casing`: `test_my_code()` becomes
- * `testMyCode()`, and `@depends` follows. A magic method, and a method whose new
- * name is taken or is no name, stay as they are.
+ * `testMyCode()`, and `@depends` follows. A magic method stays as it is, as does
+ * one whose new name is taken or is no name, or that the class calls or names in
+ * a string.
  *
  * Ported from `PhpUnitMethodCasingFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -47,35 +49,21 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
         $declarations = new Declarations($tokens);
         $seen = [];
         foreach (array_reverse(TestClasses::of($tokens)) as $class) {
-            $names = TestMethods::names($tokens, $class);
-            foreach (TestMethods::of($class) as $method) {
-                $index = (int) $method->nameIndex;
-                $name = (string) $method->name;
-                $docBlock = TestClasses::docBlock($tokens, $method->keyword);
-                if (isset($seen[$index]) || !$this->isTest($tokens, $declarations, $method, $docBlock)) {
+            [$tests, $kept] = $this->plan($tokens, $declarations, $class);
+            foreach ($tests as [$index, $docBlock, $new]) {
+                if (isset($seen[$index])) {
                     continue;
                 }
 
                 $seen[$index] = true;
-                $new = self::camelCase($name);
-                $lower = strtolower($new);
-                if (strtolower($name) !== $lower && isset($names[$lower])) {
-                    continue;
-                }
-
                 $rewrite = new Rewrite($tokens);
-                if ($new !== $name) {
-                    if (!TestMethods::canRename($name, $new)) {
-                        continue;
-                    }
-
-                    $names[$lower] = true;
+                if (null !== $new) {
                     $rewrite->replace($index, $new);
                 }
 
                 if (null !== $docBlock) {
                     $text = $tokens->all[$docBlock]->text;
-                    $updated = self::updateDepends($text);
+                    $updated = self::updateDepends($text, $kept);
                     if ($updated !== $text) {
                         $rewrite->replace($docBlock, $updated);
                     }
@@ -86,6 +74,52 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
                 }
             }
         }
+    }
+
+    /**
+     * @return array{list<array{int, int|null, string|null}>, array<string, true>} the name, docblock and
+     *                                                                             new name of each test
+     *                                                                             method, and the methods
+     *                                                                             that keep their name
+     */
+    private function plan(Tokens $tokens, Declarations $declarations, ClassLike $class): array
+    {
+        $names = TestMethods::names($tokens, $class);
+        $referenced = TestMethods::referenced($tokens, $class);
+        $tests = [];
+        $kept = [];
+        foreach (TestMethods::of($class) as $method) {
+            $name = (string) $method->name;
+            $docBlock = TestClasses::docBlock($tokens, $method->keyword);
+            if (!$this->isTest($tokens, $declarations, $method, $docBlock)) {
+                $kept[strtolower($name)] = true;
+
+                continue;
+            }
+
+            $new = self::camelCase($name);
+            $lower = strtolower($new);
+            if (
+                $new !== $name
+                && (
+                    strtolower($name) !== $lower
+                    && (
+                        isset($names[$lower])
+                        || isset($referenced[strtolower($name)])
+                    )
+                    || !TestMethods::canRename($name, $new)
+                )
+            ) {
+                $kept[strtolower($name)] = true;
+
+                continue;
+            }
+
+            $names[$lower] = true;
+            $tests[] = [(int) $method->nameIndex, $docBlock, $new === $name ? null : $new];
+        }
+
+        return [$tests, $kept];
     }
 
     private function isTest(Tokens $tokens, Declarations $declarations, ClassMember $method, ?int $docBlock): bool
@@ -155,15 +189,25 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
         return implode('::', $parts);
     }
 
-    private static function updateDepends(string $docBlock): string
+    /** @param array<string, true> $kept */
+    private static function updateDepends(string $docBlock, array $kept): string
     {
-        $lines = (new DocBlock($docBlock))->getLines();
+        $update = static function (array $matches) use ($kept): string {
+            // `Class::method` names no method of this class for certain.
+            foreach (explode(' ', strtolower($matches[2])) as $word) {
+                if (isset($kept[$word])) {
+                    return $matches[0];
+                }
+            }
+
+            return $matches[1].self::camelCase($matches[2]).$matches[3];
+        };
 
         return implode('', array_map(
             static fn (Line $line): string => str_contains($line->content, '@depends')
-                ? Preg::replaceCallback('/(@depends\s+)(.+)(\b)/', static fn (array $matches): string => $matches[1].self::camelCase($matches[2]).$matches[3], $line->content)
+                ? Preg::replaceCallback('/(@depends\s+)(.+)(\b)/', $update, $line->content)
                 : $line->content,
-            $lines,
+            (new DocBlock($docBlock))->getLines(),
         ));
     }
 }

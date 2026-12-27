@@ -14,7 +14,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 /**
  * PHP-CS-Fixer `php_unit_construct`: `$this->assertSame(true, $a)` becomes
  * `$this->assertTrue($a)`, in test classes. A call that names an argument or
- * unpacks one is left alone.
+ * unpacks one is left alone, as is an assertion the class declares itself.
  *
  * Ported from `PhpUnitConstructFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -64,7 +64,8 @@ final class PhpUnitConstructRule extends AbstractTokenRule
                     continue;
                 }
 
-                if (!TestClasses::isOwnCall($tokens, $index)) {
+                // The class's own method may mean something else by its arguments.
+                if (null !== $class->method($text) || !TestClasses::isOwnCall($tokens, $index)) {
                     $stopped[$text] = true;
 
                     continue;
