@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 final class NoBlankLinesAfterPhpdocRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -31,26 +33,37 @@ final class NoBlankLinesAfterPhpdocRuleTest extends AbstractRuleTestCase
         $this->assertAccepts("<p></p>\n<?php  /** Doc. */\n\nclass Bar {}\n");
     }
 
-    /** The formatter keeps it there too, or writes it. */
-    public function testLeavesADocblockAfterASpaceOnTheLineOfAnImport(): void
+    /** Behind other code the formatter keeps the blank line or removes it itself. */
+    #[DataProvider('codeBeforeADocblock')]
+    public function testLeavesADocblockAfterASpaceBehindOtherCode(string $code): void
     {
-        $this->assertAccepts("<?php\nuse X; /**\n * Doc.\n */\n\nclass Bar {}\n");
-        $this->assertAccepts("<?php\nuse X\\{Y, Z}; /** Doc. */\n\nclass Bar {}\n");
+        $this->assertAccepts("<?php\n\n$code /** Doc. */\n\nclass Bar {}\n");
     }
 
-    public function testJoinsADocblockOnTheLineOfAnotherStatement(): void
+    /** @return iterable<string, array{string}> */
+    public static function codeBeforeADocblock(): iterable
+    {
+        yield 'an import' => ['use X\\{Y, Z};'];
+        yield 'a namespace' => ['namespace Foo;'];
+        yield 'a declare' => ['declare(strict_types=1);'];
+        yield 'a constant' => ['const A = 1;'];
+        yield 'a function' => ['function f() {}'];
+        yield 'a class' => ['class A {}'];
+    }
+
+    public function testJoinsADocblockWrittenAgainstTheCodeBeforeIt(): void
     {
         $this->assertFixes(
             "<?php\nuse X;/** Doc. */\nclass Bar {}\n",
             "<?php\nuse X;/** Doc. */\n\nclass Bar {}\n",
         );
+    }
+
+    public function testJoinsAnIndentedDocblockUnderTheOpeningTag(): void
+    {
         $this->assertFixes(
-            "<?php\n\$a = 1; /** Doc. */\nclass Bar {}\n",
-            "<?php\n\$a = 1; /** Doc. */\n\nclass Bar {}\n",
-        );
-        $this->assertFixes(
-            "<?php\nclass A { use T; /** Doc. */\n    public \$a; }\n",
-            "<?php\nclass A { use T; /** Doc. */\n\n    public \$a; }\n",
+            "<?php\n  /** Doc. */\nclass Bar {}\n",
+            "<?php\n  /** Doc. */\n\nclass Bar {}\n",
         );
     }
 }

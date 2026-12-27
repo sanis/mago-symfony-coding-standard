@@ -65,6 +65,7 @@ final class Arguments
             && $tokens->is($after, ord(';'), T_CLOSE_TAG)
             && self::isInFunctionReturningByReference($tokens, $before)
                 || $tokens->is($before, T_DOUBLE_ARROW)
+                && (null === $after || $tokens->is($after, ord(')'), ord(']'), ord('}'), ord(','), ord(';'), T_CLOSE_TAG))
                 && self::isBodyOfArrowFunctionReturningByReference($tokens, $before)
         );
     }

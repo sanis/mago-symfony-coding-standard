@@ -53,6 +53,7 @@ final class ReferencedAndClonedCallsTest extends TestCase
     {
         yield 'a bitwise and' => ['modernize_types_casting', '$x = $a & intval($b);', '$x = $a & (int) $b;'];
         yield 'more than the call returned by reference' => ['string_length_to_empty', 'function &f($a) { return strlen($a) === 0; }', 'function &f($a) { return $a === \'\'; }'];
+        yield 'more than the call in an arrow function' => ['string_length_to_empty', '$f = fn &($a) => strlen($a) === 0;', '$f = fn &($a) => $a === \'\';'];
         yield 'a closure inside a function returning by reference' => ['modernize_types_casting', 'function &f() { return g(function ($a) { return intval($a); }); }', 'function &f() { return g(function ($a) { return (int) $a; }); }'];
         yield 'after a function returning by reference' => ['modernize_types_casting', 'function &f() {} function g($a) { return intval($a); }', 'function &f() {} function g($a) { return (int) $a; }'];
         yield 'a power inside one that stays' => ['pow_to_exponentiation', '$x = &pow(pow($a, 2), 3);', '$x = &pow($a** 2, 3);'];
