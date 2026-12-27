@@ -64,6 +64,28 @@ final class PageRulesTest extends TestCase
             function b() {
                 return; // !
             }
+            /** @return (string|null) */
+            function parenthesized() {
+                return; // !
+            }
+            /**
+             * @return void
+             * @phpstan-return void
+             */
+            function twiceVoid() {
+                return null; // !
+            }
+            /** @return (callable(): void)|null */
+            function callableOrNull() {
+                return; // !
+            }
+            /** @return callable(): void */
+            function callback($x) {
+                if ($x) {
+                    return static fn () => 1;
+                }
+                return; // !
+            }
             /** @return ?array<int, string> */
             function c() {
                 return; // !
@@ -111,6 +133,48 @@ final class PageRulesTest extends TestCase
             #[Foo]
             /** @return string|void */
             function eitherAfterAttribute($x) {
+                if ($x) {
+                    return 'a';
+                }
+                return;
+            }
+            /** @return ($x is true ? string : void) */
+            function conditional($x) {
+                if ($x) {
+                    return 'a';
+                }
+                return;
+            }
+            /**
+             * @return ($x is true
+             *     ? string
+             *     : void)
+             */
+            function conditionalOverLines($x) {
+                if ($x) {
+                    return 'a';
+                }
+                return;
+            }
+            /** @return (string|void) */
+            function parenthesized($x) {
+                if ($x) {
+                    return 'a';
+                }
+                return;
+            }
+            /** @phpstan-return string|void */
+            function forPhpstan($x) {
+                if ($x) {
+                    return 'a';
+                }
+                return;
+            }
+            /**
+             * @return string
+             * @psalm-return string|void
+             */
+            function forPsalm($x) {
                 if ($x) {
                     return 'a';
                 }
@@ -318,6 +382,10 @@ final class PageRulesTest extends TestCase
                 case Utf8 = 'f';
                 case V7_1 = 'g';
                 case GET = 'h';
+                case Class_ = 'l';
+                case _404 = 'm';
+                case Function_ = 'n'; // !
+                case _foo = 'o'; // !
                 public const not_a_case = 1;
                 #[Label('x')]
                 case IN_PROGRESS = 'i'; // !
@@ -338,6 +406,9 @@ final class PageRulesTest extends TestCase
             enum UserIDEnum {} // !
             enum Enum {}
             enum Enumeration {}
+            enum ListEnum {}
+            enum StringEnum {}
+            enum ResourceEnum {} // !
             enum MapENUM {}
             final class MapEnum {}
             final class SourceClass {}

@@ -79,7 +79,7 @@ return [
             ->proven('<?php final class A { public const IS_ARRAY = 1; }', '<?php final class A { public const isArray = 1; }'),
         PageItem::notChecked('UpperCamelCase enumeration cases.', Entry::reportedByExtension('enum_case_name'))
             ->proven('<?php enum Mode { case IsArray; }', '<?php enum Mode { case IS_ARRAY; }')
-            ->noting('A name in capitals only, such as `GET`, may be an acronym and is not reported, nor is an underscore between digits, as in `V7_1`.', inPart: true),
+            ->noting('A name in capitals only, such as `GET`, may be an acronym and is not reported, nor is an underscore between digits, as in `V7_1`, or before a leading digit, as in `_404`. `Class_` is left alone, as PHP refuses a case named `Class`.', inPart: true),
         PageItem::notChecked('Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names.', Entry::reports('class-name interface-name trait-name enum-name'))
             ->proven(
                 '<?php enum InputMode {} final class InputFilter {} interface InputLoaderInterface {} trait InputLoaderTrait {}',
@@ -95,7 +95,7 @@ return [
             ->proven('<?php trait LoaderTrait {}', '<?php trait Loader {}'),
         PageItem::notChecked('No other suffixes for classes and enumerations.', Entry::reportedByExtension('no_enum_suffix'))
             ->proven('<?php enum Mode { case On; }', '<?php enum ModeEnum { case On; }')
-            ->noting('Only `Enum` on an enumeration. Whether another ending is a suffix or part of the name cannot be told: `SourceClass` is about a source class.', inPart: true),
+            ->noting('Only `Enum` on an enumeration, and not where PHP refuses the name without it, as for `ListEnum`. Whether another ending is a suffix or part of the name cannot be told: `SourceClass` is about a source class.', inPart: true),
         PageItem::notChecked('Exceptions suffixed `Exception`.', Entry::reportedByExtension('exception_suffix'))
             ->proven(
                 '<?php final class MissingException extends \\RuntimeException {}',

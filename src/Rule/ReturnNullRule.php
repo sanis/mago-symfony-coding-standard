@@ -9,6 +9,7 @@ use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\TypeNode;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
 use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -106,12 +107,16 @@ final class ReturnNullRule extends AbstractReportRule
 
     /**
      * @param list<Node>        $returns    of one function
-     * @param list<string>|null $documented the types of its `@return`, lowercased
+     * @param list<string>|null $documented the types of its return tags, lowercased; none where one cannot be read
      *
      * @return iterable<array{Span, string}>
      */
     private function function(Nodes $nodes, array $returns, ?array $documented): iterable
     {
+        if ([] === $documented) {
+            return;
+        }
+
         $bare = [];
         $nulls = [];
         $hasValue = false;
@@ -180,12 +185,7 @@ final class ReturnNullRule extends AbstractReportRule
 
         for ($i = null === $keyword ? -1 : $keyword - 1; $i >= 0; --$i) {
             if ($tokens->is($i, T_DOC_COMMENT)) {
-                $returns = (new DocBlock($tokens->all[$i]->text))->getAnnotationsOfType(['return']);
-                if ([] === $returns) {
-                    return null;
-                }
-
-                return array_map(static fn (string $type): string => strtolower(trim($type)), reset($returns)->getTypes());
+                return $this->returnTypes($tokens->all[$i]->text);
             }
 
             if (']' === $tokens->all[$i]->text) {
@@ -201,5 +201,44 @@ final class ReturnNullRule extends AbstractReportRule
         }
 
         return null;
+    }
+
+    /** @return list<string>|null */
+    private function returnTypes(string $docBlock): ?array
+    {
+        $tags = (new DocBlock($docBlock))->getAnnotationsOfType(['return', 'phpstan-return', 'psalm-return']);
+        if ([] === $tags) {
+            return null;
+        }
+
+        $types = [];
+        foreach ($tags as $tag) {
+            $content = $tag->getTypesContent();
+            if (null === $content) {
+                return [];
+            }
+
+            array_push($types, ...$this->members(strtolower(trim($content))));
+        }
+
+        return array_values(array_unique($types));
+    }
+
+    /** @return list<string> the members of a type, those in parentheses included */
+    private function members(string $type): array
+    {
+        try {
+            $members = (new TypeNode($type))->getTypes();
+        } catch (\UnexpectedValueException) {
+            return 1 === preg_match('/\bvoid\b/', $type) ? [$type, 'void'] : [$type];
+        }
+
+        $types = [];
+        foreach ($members as $member) {
+            $parenthesized = str_starts_with($member, '(') && str_ends_with($member, ')');
+            array_push($types, ...($parenthesized ? $this->members(trim(substr($member, 1, -1))) : [$member]));
+        }
+
+        return $types;
     }
 }

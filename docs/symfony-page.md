@@ -39,12 +39,12 @@ Written by `composer docs` from `map/symfony-page.php`.
 | camelCase variables, functions, methods and arguments. | reported | `variable-name`, `function-name`, `method-name`, `property-name` (no exact fix) |  |
 | snake_case configuration parameters, route names and Twig variables. | not possible |  | They are values in YAML, Twig and PHP strings, which a linter cannot tell from other strings. |
 | SCREAMING_SNAKE_CASE constants. | reported | `constant-name` (no exact fix) |  |
-| UpperCamelCase enumeration cases. | partial | `symfony/enum_case_name` (no fix) | A name in capitals only, such as `GET`, may be an acronym and is not reported, nor is an underscore between digits, as in `V7_1`. |
+| UpperCamelCase enumeration cases. | partial | `symfony/enum_case_name` (no fix) | A name in capitals only, such as `GET`, may be an acronym and is not reported, nor is an underscore between digits, as in `V7_1`, or before a leading digit, as in `_404`. `Class_` is left alone, as PHP refuses a case named `Class`. |
 | Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names. | reported | `class-name`, `interface-name`, `trait-name`, `enum-name` (no exact fix) | A missing namespace is not reported. |
 | Abstract classes prefixed `Abstract`, PHPUnit test cases aside. | reported | `class-name` (no exact fix) | Mago reports `*TestCase` classes too. |
 | Interfaces suffixed `Interface`. | reported | `interface-name` (no exact fix) |  |
 | Traits suffixed `Trait`. | reported | `trait-name` (no exact fix) |  |
-| No other suffixes for classes and enumerations. | partial | `symfony/no_enum_suffix` (no fix) | Only `Enum` on an enumeration. Whether another ending is a suffix or part of the name cannot be told: `SourceClass` is about a source class. |
+| No other suffixes for classes and enumerations. | partial | `symfony/no_enum_suffix` (no fix) | Only `Enum` on an enumeration, and not where PHP refuses the name without it, as for `ListEnum`. Whether another ending is a suffix or part of the name cannot be told: `SourceClass` is about a source class. |
 | Exceptions suffixed `Exception`. | reported | `symfony/exception_suffix` (no fix) | A class is taken for one where its parent ends in `Exception` or is PHP's own `SoapFault` or `mysqli_sql_exception`; subclasses of `Error` are not. |
 | Attributes about service configuration prefixed `As`. | not possible |  | What an attribute is for cannot be read from its code. |
 | Attributes about controller arguments prefixed `Map`. | not possible |  | What an attribute is for cannot be read from its code. |
