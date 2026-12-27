@@ -46,9 +46,9 @@ final class ModifierKeywordsRule extends AbstractCodeRule
 
                 $anchor = $this->anchor($tokens, $member);
                 $first = [] === $member->modifiers ? $anchor : $member->modifiers[0]->first;
-                $ordered = $this->ordered($tokens, $member, $first, $anchor);
+                $ordered = implode('', $this->ordered($tokens, $member, $first, $anchor));
                 if ($ordered !== $this->text($tokens, $first, $anchor)) {
-                    yield [$member->keyword, [[$first, $anchor, $ordered]]];
+                    yield [$member->keyword, $this->aroundComments($tokens, $first, $anchor, $ordered)];
                 }
             }
         }
@@ -73,8 +73,10 @@ final class ModifierKeywordsRule extends AbstractCodeRule
     /**
      * The tokens `$first` to `$anchor` with the modifiers moved in front of the
      * anchor one by one, as upstream moves them.
+     *
+     * @return array<int, string>
      */
-    private function ordered(Tokens $tokens, ClassMember $member, int $first, int $anchor): string
+    private function ordered(Tokens $tokens, ClassMember $member, int $first, int $anchor): array
     {
         $items = [];
         /** @var array<string, int> $found by group, the position in `$items` */
@@ -122,7 +124,48 @@ final class ModifierKeywordsRule extends AbstractCodeRule
             $this->place($items, $found['inheritance'], $target);
         }
 
-        return implode('', $items);
+        return $items;
+    }
+
+    /**
+     * The edits that turn the tokens `$first` to `$anchor` into `$ordered` and
+     * leave the comments, which never move, as they are. Another fix of the same
+     * pass may then remove one, such as `no-empty-comment` does, without the
+     * words on both sides of it becoming one.
+     *
+     * @return non-empty-list<array{int, int, string}>
+     */
+    private function aroundComments(Tokens $tokens, int $first, int $anchor, string $ordered): array
+    {
+        $whole = [[$first, $anchor, $ordered]];
+        $comments = [];
+        for ($i = $first; $i <= $anchor; ++$i) {
+            if ($tokens->is($i, T_COMMENT, T_DOC_COMMENT)) {
+                $comments[] = $i;
+            }
+        }
+
+        $edits = [];
+        $from = $first;
+        foreach ([...$comments, $anchor + 1] as $end) {
+            $comment = $tokens->all[$end]->text ?? '';
+            $at = $end > $anchor ? strlen($ordered) : strpos($ordered, $comment);
+            if (false === $at) {
+                return $whole;
+            }
+
+            $text = substr($ordered, 0, $at);
+            $ordered = substr($ordered, $at + ($end > $anchor ? 0 : strlen($comment)));
+            if ($from < $end && $text !== $this->text($tokens, $from, $end - 1)) {
+                $edits[] = [$from, $end - 1, $text];
+            } elseif ($from >= $end && '' !== $text) {
+                return $whole;
+            }
+
+            $from = $end + 1;
+        }
+
+        return [] === $edits ? $whole : $edits;
     }
 
     /**

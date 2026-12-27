@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 final class NoBreakCommentRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -380,5 +382,21 @@ final class NoBreakCommentRuleTest extends AbstractRuleTestCase
             }
 
             PHP);
+    }
+
+    #[DataProvider('labelsWithAShortTernary')]
+    public function testFindsTheEndOfACaseWithAShortTernary(string $label): void
+    {
+        $this->assertFixes(
+            "<?php\nswitch (\$x) {\n    case $label: return 1; \n    default:\n        return 2;\n}\n",
+            "<?php\nswitch (\$x) {\n    case $label: return 1; // no break\n    default:\n        return 2;\n}\n",
+        );
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function labelsWithAShortTernary(): iterable
+    {
+        yield 'alone' => ['$a ?: $b'];
+        yield 'twice' => ['$a ?: f() ?: A::B'];
     }
 }

@@ -99,7 +99,7 @@ final class NoUselessSprintfRule extends AbstractFunctionCallRule
             1 !== count($call->arguments)
             || !$call->hasOnlyPlainArguments()
             || Arguments::isUsedFurther($tokens, $call)
-            || Arguments::isAssignedByReference($tokens, $call)
+            || Arguments::mustStayCall($tokens, $call)
             || $tokens->is($tokens->next($call->close), ord('['), ord('{'))
         ) {
             return false;

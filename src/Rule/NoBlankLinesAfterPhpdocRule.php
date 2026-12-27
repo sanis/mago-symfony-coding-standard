@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\Imports\Buffer;
+use Sanis\MagoSymfony\Imports\Imports;
 use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
 use Sanis\MagoSymfony\Syntax\ClassBodies;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -13,6 +15,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * docblock and what it documents.
  *
  * Before the statements listed here the docblock is not taken to document them.
+ * Unlike PHP-CS-Fixer it leaves a docblock on the line of the opening tag or of
+ * an import, where the formatter keeps the blank line.
  *
  * Ported from `NoBlankLinesAfterPhpdocFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -52,6 +56,7 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
     protected function edits(Tokens $tokens): iterable
     {
         $bodies = null;
+        $imports = null;
         foreach ($tokens->all as $index => $token) {
             $space = $tokens->all[$index + 1] ?? null;
             $next = $tokens->all[$index + 2] ?? null;
@@ -62,6 +67,21 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
                 || !$space->is(T_WHITESPACE)
                 || substr_count($space->text, "\n") < 2
                 || $next->is(self::UNDOCUMENTED)
+            ) {
+                continue;
+            }
+
+            $before = $index - 1;
+            if ($tokens->is($before, T_WHITESPACE) && !str_contains($tokens->all[$before]->text, "\n")) {
+                --$before;
+            }
+
+            // On the line of the opening tag or of an import the formatter keeps the blank line.
+            if (
+                $tokens->is($before, T_OPEN_TAG)
+                && !str_contains($tokens->all[$before]->text, "\n")
+                || $tokens->is($before, ord(';'))
+                && in_array($tokens->all[$before]->pos, $imports ??= self::ends($tokens), true)
             ) {
                 continue;
             }
@@ -77,5 +97,16 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
 
             yield $index + 1 => [$space->pos, $space->pos + strlen($space->text), (string) strrchr($space->text, "\n")];
         }
+    }
+
+    /** @return list<int|null> the offset of the `;` of each import */
+    private static function ends(Tokens $tokens): array
+    {
+        $buffer = new Buffer(implode('', array_column($tokens->all, 'text')));
+
+        return array_map(
+            static fn (int $index): ?int => $buffer->at($buffer->nextOf($index, ';', T_CLOSE_TAG) ?? $index)->pos,
+            Imports::indexes($buffer),
+        );
     }
 }

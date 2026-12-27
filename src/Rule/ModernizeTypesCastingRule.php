@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\Syntax\Arguments;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
@@ -39,9 +40,10 @@ final class ModernizeTypesCastingRule extends AbstractFunctionCallRule
     protected function fixes(GlobalFunctionCalls $calls): iterable
     {
         $tokens = $calls->tokens;
-        $powers = $calls->named('pow');
+        // The powers `pow_to_exponentiation` rewrites.
+        $powers = array_values(array_filter($calls->named('pow'), static fn (FunctionCall $power): bool => !Arguments::mustStayCall($tokens, $power)));
         foreach ($calls->named(...array_keys(self::CASTS)) as $call) {
-            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments()) {
+            if (1 !== count($call->arguments) || !$call->hasOnlyPlainArguments() || Arguments::mustStayCall($tokens, $call)) {
                 continue;
             }
 

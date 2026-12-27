@@ -16,8 +16,8 @@ does.
 | `lowercase_keywords` |  | partial | formatter | 8 of 10 |  |  |
 | `lowercase_static_reference` |  | done | formatter | 22 of 22 |  |  |
 | `magic_constant_casing` |  | done | this extension | 13 of 13 |  | Unlike PHP-CS-Fixer, a static call of a method called `Class` keeps its casing. |
-| `magic_method_casing` |  | done | this extension | 42 of 42 |  | Unlike PHP-CS-Fixer, the property in `new $a->__GET()` keeps its casing. |
-| `native_function_casing` |  | done | this extension | 7 of 7 |  |  |
+| `magic_method_casing` |  | done | this extension | 42 of 42 |  | Unlike PHP-CS-Fixer, the property in `new $a->__GET()` keeps its casing. Also unlike it, handles an anonymous class with a closure in its constructor arguments. |
+| `native_function_casing` |  | done | this extension | 7 of 7 |  | Unlike PHP-CS-Fixer, leaves a partial application, as in `sQrT(4, ...)`. |
 | `native_type_declaration_casing` |  | done | formatter | 56 of 56 |  |  |
 | `no_short_bool_cast` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, `!!$a instanceof A` is left alone, as a cast would bind to `$a` only. |
 | `no_unset_cast` |  | not possible |  | 0 |  | The `(unset)` cast does not compile on PHP 8. |

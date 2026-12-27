@@ -9,7 +9,7 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `array_push` |  | done | this extension, needs `--potentially-unsafe` | 28 of 28 |  | Unlike PHP-CS-Fixer, leaves a call in a `for` header. |
+| `array_push` |  | done | this extension, needs `--potentially-unsafe` | 28 of 28 |  | Unlike PHP-CS-Fixer, leaves a call in a `for` header, and one whose first argument `[]` cannot follow: a literal, a constant, a first-class callable or an expression in parentheses. As PHP-CS-Fixer, appends to the result of any other call, as in `foo()[] = 1`. |
 | `array_syntax` |  | partial | `array-style` | 14 of 15 |  |  |
 | `no_trailing_comma_in_singleline` |  | partial | formatter | 34 of 35 |  |  |
 | `no_whitespace_before_comma_in_array` | `{"after_heredoc":true}` | done | formatter | 16 of 16 |  |  |

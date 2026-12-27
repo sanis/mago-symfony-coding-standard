@@ -43,7 +43,7 @@ final class ErrorSuppressionRule extends AbstractFunctionCallRule
         foreach ($calls->named('trigger_error') as $call) {
             if (
                 !$this->raisesDeprecation($tokens, $call)
-                || Arguments::isAssignedByReference($tokens, $call)
+                || Arguments::mustStayCall($tokens, $call)
                 || $tokens->is($tokens->previous($call->name), ord('@'))
             ) {
                 continue;
