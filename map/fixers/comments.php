@@ -8,6 +8,6 @@ return [
     'no_break_comment' => Entry::planned(),
     'no_empty_comment' => Entry::builtin('no-empty-comment'),
     'no_trailing_whitespace_in_comment' => Entry::formatter(),
-    'single_line_comment_spacing' => Entry::formatter()->needsRule(),
-    'single_line_comment_style' => Entry::formatter()->needsRule(),
+    'single_line_comment_spacing' => Entry::extension('single_line_comment_spacing'),
+    'single_line_comment_style' => Entry::extension('single_line_comment_style', 'Unlike PHP-CS-Fixer, leaves a `#` comment that stands right after a `/`, as `//` would take that `/` into the comment.'),
 ];

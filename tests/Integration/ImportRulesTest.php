@@ -202,7 +202,7 @@ final class ImportRulesTest extends TestCase
         ];
         yield 'an import before a closing tag' => [
             '<?php ?>',
-            "<?php use A\\B?>",
+            '<?php use A\\B?>',
         ];
     }
 }

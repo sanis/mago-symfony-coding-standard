@@ -82,9 +82,9 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 126 (36 by the formatter, 3 by built-in Mago rules, 87 by this extension) |
+| done | 137 (36 by the formatter, 3 by built-in Mago rules, 98 by this extension) |
 | partial | 31 (28 by the formatter, 3 by built-in Mago rules) |
-| needs an extension rule | 29 (18 with nothing yet, 11 covered in part) |
+| needs an extension rule | 18 (12 with nothing yet, 6 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
@@ -127,7 +127,9 @@ Elsewhere:
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames
   `__sleep` without changing what it returns, though `__serialize` has to return
-  the data.
+  the data. One fix without that flag shares the first risk: the `shell_exec()`
+  that `symfony/backtick_to_shell_exec` writes reaches a `shell_exec` that the
+  namespace declares in another file.
 - As PHP-CS-Fixer, `pow((int) $a, 2)` becomes `(int) $a** 2` and `is_null($a).'x'`
   becomes `null === $a.'x'`, and both then give another result. With a comparison
   after it, as in `is_null($a).'x' === '1'`, the second does not parse.
@@ -145,6 +147,9 @@ Elsewhere:
 - As PHP-CS-Fixer, `sprintf($a)` becomes `$a`, which differs where `$a` holds a
   `%`, `sprintf(1)` becomes the number `1`, and a function that takes its
   argument by reference now gets the variable itself.
+- As PHP-CS-Fixer, `symfony/non_printable_character` removes a zero-width
+  character from a variable name, so the code then uses another variable. This
+  needs `--potentially-unsafe`.
 - As PHP-CS-Fixer, an `fopen()` mode that names two ways to open a file is
   sorted like any other: `rc` becomes `cr`, which opens the file differently.
 - `yoda-conditions` also swaps comparisons with arrays and function calls that
