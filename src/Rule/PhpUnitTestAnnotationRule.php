@@ -117,7 +117,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
     {
         $cased = [];
         foreach (TestMethods::of($class) as $method) {
-            $cased[strtolower(TestMethods::camelCase((string) $method->name))] = true;
+            $cased[TestMethods::camelCase((string) $method->name)] = true;
         }
 
         return implode('', array_map(
@@ -138,7 +138,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
                             || str_starts_with($name, 'test')
                             || isset($kept[strtolower($name)])
                             || null === $class->method($name)
-                            && isset($cased[strtolower(TestMethods::camelCase($name))])
+                            && isset($cased[TestMethods::camelCase($name)])
                         ) {
                             return $match;
                         }

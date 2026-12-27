@@ -125,6 +125,10 @@ final class PhpUnitRulesTest extends TestCase
                 $method('testGoesOn', $depends('it_works')),
             ),
         ];
+        yield 'a dependency beside a helper that looks like the method it names' => [
+            $file($method('testLogin'), $method('log_in'), str_replace('()', '($a)', $method('testLogsOut', $flagged('testLogin', 'bool')))),
+            $file($method('login', $tag), $method('log_in'), str_replace('()', '($a)', $method('testLogsOut', $flagged('login', 'boolean')))),
+        ];
         yield 'a dependency on an inherited method' => [
             $file($method('testTwo', $depends('testItWorks'))),
             $file($method('testTwo', $depends('it_works'))),
