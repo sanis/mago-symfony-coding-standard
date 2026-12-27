@@ -15,7 +15,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * escape sequences in strings, and replaced elsewhere.
  *
  * Ported from `NonPrintableCharacterFixer` (MIT, see THIRD_PARTY_NOTICES.md).
- * Unlike it, a string keeps its value when its quotes have to change.
+ * Unlike it, a string keeps its value, also where its quotes have to change or a
+ * backslash stands before the character.
  */
 final class NonPrintableCharacterRule extends AbstractTokenRule
 {
@@ -135,7 +136,7 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
         }
 
         if (str_starts_with($text, '/*')) {
-            return strpos($text, '*/', 2) === (strlen($text) - 2) ? $text : null;
+            return strpos($text, '*/') === (strlen($text) - 2) ? $text : null;
         }
 
         // Must not end the line comment early or make an attribute.

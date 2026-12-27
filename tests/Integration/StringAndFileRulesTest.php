@@ -142,6 +142,16 @@ final class StringAndFileRulesTest extends TestCase
         self::assertSame(array_replace($sources, ['text' => "<p>a bc</p>\n"]), $fixed);
     }
 
+    public function testACommentThatOpensWithASlashedStarIsLeftAlone(): void
+    {
+        $source = "<?php\n\n/*//// a\u{a0}b ////*/\n/* c\u{a0}d */\n";
+        $expected = "<?php\n\n/*//// a\u{a0}b ////*/\n/* c d */\n";
+
+        $rules = ['symfony/non_printable_character'];
+
+        self::assertSame($expected, (new MagoWorkspace())->fix(['a' => $source], '8.3', $rules)['a']);
+    }
+
     public function testACommandThatIsOneVariableStaysAString(): void
     {
         $source = "<?php\n\n\$a = `\$b`;\n";
