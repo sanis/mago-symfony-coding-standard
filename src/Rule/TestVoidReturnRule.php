@@ -48,7 +48,9 @@ final class TestVoidReturnRule extends AbstractTestVoidReturnRule
 
         $attributes = [];
         for ($i = $method->first; $i < $method->keyword; ++$i) {
-            if ($tokens->is($i, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED)) {
+            if ('(' === $tokens->all[$i]->text) {
+                $i = $tokens->blockEnd($i) ?? $method->keyword;
+            } elseif ($tokens->is($i, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED)) {
                 $token = $tokens->all[$i];
                 $resolved = $file->getResolvedName(new Span($token->pos, $token->pos + strlen($token->text)));
                 $attributes[] = ltrim($resolved->name ?? $token->text, '\\');

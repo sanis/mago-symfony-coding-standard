@@ -16,8 +16,8 @@ use Sanis\MagoSymfony\Syntax\AbstractReportRule;
  */
 final class ExceptionSuffixRule extends AbstractReportRule
 {
-    /** The one exception of PHP's own whose name does not end in `Exception`. */
-    private const UNSUFFIXED = 'mysqli_sql_exception';
+    /** The exceptions of PHP's own whose names do not end in `Exception`. */
+    private const UNSUFFIXED = ['mysqli_sql_exception', 'SoapFault'];
 
     protected function code(): string
     {
@@ -53,7 +53,7 @@ final class ExceptionSuffixRule extends AbstractReportRule
             }
 
             $parent = ltrim($parent, '\\');
-            if (str_ends_with($parent, 'Exception') || self::UNSUFFIXED === $parent) {
+            if (str_ends_with($parent, 'Exception') || in_array($parent, self::UNSUFFIXED, true)) {
                 yield [$name->span, 'End the name of an exception in `Exception`.'];
             }
         }

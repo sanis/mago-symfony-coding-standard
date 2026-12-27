@@ -34,7 +34,7 @@ return [
                 '<?php final class ExampleTest extends \\PHPUnit\\Framework\\TestCase { public function testIt() { $this->check(); } private function check() {} }',
                 '<?php final class ExampleTest extends \\PHPUnit\\Framework\\TestCase { public function testIt(): void { $this->check(); } private function check(): void {} }',
             )
-            ->noting('A method that overrides a `void` one must keep the type, so only two kinds are reported. `test_void_return`: test methods of classes that extend `TestCase`, `KernelTestCase` or `WebTestCase`; none of the about 34,000 test methods of Symfony 8.2 has `void`, though the demo application\'s have it. `test_helper_void_return`: private methods of tests; off in the preset, as Symfony 8.2 types 156 of them `void`.', inPart: true),
+            ->noting('A method that overrides a `void` one must keep the type, so only two kinds are reported. `test_void_return`: test methods of classes that extend `TestCase`, `KernelTestCase` or `WebTestCase` and implement no interface, unless `#[Override]` or a `parent::` call shows that they override one; none of the about 34,000 test methods of Symfony 8.2 has `void`, though the demo application\'s have it. `test_helper_void_return`: private methods of tests; off in the preset, as Symfony 8.2 types 156 of them `void`. Neither rule looks at a class that uses a trait.', inPart: true),
         PageItem::checkedBy('Braces around every control structure body.', 'control_structure_braces')
             ->noting('No braces and no report for a labelled statement.', inPart: true),
         PageItem::notChecked('One class per file, private helper classes aside.', Entry::reports('single-class-per-file'))
@@ -52,7 +52,7 @@ return [
                 '<?php final class A { public function __construct() {} public function a(): void {} private function b(): void {} }',
                 '<?php final class A { private function b(): void {} public function a(): void {} public function __construct() {} }',
             )
-            ->noting('`class_member_order` reports a late constructor, `setUp()` or `tearDown()`. `method_visibility_order` reports the order by visibility; it is off in the preset, as about one in five Symfony 8.2 classes with methods of several visibilities orders them otherwise.'),
+            ->noting('`class_member_order` reports a late constructor, and in classes whose parent ends in `Test` or `TestCase` a late `setUp()` or `tearDown()`. `method_visibility_order` reports the order by visibility; it is off in the preset, as about one in five Symfony 8.2 classes with methods of several visibilities orders them otherwise.'),
         PageItem::checkedBy('Arguments on one line with the name, except promoted constructor properties, one per line.', 'method_argument_space')
             ->noting('Disagreement: Symfony\'s set keeps arguments written over several lines (`on_multiline: ignore`).', inPart: true),
         PageItem::checkedBy('Parentheses when instantiating a class.', 'new_with_parentheses')
@@ -79,7 +79,7 @@ return [
             ->proven('<?php final class A { public const IS_ARRAY = 1; }', '<?php final class A { public const isArray = 1; }'),
         PageItem::notChecked('UpperCamelCase enumeration cases.', Entry::reportedByExtension('enum_case_name'))
             ->proven('<?php enum Mode { case IsArray; }', '<?php enum Mode { case IS_ARRAY; }')
-            ->noting('A name in capitals only, such as `GET`, may be an acronym and is not reported.', inPart: true),
+            ->noting('A name in capitals only, such as `GET`, may be an acronym and is not reported, nor is an underscore between digits, as in `V7_1`.', inPart: true),
         PageItem::notChecked('Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names.', Entry::reports('class-name interface-name trait-name enum-name'))
             ->proven(
                 '<?php enum InputMode {} final class InputFilter {} interface InputLoaderInterface {} trait InputLoaderTrait {}',
@@ -101,7 +101,7 @@ return [
                 '<?php final class MissingException extends \\RuntimeException {}',
                 '<?php final class Missing extends \\RuntimeException {}',
             )
-            ->noting('A class whose parent ends in `Exception` is taken for one; subclasses of `Error` are not.'),
+            ->noting('A class is taken for one where its parent ends in `Exception` or is PHP\'s own `SoapFault` or `mysqli_sql_exception`; subclasses of `Error` are not.'),
         PageItem::notChecked('Attributes about service configuration prefixed `As`.', Entry::impossible('What an attribute is for cannot be read from its code.')),
         PageItem::notChecked('Attributes about controller arguments prefixed `Map`.', Entry::impossible('What an attribute is for cannot be read from its code.')),
         PageItem::notChecked('UpperCamelCase PHP file names.', Entry::reports('file-name'))

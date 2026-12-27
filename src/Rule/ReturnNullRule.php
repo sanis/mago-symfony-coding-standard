@@ -172,8 +172,13 @@ final class ReturnNullRule extends AbstractReportRule
     /** @return list<string>|null */
     private function documented(Tokens $tokens, Nodes $nodes, Node $function): ?array
     {
-        $first = $nodes->first($function);
-        for ($i = null === $first ? -1 : $first - 1; $i >= 0; --$i) {
+        $keyword = $nodes->first($function);
+        while (null !== $keyword && !$tokens->is($keyword, T_FUNCTION)) {
+            $end = $tokens->is($keyword, T_ATTRIBUTE) ? $tokens->blockEnd($keyword) : $keyword;
+            $keyword = null === $end ? null : $tokens->next($end);
+        }
+
+        for ($i = null === $keyword ? -1 : $keyword - 1; $i >= 0; --$i) {
             if ($tokens->is($i, T_DOC_COMMENT)) {
                 $returns = (new DocBlock($tokens->all[$i]->text))->getAnnotationsOfType(['return']);
                 if ([] === $returns) {
@@ -183,7 +188,14 @@ final class ReturnNullRule extends AbstractReportRule
                 return array_map(static fn (string $type): string => strtolower(trim($type)), reset($returns)->getTypes());
             }
 
-            if (!$tokens->is($i, T_WHITESPACE, T_COMMENT)) {
+            if (']' === $tokens->all[$i]->text) {
+                $start = $tokens->blockStart($i);
+                if (!$tokens->is($start, T_ATTRIBUTE)) {
+                    return null;
+                }
+
+                $i = (int) $start;
+            } elseif (!$tokens->is($i, T_WHITESPACE, T_COMMENT, T_PUBLIC, T_PROTECTED, T_PRIVATE, T_FINAL, T_ABSTRACT, T_STATIC)) {
                 return null;
             }
         }

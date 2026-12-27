@@ -35,7 +35,7 @@ final class NoEnumSuffixRule extends AbstractReportRule
     {
         foreach ($file->getNodes(NodeKind::Enum) as $enum) {
             foreach ($file->getChildren($enum) as $child) {
-                if (NodeKind::LocalIdentifier === $child->kind && 1 === preg_match('/[a-z0-9_]Enum$/', $file->getText($child))) {
+                if (NodeKind::LocalIdentifier === $child->kind && 1 === preg_match('/.Enum$/', $file->getText($child))) {
                     yield [$child->span, 'Leave the suffix `Enum` out of the name.'];
                 }
             }

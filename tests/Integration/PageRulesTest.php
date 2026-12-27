@@ -44,6 +44,22 @@ final class PageRulesTest extends TestCase
             function a() {
                 return null; // !
             }
+            #[Foo]
+            /** @return void */
+            function afterAttribute() {
+                return null; // !
+            }
+            final class B {
+                #[Foo(static function () { return; })]
+                /** @return void */
+                public static function e() {
+                    return null; // !
+                }
+                /** @return void */
+                final protected static function f() {
+                    return null; // !
+                }
+            }
             /** @return int|null */
             function b() {
                 return; // !
@@ -87,6 +103,14 @@ final class PageRulesTest extends TestCase
             }
             /** @return string|void */
             function either($x) {
+                if ($x) {
+                    return 'a';
+                }
+                return;
+            }
+            #[Foo]
+            /** @return string|void */
+            function eitherAfterAttribute($x) {
                 if ($x) {
                     return 'a';
                 }
@@ -136,14 +160,19 @@ final class PageRulesTest extends TestCase
             }
             final class BTest extends WebTestCase {
                 public function testIt(): VOID {} // !
+                #[Group(\Override::class)]
+                public function testGrouped(): void {} // !
             }
             PHP];
         yield 'void that may be needed' => ['test_void_return', <<<'PHP'
             namespace App\Tests;
 
+            use PHPUnit\Framework\Attributes\Test;
             use PHPUnit\Framework\TestCase;
 
             final class ATest extends TestCase {
+                #[Group(Test::class)]
+                public function grouped(): void {}
                 protected function setUp(): void {}
                 public static function setUpBeforeClass(): void {}
                 public function helper(): void {}
@@ -290,11 +319,23 @@ final class PageRulesTest extends TestCase
                 case V7_1 = 'g';
                 case GET = 'h';
                 public const not_a_case = 1;
+                #[Label('x')]
+                case IN_PROGRESS = 'i'; // !
+                #[ORM\Label(name: 'x')]
+                case Active = 'j';
+                #[\App\Tint(Color::DARK_RED)]
+                case Red = 'k';
+            }
+            enum B {
+                #[Label('x')] case IN_REVIEW; // !
+                #[ORM\Label(name: 'x')] case Done;
             }
             switch ($a) { case is_array: break; }
             PHP];
         yield 'enum suffix' => ['no_enum_suffix', <<<'PHP'
             enum ModeEnum {} // !
+            enum HTTPEnum {} // !
+            enum UserIDEnum {} // !
             enum Enum {}
             enum Enumeration {}
             enum MapENUM {}
@@ -312,6 +353,8 @@ final class PageRulesTest extends TestCase
             class C extends HttpException {} // !
             class D extends \mysqli_sql_exception {} // !
             abstract class E extends Exception\InvalidArgumentException {} // !
+            class L extends \SoapFault {} // !
+            class M extends SoapFault {}
             class FException extends \Exception {}
             class G extends \Error {}
             class H extends TypeError {}

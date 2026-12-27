@@ -35,9 +35,11 @@ final class EnumCaseNameRule extends AbstractReportRule
     protected function reports(SourceFile $file): iterable
     {
         foreach ($file->getNodes(NodeKind::EnumCase) as $case) {
-            $name = $file->getFirstDescendant($case, NodeKind::LocalIdentifier);
-            if (null !== $name && 1 === preg_match('/^[a-z]|(?<![0-9])_|_(?![0-9])/', $file->getText($name))) {
-                yield [$name->span, sprintf('Name the case `%s` in UpperCamelCase.', $file->getText($name))];
+            foreach ($file->getChildren($case) as $item) {
+                $name = NodeKind::EnumCaseItem === $item->kind ? $file->getFirstDescendant($item, NodeKind::LocalIdentifier) : null;
+                if (null !== $name && 1 === preg_match('/^[a-z]|(?<![0-9])_|_(?![0-9])/', $file->getText($name))) {
+                    yield [$name->span, sprintf('Name the case `%s` in UpperCamelCase.', $file->getText($name))];
+                }
             }
         }
     }
