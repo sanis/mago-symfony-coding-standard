@@ -1,0 +1,21 @@
+commands:
+  prepare: "composer install --no-interaction --no-progress"
+  lint: "vendor/bin/mago lint --minimum-fail-level note && vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+  format: "vendor/bin/mago format"
+  # The rule tests. The harness and the integration tests run in online CI.
+  test: "vendor/bin/phpunit --testsuite unit"
+
+review:
+  path_instructions:
+    - path: "src/**"
+      instructions: &porting |
+        Where PHP-CS-Fixer's tests pin a result, follow it. Where they do not and PHP-CS-Fixer would change what code does, or write code that does not parse or does not settle, leaving the code alone with a note is correct and not a finding.
+        Where the formatter and a rule disagree, the formatter wins.
+        A case that the rule map (map/fixers/) or the README lists as a limitation is not a finding.
+        Report every instance of one kind of mistake across the changed rules in the same round.
+    - path: "tests/**"
+      instructions: *porting
+
+test:
+  instructions: |
+    Run the tests of the changed rules only: their classes in tests/Unit/Rule and tests/Integration, and `composer compat -- <rule> ...` for their PHP-CS-Fixer cases. The full suite belongs to online CI.

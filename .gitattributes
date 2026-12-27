@@ -4,6 +4,7 @@
 /.gitattributes export-ignore
 /.github export-ignore
 /.gitignore export-ignore
+/.no-mistakes.yaml export-ignore
 /composer.lock export-ignore
 /mago.toml export-ignore
 /map export-ignore
