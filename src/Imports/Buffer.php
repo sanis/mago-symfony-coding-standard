@@ -49,8 +49,10 @@ final class Buffer
                 };
             } elseif (T_NAMESPACE === $token->id) {
                 $previous = $source->previous($index);
+                $next = $source->next($index);
                 $startsStatement = null === $previous || $source->is($previous, ord(';'), ord('}'), T_CLOSE_TAG, T_INLINE_HTML);
-                if (!$startsStatement || $source->is($source->next($index), T_AS)) {
+                $isNamed = $source->is($next, T_STRING, T_NAME_QUALIFIED) && !$source->is($previous, T_DOUBLE_COLON);
+                if (!($startsStatement || $isNamed) || $source->is($next, T_AS)) {
                     $added->id = T_STRING;
                 }
             }

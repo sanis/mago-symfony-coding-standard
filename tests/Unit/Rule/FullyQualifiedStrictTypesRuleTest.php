@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 final class FullyQualifiedStrictTypesRuleTest extends AbstractRuleTestCase
 {
     protected function rule(): string
@@ -79,6 +81,19 @@ final class FullyQualifiedStrictTypesRuleTest extends AbstractRuleTestCase
     public function testLeavesTheNameOfAMemberBeforeADoubleColon(): void
     {
         $this->assertAccepts("<?php\nnamespace App;\nuse App\\Status as S;\necho Order::Status::LABEL;\n");
+    }
+
+    #[DataProvider('namespacesAfterAnUnfinishedLine')]
+    public function testReadsANamespaceDeclaredAfterAnUnfinishedLine(string $declaration): void
+    {
+        $this->assertAccepts("<?php\ndeclare(strict_types=1)\n$declaration\n\nfunction f(\\DateTime \$a) { return new \\Lib\\Foo(); }\n");
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function namespacesAfterAnUnfinishedLine(): iterable
+    {
+        yield 'a name' => ['namespace App;'];
+        yield 'a qualified name' => ['namespace App\\Sub;'];
     }
 
     public function testLeavesTheNullableReturnTypeOfAClosureWithAUseList(): void

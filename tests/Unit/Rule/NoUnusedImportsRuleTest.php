@@ -236,6 +236,11 @@ final class NoUnusedImportsRuleTest extends AbstractRuleTestCase
         yield 'a method' => ['public function namespace() {}'];
         yield 'a named argument' => ["public function g() { return h(namespace: 'urn:x'); }"];
         yield 'a trait adaptation' => ['use T { a as b; namespace as c; }'];
+        yield 'a typed constant' => ["const string NAMESPACE = 'urn:x';"];
+        yield 'a trait alias' => ['use T { a as namespace; }'];
+        yield 'a fetch of one before a name' => ['public function g() { return self::NAMESPACE foo(); }'];
+        yield 'an unfinished constant' => ['const NAMESPACE'];
+        yield 'an unfinished enum case' => ['case NAMESPACE'];
     }
 
     /** @return iterable<string, array{string}> */
