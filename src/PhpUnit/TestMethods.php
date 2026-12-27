@@ -133,7 +133,7 @@ final class TestMethods
         return 'test'.ucfirst($name);
     }
 
-    /** Whether PHP keeps the name for itself: renaming a magic method breaks the class. */
+    /** Whether a method may be renamed so: neither name is one PHP keeps for itself (`__…`), and the new one is valid. */
     public static function canRename(string $from, string $to): bool
     {
         return !str_starts_with($from, '__') && !str_starts_with($to, '__') && 1 === preg_match('/^[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*$/', $to);

@@ -13,8 +13,9 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * PHP-CS-Fixer `php_unit_construct`: `$this->assertSame(true, $a)` becomes
- * `$this->assertTrue($a)`, in test classes. A call that names an argument or
- * unpacks one is left alone, as is an assertion the class declares itself.
+ * `$this->assertTrue($a)`, in test classes. A call that unpacks an argument, or
+ * names one other than `message`, is left alone, as is an assertion the class
+ * declares itself.
  *
  * Ported from `PhpUnitConstructFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */

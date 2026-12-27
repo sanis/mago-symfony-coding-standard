@@ -11,7 +11,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 /**
  * The PHPUnit test classes of one file, as PHP-CS-Fixer tells them: a class
  * that extends another, with a name in its header that ends in `Test` or
- * `TestCase`. A class {@see ClassElements} cannot read to its end is left out.
+ * `TestCase`, maybe followed by `Interface`. A class {@see ClassElements} cannot
+ * read to its end is left out.
  *
  * Ported from `PhpUnitTestCaseAnalyzer` and `DocBlockAnnotationTrait` (MIT, see
  * THIRD_PARTY_NOTICES.md).
