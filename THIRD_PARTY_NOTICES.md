@@ -6,8 +6,9 @@ The rules in `src/Rule/`, the docblock model in `src/PhpDoc/`, the token model
 in `src/Rewrite/`, the token model and analyzers in `src/Imports/`,
 `src/Syntax/Comments.php`, `src/Syntax/AbstractFopenFlagRule.php`, the
 comparison of operands, the telling apart of braces and parentheses, the list of
-homoglyphs and the detection of global function calls in `src/Syntax/` are
-ported from
+homoglyphs and the detection of global function calls in `src/Syntax/`, and the
+telling of PHPUnit test classes and the naming of their test methods in
+`src/PhpUnit/` are ported from
 [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) 3.94.2. Its test
 suite, a development dependency, supplies the cases of the compatibility harness.
 
