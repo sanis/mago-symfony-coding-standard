@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use Mago\Sdk\Worker;
+use Sanis\MagoSymfony\Options;
 use Sanis\MagoSymfony\SymfonyExtension;
 
 // The second path applies when this package is installed under `vendor/`.
@@ -26,4 +27,12 @@ if ($bytes > 0 && $bytes < (1 << 30)) {
     @ini_set('memory_limit', (int) $maximum > 0 && @ini_parse_quantity($maximum) < (1 << 30) ? $maximum : '1G');
 }
 
-(new Worker(SymfonyExtension::create()))->run();
+try {
+    $options = Options::fromEnvironment(getenv());
+} catch (InvalidArgumentException $exception) {
+    // Mago shows what a worker writes here when it fails to start.
+    fwrite(\STDERR, $exception->getMessage()."\n");
+    exit(1);
+}
+
+(new Worker(SymfonyExtension::create($options)))->run();

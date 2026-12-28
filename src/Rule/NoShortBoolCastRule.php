@@ -6,8 +6,8 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
-use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -37,7 +37,7 @@ final class NoShortBoolCastRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         $instanceofs = [];
         foreach ($nodes->of(NodeKind::UnaryPrefix) as $node) {
             $first = $nodes->first($node);

@@ -6,8 +6,8 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
-use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -52,7 +52,7 @@ final class NoMixedEchoPrintRule extends AbstractTokenRule
             }
 
             if (null === $nodes) {
-                $nodes = new Nodes($tokens, $file);
+                $nodes = CurrentFile::nodes($tokens, $file);
                 foreach ($nodes->of(NodeKind::ExpressionStatement) as $statement) {
                     $expression = $nodes->children($statement)[0] ?? null;
                     while (NodeKind::Expression === $expression?->kind || NodeKind::Construct === $expression?->kind) {

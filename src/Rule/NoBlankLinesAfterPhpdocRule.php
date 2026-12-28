@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
-use Sanis\MagoSymfony\Syntax\ClassBodies;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -87,7 +87,7 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
 
             // An import is left alone; a trait use and a closure's `use` are not imports.
             if ($next->is(T_USE)) {
-                $bodies ??= new ClassBodies($tokens);
+                $bodies ??= CurrentFile::classBodies($tokens);
                 $after = $tokens->next($index + 2);
                 if (!$bodies->isMember($index + 2) && (null === $after || '(' !== $tokens->all[$after]->text)) {
                     continue;

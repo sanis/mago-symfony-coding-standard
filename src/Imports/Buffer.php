@@ -102,7 +102,7 @@ final class Buffer extends Code
     public function set(int $index, string $text, ?int $id = null): void
     {
         if (null === $id) {
-            $this->tokens[$index]->text = $text;
+            $this->replaced($index)->text = $text;
         } else {
             parent::set($index, $text, $id);
         }
@@ -111,6 +111,7 @@ final class Buffer extends Code
     public function override(int $start, int $end, Token ...$tokens): void
     {
         array_splice($this->tokens, $start, $end - $start + 1, $tokens);
+        $this->touched = true;
     }
 
     /** Makes the whitespace at `$index` read `$whitespace`. */

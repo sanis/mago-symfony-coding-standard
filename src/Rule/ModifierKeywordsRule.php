@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Linter\LintContext;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
-use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -38,7 +38,7 @@ final class ModifierKeywordsRule extends AbstractCodeRule
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
-        foreach ((new ClassElements($tokens))->all as $class) {
+        foreach (CurrentFile::classElements($tokens)->all as $class) {
             foreach ($class->members as $member) {
                 if (!in_array($member->kind, self::KINDS, true)) {
                     continue;

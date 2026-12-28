@@ -18,13 +18,14 @@ final class SymfonyExtension
     {
     }
 
-    public static function create(): Extension
+    /** @param array<class-string, array<string, bool>> $options see {@see Options} */
+    public static function create(array $options = []): Extension
     {
         return new Extension(
             identifier: 'symfony/coding-standard',
             name: 'Symfony coding standard',
             version: self::VERSION,
-            linterRules: self::rules(),
+            linterRules: self::rules($options),
         );
     }
 
@@ -32,16 +33,18 @@ final class SymfonyExtension
      * Every class in `Rule/`, found by itself, in the order their fixes have
      * precedence, see {@see FixerPriority}.
      *
+     * @param array<class-string, array<string, bool>> $options see {@see Options}
+     *
      * @return list<Rule>
      */
-    public static function rules(): array
+    public static function rules(array $options = []): array
     {
         $files = glob(__DIR__.'/Rule/*Rule.php');
         $rules = [];
         foreach (false === $files ? [] : $files as $file) {
             /** @var class-string<Rule> $class */
             $class = __NAMESPACE__.'\\Rule\\'.basename($file, '.php');
-            $rules[] = new $class();
+            $rules[] = new $class(...$options[$class] ?? []);
         }
 
         usort($rules, static fn (Rule $a, Rule $b): int => FixerPriority::of($b->getDefinition()->code) <=> FixerPriority::of($a->getDefinition()->code));

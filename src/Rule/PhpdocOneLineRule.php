@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\Declarations;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
-use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * The docblock of a class, function or method is written over several lines.
@@ -32,7 +32,7 @@ final class PhpdocOneLineRule extends AbstractReportRule
 
     protected function reports(SourceFile $file): iterable
     {
-        $tokens = new Tokens($file->contents);
+        $tokens = CurrentFile::tokens($file->contents);
         foreach ($tokens->all as $index => $token) {
             if ($token->is(T_DOC_COMMENT) && !str_contains($token->text, "\n") && null !== Declarations::after($tokens, $index)) {
                 yield [self::span($tokens, $index), 'Write this docblock over several lines.'];

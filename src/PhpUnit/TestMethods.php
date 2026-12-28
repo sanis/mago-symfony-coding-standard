@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\PhpUnit;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
-use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -172,7 +172,7 @@ final class TestMethods
     {
         $names = ['self' => true, 'static' => true];
         if (null !== $class->name) {
-            $namespace = (new Declarations($tokens))->namespaceAt($class->keyword);
+            $namespace = CurrentFile::declarations($tokens)->namespaceAt($class->keyword);
             $full = strtolower((null === $namespace ? '' : $namespace.'\\').$class->name);
             $names[strtolower($class->name)] = true;
             $names[$full] = true;

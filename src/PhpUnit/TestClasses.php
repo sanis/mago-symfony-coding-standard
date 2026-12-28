@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\PhpUnit;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -27,7 +28,7 @@ final class TestClasses
     public static function of(Tokens $tokens): array
     {
         return array_values(array_filter(
-            (new ClassElements($tokens))->all,
+            CurrentFile::classElements($tokens)->all,
             static fn (ClassLike $class): bool => T_CLASS === $class->kind && null !== $class->extends && self::hasTestName($tokens, $class),
         ));
     }

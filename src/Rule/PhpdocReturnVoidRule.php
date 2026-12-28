@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\Declarations;
 use Sanis\MagoSymfony\PhpDoc\Tags;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
@@ -35,7 +36,7 @@ final class PhpdocReturnVoidRule extends AbstractReportRule
 
     protected function reports(SourceFile $file): iterable
     {
-        $tokens = new Tokens($file->contents);
+        $tokens = CurrentFile::tokens($file->contents);
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(T_DOC_COMMENT)) {
                 continue;

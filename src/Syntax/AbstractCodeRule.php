@@ -13,6 +13,7 @@ use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Rewrite\Code;
 use Sanis\MagoSymfony\Rewrite\Unfixable;
 
@@ -66,7 +67,7 @@ abstract class AbstractCodeRule implements Rule
     /** @return iterable<array{Span, list<array{int, int, string}>}> where each issue of {@see changes()} is, and its edits */
     private function named(LintContext $context): iterable
     {
-        $tokens = new Tokens($context->file->contents);
+        $tokens = CurrentFile::tokens($context->file->contents);
         foreach ($this->changes($tokens, $context) as [$index, $edits]) {
             $token = $tokens->all[$index];
             $replaced = [];
@@ -83,12 +84,12 @@ abstract class AbstractCodeRule implements Rule
     {
         // As PHP-CS-Fixer, leave a file that does not parse alone: the ports
         // expect whole statements, and could loop on half of one.
-        if (!Code::parses($source)) {
+        if (!CurrentFile::tokens($source)->parses) {
             return;
         }
 
         try {
-            $code = new Code($source);
+            $code = CurrentFile::code($source);
             $this->apply($code);
         } catch (Unfixable) {
             return;

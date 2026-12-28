@@ -18,11 +18,12 @@ final class PhpCsFixerOracle
     ) {
     }
 
-    public function fix(string $fixerName, string $code, ?string $fileName = null): string
+    /** @param array<string, mixed> $options options on top of Symfony's */
+    public function fix(string $fixerName, string $code, ?string $fileName = null, array $options = []): string
     {
         $fixer = clone $this->set->fixer($fixerName);
         if ($fixer instanceof ConfigurableFixerInterface) {
-            $fixer->configure($this->set->declaredOptions($fixerName));
+            $fixer->configure($options + $this->set->declaredOptions($fixerName));
         }
 
         return $this->apply($fixer, $code, new \SplFileInfo($fileName ?? 'case.php'));

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\ClassBodies;
@@ -37,7 +38,7 @@ final class PhpdocNoUselessInheritdocRule extends AbstractDocBlockRule
     protected function prepare(Tokens $tokens): array
     {
         $useless = [];
-        $bodies = new ClassBodies($tokens);
+        $bodies = CurrentFile::classBodies($tokens);
         for ($index = 0, $count = count($tokens->all); $index < $count; ++$index) {
             if ($this->isClassy($tokens, $index)) {
                 $index = $this->inspect($tokens, $bodies, $index, $useless);

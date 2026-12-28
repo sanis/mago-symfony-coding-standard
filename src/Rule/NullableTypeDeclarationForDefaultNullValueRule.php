@@ -6,8 +6,8 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
-use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -37,7 +37,7 @@ final class NullableTypeDeclarationForDefaultNullValueRule extends AbstractToken
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         foreach ($nodes->of(NodeKind::FunctionLikeParameter) as $parameter) {
             $hint = $nodes->child($parameter, NodeKind::Hint);
             $default = $nodes->child($parameter, NodeKind::FunctionLikeParameterDefaultValue);

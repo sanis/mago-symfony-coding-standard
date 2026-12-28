@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Linter\LintContext;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
-use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassLike;
 use Sanis\MagoSymfony\Syntax\ClassMember;
-use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -43,8 +42,8 @@ final class NoPhp4ConstructorRule extends AbstractCodeRule
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
-        $declarations = new Declarations($tokens);
-        $classes = (new ClassElements($tokens))->all;
+        $declarations = CurrentFile::declarations($tokens);
+        $classes = CurrentFile::classElements($tokens)->all;
         $calling = [];
         $kept = [];
         foreach ($classes as $class) {

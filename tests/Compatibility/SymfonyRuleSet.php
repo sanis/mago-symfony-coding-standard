@@ -63,14 +63,15 @@ final class SymfonyRuleSet
      * Whether an upstream test that configured the fixer this way ran it as Symfony does.
      *
      * @param array<array-key, mixed>|null $configuration
+     * @param array<string, mixed>         $options       options on top of Symfony's
      */
-    public function isSymfonyConfiguration(string $name, ?array $configuration): bool
+    public function isSymfonyConfiguration(string $name, ?array $configuration, array $options = []): bool
     {
         if (!$this->fixers[$name] instanceof ConfigurableFixerInterface) {
             return true;
         }
 
-        return $this->effective($name, $configuration ?? []) === $this->effective($name, $this->declaredOptions($name));
+        return $this->effective($name, $configuration ?? []) === $this->effective($name, $options + $this->declaredOptions($name));
     }
 
     /** @param array{indent: string, lineEnding: string}|null $whitespaces */

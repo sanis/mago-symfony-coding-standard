@@ -14,6 +14,9 @@ namespace Sanis\MagoSymfony\Rewrite;
  * rules use {@see \Sanis\MagoSymfony\Imports\Buffer}, which tells other things
  * apart.
  *
+ * A clone shares the tokens with the original, so a token of the list is never
+ * changed: it is replaced by a changed copy.
+ *
  * Modelled on `PhpCsFixer\Tokenizer\Tokens` (MIT, see THIRD_PARTY_NOTICES.md).
  */
 class Code
@@ -29,6 +32,9 @@ class Code
     protected array $tokens;
 
     private int $change = 0;
+
+    /** Whether any token has been changed or added. */
+    protected bool $touched = false;
 
     /** @var array<int, int> the offset each change is reported at */
     private array $anchors = [];
@@ -234,7 +240,7 @@ class Code
 
     public function set(int $index, string $text, int $id = 0): void
     {
-        $token = $this->tokens[$index];
+        $token = $this->replaced($index);
         $token->text = $text;
         $token->id = 0 === $id && 1 === strlen($text) ? ord($text) : $id;
         $token->role = '';
@@ -263,11 +269,24 @@ class Code
 
     public function insert(int $index, Token ...$tokens): void
     {
+        $added = [];
         foreach ($tokens as $token) {
+            $token = clone $token;
             $token->change = $this->change;
+            $added[] = $token;
         }
 
-        array_splice($this->tokens, $index, 0, $tokens);
+        array_splice($this->tokens, $index, 0, $added);
+        $this->touched = true;
+    }
+
+    /** Puts a copy of the token in its place, to change. */
+    final protected function replaced(int $index): Token
+    {
+        assert(isset($this->tokens[$index]));
+        $this->touched = true;
+
+        return $this->tokens[$index] = clone $this->tokens[$index];
     }
 
     /** @return list<Token> copies of the tokens of a range, as inserted tokens */
@@ -333,6 +352,10 @@ class Code
      */
     private function regions(): array
     {
+        if (!$this->touched) {
+            return [];
+        }
+
         $regions = [];
         $start = 0;
         $new = '';

@@ -12,6 +12,7 @@ use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\CurrentFile;
 
 /**
  * A rule about imports and class names.
@@ -36,7 +37,7 @@ abstract class AbstractImportRule implements Rule
 
     final public function lint(LintContext $context): void
     {
-        foreach ($this->issues(new Buffer($context->file->contents)) as $edits) {
+        foreach ($this->issues(CurrentFile::buffer($context->file->contents)) as $edits) {
             $context->cancellation->throwIfCancelled();
 
             $issue = Issue::new($this->message(), new Span($edits[0][0], max($edits[0][1], $edits[0][0])));
@@ -83,14 +84,21 @@ abstract class AbstractImportRule implements Rule
      */
     protected function issues(Buffer $tokens): iterable
     {
-        $blocks = self::blocks($tokens);
-        $imported = $this->keepsImports() ? self::imported($tokens) : null;
-        $kept = self::signatures($this->keptImports($tokens));
-        $otherCode = self::otherCode($tokens);
         $this->apply($tokens);
+        $edits = $tokens->edits();
+        // Most files need no change, and what follows reads the whole file.
+        if ([] === $edits) {
+            return;
+        }
+
+        $before = CurrentFile::buffer($tokens->original);
+        $blocks = self::blocks($before);
+        $imported = $this->keepsImports() ? self::imported($before) : null;
+        $kept = self::signatures($this->keptImports($before));
+        $otherCode = self::otherCode($before);
 
         $changed = [];
-        foreach ($tokens->edits() as $edit) {
+        foreach ($edits as $edit) {
             $block = 0;
             foreach ($blocks as $number => [$start]) {
                 if ($start <= $edit[1]) {

@@ -8,6 +8,7 @@ use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -49,7 +50,7 @@ final class ClassReferenceNameCasingRule extends AbstractTokenRule
             }
         }
 
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         $namespaces = [];
         foreach ($nodes->of(NodeKind::Namespace_) as $namespace) {
             $namespaces[] = [$namespace->span, null !== $nodes->child($namespace, NodeKind::Identifier)];

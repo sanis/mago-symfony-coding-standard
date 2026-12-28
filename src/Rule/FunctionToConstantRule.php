@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\Arguments;
-use Sanis\MagoSymfony\Syntax\ClassBodies;
 use Sanis\MagoSymfony\Syntax\ConstantNames;
 use Sanis\MagoSymfony\Syntax\FunctionCall;
 use Sanis\MagoSymfony\Syntax\GlobalFunctionCalls;
@@ -115,7 +115,7 @@ final class FunctionToConstantRule extends AbstractFunctionCallRule
      */
     private function isInPlainFunction(Tokens $tokens, int $index): bool
     {
-        $classes = new ClassBodies($tokens);
+        $classes = CurrentFile::classBodies($tokens);
         $plain = false;
         for ($i = 0; $i < $index; ++$i) {
             if ($tokens->is($i, T_FN)) {

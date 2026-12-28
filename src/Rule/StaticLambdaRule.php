@@ -8,6 +8,7 @@ use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\FunctionBodies;
 use Sanis\MagoSymfony\Syntax\Nodes;
@@ -48,7 +49,7 @@ final class StaticLambdaRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         $bodies = null;
         $classes = null;
         foreach ($nodes->of(NodeKind::Closure, NodeKind::ArrowFunction) as $function) {
