@@ -12,6 +12,7 @@ use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\OptInRuleInterface;
 
 /**
  * A rule that rewrites calls of global functions.
@@ -32,7 +33,7 @@ abstract class AbstractFunctionCallRule implements Rule
             name: $this->name(),
             description: $this->message(),
             defaultLevel: Level::Warning,
-            defaultEnabled: true,
+            defaultEnabled: !$this instanceof OptInRuleInterface,
             targets: [NodeKind::Program],
         );
     }

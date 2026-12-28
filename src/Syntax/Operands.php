@@ -34,6 +34,17 @@ final class Operands
         }
     }
 
+    public static function hasSideEffects(Tokens $tokens, int $first, int $last, bool $yieldFrom = true): bool
+    {
+        for ($i = $first; $i <= $last; ++$i) {
+            if ($yieldFrom && $tokens->is($i, T_YIELD_FROM) || $tokens->is($i, ord('('), ord('`'), ord('='), T_INC, T_DEC, T_NEW, T_YIELD, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_EVAL, ...Tokens::COMPOUND_ASSIGNMENTS)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return list<string> */
     public static function code(Tokens $tokens, int $first, int $last): array
     {

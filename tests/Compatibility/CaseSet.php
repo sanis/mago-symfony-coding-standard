@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Tests\Compatibility;
 
 /**
- * The cases of each fixer, for Symfony's options.
+ * The cases of each fixer, for the preset's options.
  *
  * Every input of the upstream tests is used. Where the upstream test ran the
- * fixer with Symfony's options, its expected code is taken as written. Where it
+ * fixer with the preset's options, its expected code is taken as written. Where it
  * used other options or whitespace, the expected code is computed by running
- * the pinned PHP-CS-Fixer with Symfony's options on the same input.
+ * the pinned PHP-CS-Fixer with the preset's options on the same input.
  */
 final class CaseSet
 {
@@ -21,7 +21,7 @@ final class CaseSet
     /** @var array<string, array{cases: array<string, HarnessCase>, tooOld: int, unparsable: int, problems: array<string, string>}> */
     private array $cache = [];
 
-    /** @param array<string, mixed> $options options on top of Symfony's, for a run with an option of the extension */
+    /** @param array<string, mixed> $options options on top of the preset's, for a run with an option of the extension */
     public function __construct(
         private readonly array $options = [],
         public readonly SymfonyRuleSet $ruleSet = new SymfonyRuleSet(),

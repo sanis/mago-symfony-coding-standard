@@ -61,7 +61,7 @@ final class SymfonyRuleSet
     }
 
     /**
-     * The options Symfony sets explicitly, without the fixer's defaults.
+     * The options the preset sets explicitly, without the fixer's defaults.
      *
      * @return array<array-key, mixed>
      */
@@ -73,10 +73,10 @@ final class SymfonyRuleSet
     }
 
     /**
-     * Whether an upstream test that configured the fixer this way ran it as Symfony does.
+     * Whether an upstream test that configured the fixer this way ran it as the preset does.
      *
      * @param array<array-key, mixed>|null $configuration
-     * @param array<string, mixed>         $options       options on top of Symfony's
+     * @param array<string, mixed>         $options       options on top of the preset's
      */
     public function isSymfonyConfiguration(string $name, ?array $configuration, array $options = []): bool
     {

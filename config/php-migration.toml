@@ -10,3 +10,9 @@
 
 [linter.rules]
 explicit-octal = { enabled = true }
+"symfony/ternary_to_null_coalescing" = { enabled = true }
+"symfony/list_syntax" = { enabled = true }
+"symfony/assign_null_coalescing_to_coalesce_equal" = { enabled = true }
+"symfony/use_arrow_functions" = { enabled = true }
+"symfony/random_api_migration" = { enabled = true }
+"symfony/phpdoc_readonly_class_comment_to_keyword" = { enabled = true }

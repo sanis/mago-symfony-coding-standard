@@ -12,6 +12,7 @@ use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\OptInRuleInterface;
 
 /**
  * A rule for a requirement of Symfony's coding standard page that PHP-CS-Fixer
@@ -29,7 +30,7 @@ abstract class AbstractReportRule implements Rule
             name: $this->name(),
             description: $this->description(),
             defaultLevel: Level::Warning,
-            defaultEnabled: true,
+            defaultEnabled: !$this instanceof OptInRuleInterface,
             targets: [NodeKind::Program],
         );
     }

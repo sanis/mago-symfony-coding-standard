@@ -16,7 +16,7 @@ final class Documentation
 
     private readonly string $root;
 
-    /** @var list<RuleMap> */
+    /** @var list<RuleMap> the Symfony map followed by the optional presets */
     private readonly array $maps;
 
     /** @var array<string, Coverage> */
@@ -271,7 +271,8 @@ final class Documentation
             $parts = [];
             foreach (Coverage::ALL as $category) {
                 if (isset($counts[$category])) {
-                    $parts[] = $counts[$category].' '.$category;
+                    $label = Coverage::NEEDS_RULE === $category && $counts[$category] > 1 ? 'need an extension rule' : $category;
+                    $parts[] = $counts[$category].' '.$label;
                 }
             }
 

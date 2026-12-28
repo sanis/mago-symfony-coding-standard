@@ -9,7 +9,7 @@ use PhpCsFixer\Fixer\FixerInterface;
 use PhpCsFixer\Tokenizer\Tokens;
 
 /**
- * Runs the pinned PHP-CS-Fixer itself, one fixer at a time, with Symfony's options.
+ * Runs the pinned PHP-CS-Fixer itself, one fixer at a time, with the preset's options.
  */
 final class PhpCsFixerOracle
 {
@@ -18,7 +18,7 @@ final class PhpCsFixerOracle
     ) {
     }
 
-    /** @param array<string, mixed> $options options on top of Symfony's */
+    /** @param array<string, mixed> $options options on top of the preset's */
     public function fix(string $fixerName, string $code, ?string $fileName = null, array $options = []): string
     {
         $fixer = clone $this->set->fixer($fixerName);

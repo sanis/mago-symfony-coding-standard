@@ -68,6 +68,19 @@ final class CompatibilityTest extends TestCase
         }
     }
 
+    public function testDestructuringAndTheFormatterSettle(): void
+    {
+        $map = self::map('list_syntax');
+        $sources = [];
+        foreach ($map->cases()->cases('list_syntax') as $case) {
+            $sources[] = $case->input;
+            $sources[] = $case->expected;
+        }
+
+        [, $fights] = $map->workspace()->fixAndFormat($sources, '8.1', ['symfony/list_syntax', 'symfony/trim_array_spaces']);
+        self::assertSame([], $fights);
+    }
+
     public function testEveryListedCaseStillExists(): void
     {
         $known = new KnownFailures();
