@@ -10,7 +10,7 @@ does.
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | `attribute_block_no_spaces` |  | done | this extension | 4 of 4 |  | Unlike PHP-CS-Fixer, a list that Mago's formatter keeps over several lines is left alone: two or more attributes of which one spans lines, or a comment on a line of its own or ending the `#[` line. |
-| `binary_operator_spaces` |  | done | formatter | 102 of 102 |  |  |
+| `binary_operator_spaces` |  | done | formatter | 107 of 107 |  |  |
 | `cast_spaces` |  | done | this extension | 11 of 11 |  |  |
 | `compact_nullable_type_declaration` |  | done | formatter | 21 of 21 |  |  |
 | `concat_space` |  | done | formatter | 8 of 8 |  |  |
@@ -24,7 +24,7 @@ does.
 | `object_operator_without_whitespace` |  | done | formatter | 8 of 8 |  |  |
 | `operator_linebreak` | `{"only_booleans":true}` | partial | formatter | 11 of 12 |  |  |
 | `return_type_declaration` |  | partial | formatter | 10 of 11 |  |  |
-| `single_space_around_construct` |  | partial | formatter | 353 of 361 |  |  |
+| `single_space_around_construct` |  | partial | formatter | 354 of 362 |  |  |
 | `spaces_inside_parentheses` |  | done | formatter | 16 of 16 |  |  |
 | `ternary_operator_spaces` |  | done | formatter | 15 of 15 |  |  |
 | `type_declaration_spaces` | `{"elements":["function","property"]}` | done | formatter | 52 of 52 |  |  |

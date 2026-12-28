@@ -129,19 +129,22 @@ final class ClassRulesTest extends TestCase
         self::assertSame('<?php function load() { class A { function f() { return new self(); } } }', $fixed['Case']);
     }
 
-    /** @return iterable<string, array{string, string}> rule and a parameter PHP-CS-Fixer does not take for promoted */
+    /** @return iterable<string, array{string, string, string}> rule, parameter, and what PHP-CS-Fixer writes for it */
     public static function setOnlyParameters(): iterable
     {
-        yield 'public(set)' => ['modifier_keywords', '<?php class A { public function __construct(public(set) int $a) {} }'];
-        yield 'protected(set)' => ['modifier_keywords', '<?php class A { public function __construct(protected(set) int $a) {} }'];
-        yield 'private(set)' => ['modifier_keywords', '<?php class A { public function __construct(private(set) int $a) {} }'];
-        yield 'protected(set) in a final class' => ['protected_to_private', '<?php final class A { public function __construct(protected(set) int $a) {} }'];
+        yield 'public(set)' => ['modifier_keywords', 'public(set)', 'public public(set)'];
+        yield 'protected(set)' => ['modifier_keywords', 'protected(set)', 'public protected(set)'];
+        yield 'private(set)' => ['modifier_keywords', 'private(set)', 'public private(set)'];
+        yield 'protected(set) in a final class' => ['protected_to_private', 'protected(set)', 'private(set)'];
     }
 
     #[DataProvider('setOnlyParameters')]
-    public function testLeavesASetOnlyParameterAlone(string $rule, string $code): void
+    public function testTakesASetOnlyParameterForPromoted(string $rule, string $written, string $expected): void
     {
-        self::assertSame(0, RuleBatch::of(__METHOD__, static fn (): iterable => self::setOnlyParameters(), '8.4')->reported($rule, $code));
+        $code = static fn (string $modifiers): string => "<?php final class A { public function __construct($modifiers int \$a) {} }";
+        $fixed = (new MagoWorkspace())->fix(['Case' => $code($written)], '8.4', ["symfony/$rule"]);
+
+        self::assertSame($code($expected), $fixed['Case']);
     }
 
     public function testAReadonlyParameterWithASetVisibilityIsStillPromoted(): void

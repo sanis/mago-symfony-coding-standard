@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
 /**
  * The rules that rewrite calls of global functions, each on the code it changes
@@ -96,7 +97,8 @@ final class FunctionCallRulesTest extends TestCase
         yield 'array_push of several values' => ['array_push', 'array_push($a, $b, $c); array_push($a, ...$b); array_push($a[f()], $b, );'];
         yield 'array_push as a for condition' => ['array_push', 'for ($i = 0; array_push($a, $i); ) {}'];
         yield 'set_type_to_cast as a for condition' => ['set_type_to_cast', 'for (; settype($a, "int"); ) {} for ($i = f(1); settype($b, "int"); ++$i): endfor;'];
-        yield 'is_null of a named argument' => ['is_null', '$x = is_null(value: $a);'];
+        yield 'is_null of an argument by another name' => ['is_null', '$x = is_null(other: $a);'];
+        yield 'is_null of an unpacked argument' => ['is_null', '$x = is_null(...$a);'];
         yield 'is_null of the namespace' => ['is_null', 'namespace N; is_null($a); function is_null($a) {}'];
         yield 'modernize_strpos in arithmetic' => ['modernize_strpos', '$x = strpos($a, $b) === 0 + 1; $y = strpos($a, $b) == 0;'];
         yield 'modernize_types_casting with a base' => ['modernize_types_casting', '$x = intval($a, 16) . intval(...$a) . intval(value: $b) . $c->intval($d);'];
@@ -135,5 +137,12 @@ final class FunctionCallRulesTest extends TestCase
         });
 
         self::assertSame(0, $batch->reported($rule, "<?php\n".$code."\n"));
+    }
+
+    public function testANamedIsNullArgumentThatStartsAComparisonKeepsItsParentheses(): void
+    {
+        $fixed = (new MagoWorkspace())->fix(['Case' => '<?php $x = is_null(value: strlen($a) === 0);'], '8.3', ['symfony/is_null', 'symfony/string_length_to_empty']);
+
+        self::assertSame('<?php $x = null === ($a === \'\');', $fixed['Case']);
     }
 }

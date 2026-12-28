@@ -9,7 +9,7 @@ comparison of operands, the telling apart of braces and parentheses, the list of
 homoglyphs and the detection of global function calls in `src/Syntax/`, and the
 telling of PHPUnit test classes and the naming of their test methods in
 `src/PhpUnit/` are ported from
-[PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) 3.94.2. Its test
+[PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) 3.95.33. Its test
 suite, a development dependency, supplies the cases of the compatibility harness.
 
 ```

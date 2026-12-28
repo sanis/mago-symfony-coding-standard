@@ -88,8 +88,9 @@ final class ImportRulesTest extends TestCase
         ];
 
         $body = 'return [array_map(trim(...), $b), trim($a)];';
+        // PHP-CS-Fixer writes `\trim($a)`, and drops that backslash when it runs again.
         yield 'an imported function that is also passed on' => [
-            $file('use function trim;', '($a, $b): array', str_replace(' trim($a)', ' \\trim($a)', $body)),
+            str_replace("N;\n\n\n\n", "N;\n\n", $file('', '($a, $b): array', str_replace('trim(...)', '\\trim(...)', $body))),
             $file('use function trim;', '($a, $b): array', $body),
         ];
 

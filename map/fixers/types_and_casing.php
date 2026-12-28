@@ -21,4 +21,5 @@ return [
     'nullable_type_declaration_for_default_null_value' => Entry::extension('nullable_type_declaration_for_default_null_value'),
     'ordered_types' => Entry::formatter(),
     'short_scalar_cast' => Entry::extension('short_scalar_cast'),
+    'declare_strict_types' => Entry::extension('declare_strict_types', 'Only the `remove` strategy. Off in the preset: it writes Symfony\'s own policy, and its fix changes how every scalar argument of the file is coerced.')->potentiallyUnsafe(),
 ];

@@ -81,7 +81,7 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
-    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    /** The expected code is what PHP-CS-Fixer 3.95.33 writes. */
     public function testTheyMatchPhpCsFixerAroundCommentsStaticAccessAndParentheses(): void
     {
         $source = <<<'PHP'
@@ -184,7 +184,7 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
-    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    /** The expected code is what PHP-CS-Fixer 3.95.33 writes. */
     public function testTheyReadAnOperandAndALabelAsPhpCsFixerDoes(): void
     {
         $source = <<<'PHP'
@@ -265,7 +265,7 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
-    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    /** The expected code is what PHP-CS-Fixer 3.95.33 writes. */
     public function testTheyTellTokensApartAsPhpCsFixerDoes(): void
     {
         $source = <<<'PHP'
@@ -338,7 +338,7 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
-    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    /** The expected code is what PHP-CS-Fixer 3.95.33 writes. */
     public function testTheyKnowTheBracesAndNamesThatPhpCsFixerSetsApart(): void
     {
         $source = <<<'PHP'
@@ -389,7 +389,7 @@ final class ExpressionRulesTest extends TestCase
         self::assertSame($expected, $this->fix($source));
     }
 
-    /** The expected code is what PHP-CS-Fixer 3.94.2 writes. */
+    /** The expected code is what PHP-CS-Fixer 3.95.33 writes. */
     public function testTheyEndAnInstructionWithABraceOfADynamicNameOrAGroupImport(): void
     {
         $source = <<<'PHP'

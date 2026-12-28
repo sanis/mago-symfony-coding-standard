@@ -1,0 +1,10 @@
+{
+    "altered": {
+        "PHP-CS-Fixer leaves a file that does not exist on disk; Mago only lints files that do, so the harness writes one.": [
+            "testFix:65a991711b"
+        ],
+        "PHP-CS-Fixer leaves code read from standard input; the harness writes it to a file, `stdin.php`, named after that input.": [
+            "testFix:d07d72832b"
+        ]
+    }
+}
