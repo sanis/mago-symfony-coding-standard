@@ -20,7 +20,7 @@ final class Coverage
     public const NEEDS_RULE = 'needs an extension rule';
     public const IMPOSSIBLE = 'not possible';
 
-    public const ALL = [self::DONE, self::PARTIAL, self::NEEDS_RULE, self::IMPOSSIBLE];
+    public const ALL = [self::DONE, self::PARTIAL, self::NEEDS_RULE, self::IMPOSSIBLE, Status::Omitted->value];
 
     private function __construct(
         public readonly string $category,
@@ -35,7 +35,11 @@ final class Coverage
     {
         $changing = array_filter($cases->cases($fixer), static fn (HarnessCase $case): bool => $case->changes());
         if (!$entry->status->isDone()) {
-            $category = Status::Impossible === $entry->status ? self::IMPOSSIBLE : self::NEEDS_RULE;
+            $category = match ($entry->status) {
+                Status::Impossible => self::IMPOSSIBLE,
+                Status::Omitted => Status::Omitted->value,
+                default => self::NEEDS_RULE,
+            };
 
             return new self($category, $entry, null, count($changing), 0);
         }

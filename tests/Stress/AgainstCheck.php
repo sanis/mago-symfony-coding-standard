@@ -38,7 +38,7 @@ final class AgainstCheck
         mkdir($directory);
 
         try {
-            return $this->compare(new MagoWorkspace(self::export($this->ref, $directory), preset: $this->inputs->preset), self::rulesIn($directory), $progress);
+            return $this->compare(new MagoWorkspace(self::export($this->ref, $directory), preset: $this->inputs->presets), self::rulesIn($directory), $progress);
         } finally {
             self::remove($directory);
         }
@@ -102,7 +102,7 @@ final class AgainstCheck
             'format' => ['format', []],
         ];
         $old = (new Sandbox($before, $settings))->run($sources, $steps);
-        $new = (new Sandbox(new MagoWorkspace(preset: $this->inputs->preset), $settings))->run($sources, $steps);
+        $new = (new Sandbox(new MagoWorkspace(preset: $this->inputs->presets), $settings))->run($sources, $steps);
         $differences = [];
         foreach ($sources as $name => $input) {
             $difference = self::difference($old, $new, $name);

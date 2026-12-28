@@ -123,7 +123,7 @@ final class Documentation
             Status::Formatter => '' === $rules ? 'formatter' : $rules.' then formatter',
             Status::Builtin => $rules.($entry->fixes ? '' : ' (no exact fix)'),
             Status::Extension => $entry->fixes ? 'this extension' : $rules.' (no fix)',
-            Status::Planned, Status::Impossible => '',
+            Status::Planned, Status::Omitted, Status::Impossible => '',
         };
         if ($entry->potentiallyUnsafe) {
             $mechanism .= ', needs `--potentially-unsafe`';
@@ -193,6 +193,10 @@ final class Documentation
         ];
         foreach (Coverage::ALL as $category) {
             $in = array_filter($base, static fn (Coverage $coverage): bool => $coverage->category === $category);
+            if ([] === $in) {
+                continue;
+            }
+
             $detail = [];
             foreach ($mechanisms as $name => $matches) {
                 $count = count(array_filter($in, static fn (Coverage $coverage): bool => $matches($coverage->entry)));
@@ -277,7 +281,8 @@ final class Documentation
             }
 
             $lines[] = '';
-            $lines[] = sprintf('[%1$s](docs/sets/%1$s.md) adds %2$d rules (%3$s).', $map->preset, count($extra), implode(', ', $parts));
+            $added = count($extra) - ($counts[Status::Omitted->value] ?? 0);
+            $lines[] = sprintf('[%1$s](docs/sets/%1$s.md) adds %2$d rules (%3$s).', $map->preset, $added, implode(', ', $parts));
         }
 
         return implode("\n", $lines)."\n";

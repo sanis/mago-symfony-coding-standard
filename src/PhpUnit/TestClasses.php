@@ -46,6 +46,35 @@ final class TestClasses
         }
     }
 
+    /** @return iterable<int, string> own assertion calls by name token, lowercased */
+    public static function assertions(Tokens $tokens): iterable
+    {
+        $bodies = [];
+        foreach (CurrentFile::classElements($tokens)->all as $class) {
+            $bodies[$class->open] = $class->close;
+        }
+
+        foreach (self::of($tokens) as $class) {
+            for ($i = $class->open + 1; $i < $class->close; ++$i) {
+                // A nested class has its own $this and self.
+                if (isset($bodies[$i])) {
+                    $i = $bodies[$i];
+
+                    continue;
+                }
+
+                if (!$tokens->is($i, T_STRING)) {
+                    continue;
+                }
+
+                $name = strtolower($tokens->all[$i]->text);
+                if (str_starts_with($name, 'assert') && self::isOwnCall($tokens, $i)) {
+                    yield $i => $name;
+                }
+            }
+        }
+    }
+
     /** Whether the name at `$index` is called on `$this`, `self` or `static`. */
     public static function isOwnCall(Tokens $tokens, int $index): bool
     {

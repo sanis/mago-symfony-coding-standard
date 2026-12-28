@@ -18,14 +18,15 @@ final class MagoWorkspace
     private readonly string $worker;
 
     /**
-     * @param list<string>          $phpOptions  options for the PHP that runs the worker
-     * @param array<string, string> $environment variables the configuration sets for the worker
+     * @param list<string>             $phpOptions  options for the PHP that runs the worker
+     * @param array<string, string>    $environment variables the configuration sets for the worker
+     * @param list<string>|string|null $preset      additional presets to extend
      */
     public function __construct(
         ?string $worker = null,
         private readonly array $phpOptions = [],
         private readonly array $environment = [],
-        private readonly ?string $preset = null,
+        private readonly array|string|null $preset = null,
     ) {
         $this->root = dirname(__DIR__, 2);
         $this->worker = $worker ?? $this->root.'/bin/worker.php';
@@ -348,8 +349,8 @@ final class MagoWorkspace
     private function configuration(string $php): string
     {
         $files = [$this->root.'/config/mago.toml'];
-        if (null !== $this->preset) {
-            $files[] = $this->root.'/config/'.$this->preset.'.toml';
+        foreach ((array) $this->preset as $preset) {
+            $files[] = $this->root.'/config/'.$preset.'.toml';
         }
 
         // The installed package's worker path is different in this checkout.

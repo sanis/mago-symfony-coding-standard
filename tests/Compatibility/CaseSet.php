@@ -74,6 +74,16 @@ final class CaseSet
 
             try {
                 $expected = $asSymfony ? $upstream->expected : $this->oracle->fix($fixer, $input, $upstream->file, $this->options);
+                if ('php_unit_dedicate_assert' === $fixer) {
+                    // The internal type fixer has no "long" entry. Symfony normalizes that alias first.
+                    if (false !== stripos($input, 'is_long')) {
+                        $normalized = $this->oracle->fix('no_alias_functions', $input, $upstream->file);
+                        $expected = $this->oracle->fix($fixer, $normalized, $upstream->file);
+                    }
+
+                    $expected = $this->oracle->fix('php_unit_dedicate_assert_internal_type', $expected, $upstream->file);
+                    $asSymfony = false;
+                }
             } catch (\Throwable) {
                 ++$unparsable;
 

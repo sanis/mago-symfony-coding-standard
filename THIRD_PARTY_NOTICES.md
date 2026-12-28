@@ -17,6 +17,11 @@ The PHP migration preset draws on `TernaryToNullCoalescingFixer`,
 `UseArrowFunctionsFixer`, `RandomApiMigrationFixer` and
 `PhpdocReadonlyClassCommentToKeywordFixer`.
 
+The PHPUnit migration preset draws on `PhpUnitDedicateAssertFixer`, the
+type mapping in `PhpUnitDedicateAssertInternalTypeFixer`,
+`PhpUnitAssertNewNamesFixer`, `PhpUnitDataProviderStaticFixer`,
+`DataProviderAnalyzer` and `PhpUnitAttributesFixer`.
+
 The ports that work alongside the formatter draw on `TrimArraySpacesFixer`,
 `LowercaseKeywordsFixer`, `NoClosingTagFixer`, `NewWithParenthesesFixer`,
 `BlankLinesBeforeNamespaceFixer` and `ClassAttributesSeparationFixer`.

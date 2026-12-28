@@ -72,6 +72,7 @@ final class RuleMap
         return $this->cases ??= new CaseSet(ruleSet: match ($this->preset) {
             null => new SymfonyRuleSet(),
             'php-migration' => SymfonyRuleSet::phpMigration(),
+            'phpunit-migration' => SymfonyRuleSet::phpUnitMigration(),
             default => throw new \LogicException('Unknown preset '.$this->preset),
         });
     }

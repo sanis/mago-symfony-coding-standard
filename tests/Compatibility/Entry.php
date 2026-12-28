@@ -106,6 +106,12 @@ final class Entry
         return new self(Status::Planned, [], $note);
     }
 
+    /** Targets an API older than the suites this preset supports. */
+    public static function omitted(string $reason): self
+    {
+        return new self(Status::Omitted, [], $reason);
+    }
+
     public static function impossible(string $reason): self
     {
         return new self(Status::Impossible, [], $reason);

@@ -108,6 +108,41 @@ Check [the migration rules](docs/sets/php-migration.md) for PHP version
 requirements, coverage and risks before applying fixes. Review changes to
 `??` and `??=` even when you run `mago lint --fix` without `--potentially-unsafe`.
 
+### PHPUnit migration
+
+For Symfony's test migrations, extend both files in your project's `mago.toml`.
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/phpunit-migration.toml",
+]
+```
+
+The [PHPUnit preset](docs/sets/phpunit-migration.md) covers the assertion
+changes from `@PHPUnit9x1Migration:risky`, the static data providers from
+`@PHPUnit10x0Migration:risky` and `@PHPUnit11x0Migration:risky`, and Symfony's
+conversion of annotations to attributes. It omits five fixers for APIs already
+removed by PHPUnit 9.1. The preset fixes the target versions and removes
+converted annotations. It has no `target` or `keep_annotations` option.
+
+Attributes require PHPUnit 10 or later. For a suite still on PHPUnit 9.1–9.6,
+disable that rule. For a shared library, you can instead exclude just the
+paths that need annotations.
+
+```toml
+[linter.rules]
+"symfony/php_unit_attributes" = { enabled = false }
+# Or, to keep annotations only in src/Test/:
+# "symfony/php_unit_attributes" = { enabled = true, exclude = ["src/Test/"] }
+```
+
+Run `mago lint --fix --potentially-unsafe` until it applies no more fixes.
+Symfony's `test` prefix takes precedence over converting `@test` to `#[Test]`.
+Attributes start fully qualified. A second pass shortens them where an
+existing import allows it. Review overridden assertions and providers that
+use `$this` before running the migrated suite.
+
 ### Options
 
 PHPStan reports `missingType.parameter` once `@param mixed $value` is gone from a
@@ -165,6 +200,8 @@ Of the 49 requirements on Symfony's coding standard page: 8 done, 19 partial, 14
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
 [php-migration](docs/sets/php-migration.md) adds 9 rules (7 done, 1 partial, 1 needs an extension rule).
+
+[phpunit-migration](docs/sets/phpunit-migration.md) adds 4 rules (4 done, 5 omitted).
 
 <!-- coverage:end -->
 
@@ -450,6 +487,12 @@ default:
 | `phpunit/assertion-style-static` | it rewrites `$this->assertSame()`, which Symfony's tests use, to `static::` |
 | `phpunit/strict-assertions` | `php_unit_strict` is not in `@Symfony` |
 
+With the [PHPUnit migration preset](#phpunit-migration), leave
+`phpunit/prefer-test-attribute` off. It would undo Symfony's choice of the
+`test` prefix. The analyzer's `phpunit/assert-same-count` can report the
+same call that `symfony/php_unit_dedicate_assert` fixes. The report clears
+after the fix.
+
 Each file sets up the host that its package's README describes, so a block of
 that README that you already have merges with it. Extending the file of a
 package that is not installed stops Mago with an error.
@@ -492,7 +535,7 @@ To port a rule:
 2. Change the entry to `Entry::extension(...)` in `map/fixers/<group>.php` for
    Symfony or `map/sets/<preset>.php` for a rule the preset adds.
    Use `Entry::finishedBy('symfony/…')` if the formatter does part of the work.
-   Enable migration rules in `config/php-migration.toml`. If the rule replaces
+   Enable migration rules in `config/<preset>.toml`. If the rule replaces
    a built-in Mago rule, switch that one off in the preset that enabled it
    (`config/mago.toml` for Symfony).
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its
