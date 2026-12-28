@@ -386,7 +386,7 @@ final class ConfigurationTest extends TestCase
     public function testTheReadmeExampleOfAnOptionKeepsMixedTags(): void
     {
         $readme = (string) file_get_contents(dirname(__DIR__, 2).'/README.md');
-        preg_match('/^\[extension-hosts\.symfony\.environment\]\n(\w+) = "(\w+)"$/m', $readme, $example);
+        preg_match('/^\[extension-hosts\.symfony-coding-standard\.environment\]\n(\w+) = "(\w+)"$/m', $readme, $example);
         if (!isset($example[1], $example[2])) {
             self::fail('README.md has no example of an option.');
         }

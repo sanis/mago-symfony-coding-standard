@@ -7,7 +7,7 @@ php-version = "8.3"
 paths = ["bin", "map", "src", "tests"]
 includes = ["vendor"]
 
-[extension-hosts.symfony]
+[extension-hosts.symfony-coding-standard]
 command = ["php", "bin/worker.php"]
 
 # The preset leaves these on. This repository was written without what they ask

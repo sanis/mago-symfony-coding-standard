@@ -23,6 +23,21 @@ composer require --dev sanis/mago-symfony-coding-standard carthage-software/mago
 Before 1.0, a minor release can add rules or change what a rule reports, so new
 findings can appear after an update.
 
+## Upgrading
+
+The extension host is now called `symfony-coding-standard`, not `symfony`, the
+name mago-symfony's README gives its own. If your `mago.toml` has an
+`[extension-hosts.symfony]` table for this package, such as for an option,
+rename it to `[extension-hosts.symfony-coding-standard]`. Otherwise:
+
+- Without `config/companions/mago-symfony.toml`, Mago stops: the host has no
+  command, or its command runs this package's extension a second time.
+- With it, the table merges into mago-symfony's host, so its settings apply to
+  mago-symfony. An option of this package set there is silently ignored, a
+  command for this package's worker makes Mago stop, and `workers` above 1
+  replaces mago-symfony's `workers = 1`, which causes false errors in
+  `mago analyze`.
+
 ## Set up
 
 Create `mago.toml` next to your `composer.json`:
@@ -66,7 +81,7 @@ parameter without a native type. To keep such `mixed` tags, as PHP-CS-Fixer's
 `allow_mixed` does, set the variable for the extension's worker:
 
 ```toml
-[extension-hosts.symfony.environment]
+[extension-hosts.symfony-coding-standard.environment]
 SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED = "true"
 ```
 
@@ -343,18 +358,63 @@ rules do not: a `*Controller` counts as one wherever the namespace names
 `Controller`. To hold controllers to one root, write
 `allow-from = ["Acme\\Controller\\**"]` in a rule of your own.
 
-For analysis of the container, the console and configuration, use
-[FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony);
-this preset does not do that.
-
 ## Companion extensions
 
-- [FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony)
-  adds static analysis for the container, console and configuration. It has no
-  style rules.
-- [FriendsOfMago/mago-phpunit](https://github.com/FriendsOfMago/mago-phpunit)
-  adds PHPUnit types and lint rules. Its `strict-assertions` and
-  `assertion-style` rules are not part of Symfony's standard.
+Two extensions of [FriendsOfMago](https://github.com/FriendsOfMago) run beside
+the coding standard, each in its own host:
+
+- [mago-symfony](https://github.com/FriendsOfMago/mago-symfony) analyzes the
+  container, the console and configuration, for Symfony 6.4 and 7. It has no
+  lint rules.
+- [mago-phpunit](https://github.com/FriendsOfMago/mago-phpunit) adds PHPUnit
+  types and lint rules, for PHPUnit 10.5 to 13.
+
+Install the ones you want and extend a file for each:
+
+```sh
+composer require --dev friendsofmago/mago-symfony friendsofmago/mago-phpunit
+```
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/companions/mago-symfony.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/companions/mago-phpunit.toml",
+]
+
+php-version = "8.3"
+
+[source]
+paths = ["src", "tests"]
+includes = ["vendor"]
+```
+
+```sh
+vendor/bin/mago extension validate   # Validated 3 extension(s) from 3 host(s)
+vendor/bin/mago lint --minimum-fail-level note
+vendor/bin/mago analyze
+```
+
+`mago lint` still reports only the Symfony standard, because
+`companions/mago-phpunit.toml` switches off the rules mago-phpunit has on by
+default:
+
+| Rule | Why it is off |
+| --- | --- |
+| `phpunit/use-specific-assertions` | `symfony/php_unit_construct` covers the calls PHP-CS-Fixer covers, with the constant as the first argument |
+| `phpunit/assertion-style-static` | it rewrites `$this->assertSame()`, which Symfony's tests use, to `static::` |
+| `phpunit/strict-assertions` | `php_unit_strict` is not in `@Symfony` |
+
+Each file sets up the host that its package's README describes, so a block of
+that README that you already have merges with it. Extending the file of a
+package that is not installed stops Mago with an error.
+
+mago-symfony's options go into the environment of its host:
+
+```toml
+[extension-hosts.symfony.environment]
+MAGO_SYMFONY_CONTAINER_XML = "var/cache/dev/App_KernelDevDebugContainer.xml"
+```
 
 ## Development
 

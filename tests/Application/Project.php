@@ -15,16 +15,24 @@ final class Project
     private readonly string $root;
 
     /**
-     * @param array<string, string> $files   by path in the project
-     * @param list<string>          $presets files of the package's `config/`
-     * @param string                $extra   more TOML, after the settings every project has
+     * @param array<string, string> $files    by path in the project
+     * @param list<string>          $presets  files of the package's `config/`
+     * @param string                $extra    more TOML, after the settings every project has
+     * @param list<string>          $packages more packages installed under `vendor/`
      */
-    public function __construct(array $files, array $presets, string $extra = '')
+    public function __construct(array $files, array $presets, string $extra = '', array $packages = [])
     {
         $this->root = sys_get_temp_dir().'/mago-symfony-app-'.bin2hex(random_bytes(6));
         mkdir($this->root.'/src', 0o777, true);
         mkdir($this->root.'/vendor/sanis', 0o777, true);
         symlink(dirname(__DIR__, 2), $this->root.'/'.self::PACKAGE);
+        foreach ($packages as $package) {
+            if (!is_dir(dirname($this->root.'/vendor/'.$package))) {
+                mkdir(dirname($this->root.'/vendor/'.$package), 0o777, true);
+            }
+
+            symlink(dirname(__DIR__, 2).'/vendor/'.$package, $this->root.'/vendor/'.$package);
+        }
 
         foreach ($files as $path => $content) {
             if (!is_dir(dirname($this->root.'/'.$path))) {
@@ -57,6 +65,11 @@ final class Project
         rmdir($this->root);
     }
 
+    public function read(string $path): string
+    {
+        return (string) file_get_contents($this->root.'/'.$path);
+    }
+
     /**
      * What a `mago` command reports.
      *
@@ -79,7 +92,7 @@ final class Project
     }
 
     /** @return array{string, string} what Mago writes to its output and error streams */
-    private function mago(string ...$arguments): array
+    public function mago(string ...$arguments): array
     {
         // A file, not a second pipe, so neither stream can block the other.
         $errors = $this->root.'/stderr';

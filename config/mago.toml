@@ -7,7 +7,7 @@
 # `docs/rules/` and `docs/symfony-page.md` in the package say which part of the
 # standard each rule covers, and how far.
 
-[extension-hosts.symfony]
+[extension-hosts.symfony-coding-standard]
 # Resolved against the directory of your own `mago.toml`.
 command = ["php", "vendor/sanis/mago-symfony-coding-standard/bin/worker.php"]
 
@@ -115,7 +115,9 @@ use-compound-assignment = { enabled = false }
 # Every other rule Mago runs by default is switched off, so that `mago lint`
 # reports the Symfony standard and, besides that, only format-ignore markers
 # that have no effect. Turn any rule below back on in your own file; the PHPUnit
-# assertion rules also need `integrations = ["phpunit"]` there.
+# assertion rules also need `integrations = ["phpunit"]` there. With
+# friendsofmago/mago-phpunit installed, turn on its `phpunit/*` rules instead,
+# not both, or each finding comes twice.
 assert-description = { enabled = false }
 assertion-style = { enabled = false }
 combine-consecutive-issets = { enabled = false }

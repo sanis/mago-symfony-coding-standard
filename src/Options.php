@@ -9,7 +9,7 @@ use Sanis\MagoSymfony\Rule\NoSuperfluousPhpdocTagsRule;
 /**
  * The options of the rules. Mago passes a rule of an extension only `enabled`,
  * `level` and `exclude`, so they come from the environment of the worker:
- * `[extension-hosts.symfony.environment]` in `mago.toml`, which Mago merges into
+ * `[extension-hosts.symfony-coding-standard.environment]` in `mago.toml`, which Mago merges into
  * the preset's host.
  */
 final class Options

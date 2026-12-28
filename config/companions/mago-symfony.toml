@@ -1,0 +1,11 @@
+# friendsofmago/mago-symfony next to the Symfony coding standard: the extension
+# host of that package's README.
+#
+# Its options go in `[extension-hosts.symfony.environment]` of your own file,
+# for example `MAGO_SYMFONY_CONTAINER_XML`.
+
+[extension-hosts.symfony]
+command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "-d", "memory_limit=512M", "vendor/friendsofmago/mago-symfony/resources/worker.php"]
+# Its index of `TreeBuilder` root nodes is built by a hook that runs in one worker
+# only, so any other worker reports false errors.
+workers = 1
