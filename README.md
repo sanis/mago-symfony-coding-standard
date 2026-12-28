@@ -87,6 +87,27 @@ Symfony wants Yoda conditions. To write `$value === null` instead:
 `extends` adds to lists and does not replace them, so switch off single rules
 rather than the preset's `integrations`.
 
+### PHP migration
+
+To enable the extra lint rules from PHP-CS-Fixer's `@PHP8x1Migration` through
+`@PHP8x5Migration`, including their risky sets, replace the `extends` line in
+[Set up](#set-up) with this list. Keep the files in this order so the migration
+preset can turn on `explicit-octal`.
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/php-migration.toml",
+]
+```
+
+Keep `php-version` at the lowest version your project supports. Shared rules
+keep Symfony's options. The migration preset leaves the formatter unchanged.
+
+Check [the migration rules](docs/sets/php-migration.md) for PHP version
+requirements, coverage and risks before applying fixes. Review changes to
+`??` and `??=` even when you run `mago lint --fix` without `--potentially-unsafe`.
+
 ### Options
 
 PHPStan reports `missingType.parameter` once `@param mixed $value` is gone from a
@@ -143,11 +164,13 @@ Of the 49 requirements on Symfony's coding standard page: 8 done, 19 partial, 14
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
+[php-migration](docs/sets/php-migration.md) adds 9 rules (7 done, 1 partial, 1 needs an extension rule).
+
 <!-- coverage:end -->
 
 A rule counts as **done** when it fixes code and passes every upstream case
-the harness runs with Symfony's options. Each case has an input and the code
-PHP-CS-Fixer expects.
+the harness runs with the selected preset's options. Each case has an input
+and the code PHP-CS-Fixer expects.
 
 - For rules checked by lint alone, the fix must leave the expected code
   alone. The extension must produce that code byte for byte. A built-in fix
@@ -155,7 +178,7 @@ PHP-CS-Fixer expects.
 - For formatter rules, the harness formats both the input and the expected
   code. PHP-CS-Fixer's rule must leave both results alone. They can still
   differ, for example in where a comment ends up.
-  [The rule map](docs/rules) counts these cases in the Notes column.
+  The Notes column of each rule table counts these cases.
 - Where a rule helps the formatter, the harness fixes both snippets before
   formatting. The rule must then report nothing and a second round must leave
   the result alone. If the rule never changes either pass and Mago alone needs
@@ -218,7 +241,8 @@ Elsewhere:
   one under the old name without a docblock then no longer does.
 - The naming rules report abstract `*TestCase` classes, which Symfony exempts
   from the `Abstract` prefix.
-- Some rules need a newer `php-version`; [docs/rules](docs/rules) says which.
+- The [Symfony rules](docs/rules) and [PHP migration rules](docs/sets/php-migration.md)
+  list which rules need a newer `php-version`.
 - The extension's worker uses up to 1 GB for very large files, and Mago ends
   the run when a single file takes longer than its request limit, so exclude
   very large generated files.
@@ -239,7 +263,7 @@ Six built-in rules stay off because their fixes damage code:
 
 ## Symfony applications
 
-A second preset checks an application against
+The optional `symfony-app` preset checks an application against
 [Symfony's best practices](https://symfony.com/doc/current/best_practices.html)
 and its directory structure. It is off unless you extend it, and it is not for
 libraries or bundles.
@@ -448,7 +472,8 @@ composer stress -- --against main cast_spaces # some rules, or all without a nam
 ```
 
 The harness needs PHP 8.5 and PHP-CS-Fixer installed from source, which
-`composer install` does.
+`composer install` does. `composer compat` selects the preset for each fixer
+by name, so you can check Symfony and migration rules in the same run.
 
 `composer stress` is for a change that must change nothing, such as a
 refactoring. It runs the same inputs through the extension at a git ref and in
@@ -461,11 +486,15 @@ To port a rule:
 1. Add `src/Rule/<Name>Rule.php`. The extension finds it by itself. Its code is
    `symfony/` followed by the PHP-CS-Fixer rule name. A rule that extends
    `Syntax\AbstractCodeRule` implements `changes()`, which reads the tokens, or
-   `apply()`, which changes them.
-2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`.
+   `apply()`, which changes them. For a migration rule, extend
+   `Syntax\AbstractTokenRule` or `Syntax\AbstractFunctionCallRule` and implement
+   `OptInRuleInterface` so the rule stays off by default.
+2. Change the entry to `Entry::extension(...)` in `map/fixers/<group>.php` for
+   Symfony or `map/sets/<preset>.php` for a rule the preset adds.
    Use `Entry::finishedBy('symfony/…')` if the formatter does part of the work.
-   If the rule does the work of a built-in Mago rule, switch that one off in
-   `config/mago.toml`.
+   Enable migration rules in `config/php-migration.toml`. If the rule replaces
+   a built-in Mago rule, switch that one off in the preset that enabled it
+   (`config/mago.toml` for Symfony).
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its
    list of known failures with the cause.
 4. Run `composer docs`.

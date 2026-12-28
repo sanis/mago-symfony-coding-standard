@@ -1,0 +1,18 @@
+# PHP-CS-Fixer's PHP 8.1 to 8.5 migration sets, including risky rules.
+# Extend both files in this order, and set php-version in your project:
+#
+#     extends = [
+#         "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+#         "vendor/sanis/mago-symfony-coding-standard/config/php-migration.toml",
+#     ]
+#
+# See docs/sets/php-migration.md for coverage and PHP version requirements.
+
+[linter.rules]
+explicit-octal = { enabled = true }
+"symfony/ternary_to_null_coalescing" = { enabled = true }
+"symfony/list_syntax" = { enabled = true }
+"symfony/assign_null_coalescing_to_coalesce_equal" = { enabled = true }
+"symfony/use_arrow_functions" = { enabled = true }
+"symfony/random_api_migration" = { enabled = true }
+"symfony/phpdoc_readonly_class_comment_to_keyword" = { enabled = true }

@@ -1,0 +1,7 @@
+{
+    "missed": {
+        "For a nowdoc assigned after a tab, PHP-CS-Fixer indents the closing EOD with a tab and four spaces. Its expected code cannot be parsed. Mago formats the original with spaces only.": [
+            "testWithWhitespacesConfig:1555ce2323"
+        ]
+    }
+}

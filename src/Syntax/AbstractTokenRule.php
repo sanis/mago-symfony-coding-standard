@@ -14,6 +14,7 @@ use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\CurrentFile;
+use Sanis\MagoSymfony\OptInRuleInterface;
 
 /**
  * A rule that rewrites tokens, as PHP-CS-Fixer does, and takes from Mago's
@@ -28,7 +29,7 @@ abstract class AbstractTokenRule implements Rule
             name: $this->name(),
             description: $this->message(),
             defaultLevel: Level::Warning,
-            defaultEnabled: true,
+            defaultEnabled: !$this instanceof OptInRuleInterface,
             targets: [NodeKind::Program],
         );
     }

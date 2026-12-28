@@ -13,10 +13,8 @@
 
 declare(strict_types=1);
 
-use Sanis\MagoSymfony\Tests\Compatibility\CaseSet;
 use Sanis\MagoSymfony\Tests\Compatibility\Harness;
 use Sanis\MagoSymfony\Tests\Compatibility\KnownFailures;
-use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
 use Sanis\MagoSymfony\Tests\Compatibility\Status;
 
@@ -29,23 +27,24 @@ $update = in_array('--update', $arguments, true);
 $show = in_array('--show', $arguments, true);
 $selected = array_values(array_filter($arguments, static fn (string $argument): bool => !str_starts_with($argument, '--')));
 
-$cases = new CaseSet();
-$map = new RuleMap();
-$mago = new MagoWorkspace();
-$harness = new Harness($cases, $map, $mago);
+$maps = RuleMap::byFixer();
 $known = new KnownFailures();
 
 if ($show) {
     [$fixer, $id] = explode(':', $selected[0] ?? '', 2) + [1 => ''];
-    $case = $cases->cases($fixer)[$id] ?? throw new InvalidArgumentException('No such case. Use fixer:case-id.');
+    $map = $maps[$fixer];
+    $mago = $map->workspace();
+    $cases = $map->cases();
     $entry = $map->entries[$fixer];
+    $case = $cases->cases($fixer)[$id] ?? throw new InvalidArgumentException('No such case. Use fixer:case-id.');
+    $php = $case->phpFor($entry);
     $result = match (true) {
         !$entry->status->isDone() => '(not done yet)',
-        [] === $entry->rules => $mago->format(['case' => $case->input], $case->php)['case'],
-        default => $mago->fix([$case->sourceName('case') => $case->input], $entry->php ?? $case->php, $entry->rules)[$case->sourceName('case')],
+        [] === $entry->rules => $mago->format(['case' => $case->input], $php)['case'],
+        default => $mago->fix([$case->sourceName('case') => $case->input], $php, $entry->rules)[$case->sourceName('case')],
     };
     if ([] !== $entry->rules && Status::Formatter === $entry->status) {
-        $result = $mago->format(['case' => $result], $case->php)['case'];
+        $result = $mago->format(['case' => $result], $php)['case'];
     }
     printf(
         "# input\n%s\n# expected%s\n%s\n# Mago\n%s\n",
@@ -59,12 +58,15 @@ if ($show) {
 }
 
 $differences = 0;
-foreach ([] === $selected ? array_keys($map->entries) : $selected as $fixer) {
-    if (!$map->entries[$fixer]->status->isDone()) {
+foreach ([] === $selected ? array_keys($maps) : $selected as $fixer) {
+    $map = $maps[$fixer];
+    $entry = $map->entries[$fixer];
+    if (!$entry->status->isDone()) {
         continue;
     }
 
-    $failures = $harness->failures($fixer);
+    $cases = $map->cases();
+    $failures = (new Harness($cases, $map, $map->workspace()))->failures($fixer);
     if ($update) {
         $known->write($fixer, $failures);
     }

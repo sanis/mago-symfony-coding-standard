@@ -10,9 +10,11 @@ use PhpCsFixer\FixerFactory;
 use PhpCsFixer\RuleSet\RuleSet;
 use PhpCsFixer\WhitespacesFixerConfig;
 
-/** What `@Symfony` and `@Symfony:risky` resolve to in the installed PHP-CS-Fixer. */
+/** What the selected sets resolve to in the installed PHP-CS-Fixer. */
 final class SymfonyRuleSet
 {
+    private const SYMFONY = ['@Symfony' => true, '@Symfony:risky' => true];
+
     /** Options whose list order changes the result. Every other list is a set. */
     private const ORDERED_OPTIONS = ['order', 'imports_order'];
 
@@ -22,9 +24,10 @@ final class SymfonyRuleSet
     /** @var array<string, array<array-key, mixed>|bool> */
     private readonly array $rules;
 
-    public function __construct()
+    /** @param array<string, bool|array<string, mixed>> $rules */
+    public function __construct(array $rules = self::SYMFONY)
     {
-        $set = new RuleSet(['@Symfony' => true, '@Symfony:risky' => true]);
+        $set = new RuleSet($rules);
         $this->rules = $set->getRules();
 
         $factory = (new FixerFactory())->registerBuiltInFixers();
@@ -34,6 +37,18 @@ final class SymfonyRuleSet
         }
 
         ksort($this->fixers);
+    }
+
+    public static function phpMigration(): self
+    {
+        // Symfony comes last so its options win for shared fixers.
+        return new self(['@PHP8x5Migration' => true, '@PHP8x5Migration:risky' => true, ...self::SYMFONY]);
+    }
+
+    /** @return list<string> */
+    public function additions(): array
+    {
+        return array_values(array_diff($this->names(), (new self())->names()));
     }
 
     /** @return list<string> */
@@ -48,7 +63,7 @@ final class SymfonyRuleSet
     }
 
     /**
-     * The options Symfony sets explicitly, without the fixer's defaults.
+     * The options the preset sets explicitly, without the fixer's defaults.
      *
      * @return array<array-key, mixed>
      */
@@ -60,10 +75,10 @@ final class SymfonyRuleSet
     }
 
     /**
-     * Whether an upstream test that configured the fixer this way ran it as Symfony does.
+     * Whether an upstream test that configured the fixer this way ran it as the preset does.
      *
      * @param array<array-key, mixed>|null $configuration
-     * @param array<string, mixed>         $options       options on top of Symfony's
+     * @param array<string, mixed>         $options       options on top of the preset's
      */
     public function isSymfonyConfiguration(string $name, ?array $configuration, array $options = []): bool
     {

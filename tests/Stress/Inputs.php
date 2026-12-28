@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Stress;
 
-use Sanis\MagoSymfony\Tests\Compatibility\CaseSet;
 use Sanis\MagoSymfony\Tests\Compatibility\HarnessCase;
+use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
 use Sanis\MagoSymfony\Tests\Integration\RealCodeTest;
 
 /**
@@ -30,15 +30,19 @@ final class Inputs
     /** @var array<string, string> what each source is, by name */
     public array $families = [];
 
+    public readonly ?string $preset;
+
     private int $number = 0;
 
     /** @param list<string> $fixers the rules, without `symfony/` */
     public function __construct(array $fixers)
     {
-        $cases = new CaseSet();
+        $maps = RuleMap::byFixer();
+        $preset = null;
         $variants = new Variants();
-        foreach (array_intersect($fixers, $cases->ruleSet->names()) as $fixer) {
-            $of = $cases->cases($fixer);
+        foreach (array_intersect($fixers, array_keys($maps)) as $fixer) {
+            $preset ??= $maps[$fixer]->preset;
+            $of = $maps[$fixer]->cases()->cases($fixer);
             $sources = [];
             foreach ($of as $case) {
                 foreach ([$case->input, $case->expected] as $code) {
@@ -59,9 +63,14 @@ final class Inputs
             }
         }
 
+        $this->preset = $preset;
         $all = [];
-        foreach ($cases->ruleSet->names() as $fixer) {
-            foreach ($cases->cases($fixer) as $case) {
+        foreach ($maps as $fixer => $map) {
+            if (null !== $map->preset && $map->preset !== $preset) {
+                continue;
+            }
+
+            foreach ($map->cases()->cases($fixer) as $case) {
                 $all[$case->input] = $all[$case->expected] = 'a case of some fixer';
             }
         }

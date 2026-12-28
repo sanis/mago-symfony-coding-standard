@@ -21,8 +21,8 @@ final class DocumentationTest extends TestCase
         }
 
         $written = array_map(
-            static fn (string $file): string => 'docs/rules/'.basename($file),
-            glob($root.'/docs/rules/*.md') ?: [],
+            static fn (string $file): string => substr($file, strlen($root) + 1),
+            [...(glob($root.'/docs/rules/*.md') ?: []), ...(glob($root.'/docs/sets/*.md') ?: [])],
         );
         self::assertSame([], array_diff($written, array_keys($files)), 'A group of rules is gone; delete its page.');
     }

@@ -27,9 +27,9 @@ final class Entry
     }
 
     /** Mago's formatter, with the settings in `config/mago.toml`. */
-    public static function formatter(string $note = ''): self
+    public static function formatter(string $note = '', ?string $php = null): self
     {
-        return new self(Status::Formatter, [], $note);
+        return new self(Status::Formatter, [], $note, php: $php);
     }
 
     /** A safe extension fix followed by the formatter. */
@@ -51,9 +51,9 @@ final class Entry
     }
 
     /** A rule of this extension, named after the PHP-CS-Fixer rule it ports. */
-    public static function extension(string $fixer, string $note = ''): self
+    public static function extension(string $fixer, string $note = '', ?string $php = null): self
     {
-        return new self(Status::Extension, ['symfony/'.$fixer], $note);
+        return new self(Status::Extension, ['symfony/'.$fixer], $note, php: $php);
     }
 
     /**

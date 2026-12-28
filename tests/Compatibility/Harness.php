@@ -231,8 +231,8 @@ final class Harness
     {
         $byPhp = [];
         foreach ($entries as $fixer => $entry) {
-            foreach ($this->byPhp($this->cases->cases($fixer), $entry->php) as $php => $cases) {
-                $byPhp[$php][$fixer] = array_values($cases);
+            foreach ($this->cases->cases($fixer) as $case) {
+                $byPhp[$case->phpFor($entry)][$fixer][] = $case;
             }
         }
 
@@ -280,22 +280,5 @@ final class Harness
         } catch (\ParseError) {
             return false;
         }
-    }
-
-    /**
-     * @param array<string, HarnessCase> $cases
-     * @param string|null                $minimum the lowest PHP version the rules run on
-     *
-     * @return array<string, array<string, HarnessCase>>
-     */
-    private function byPhp(array $cases, ?string $minimum = null): array
-    {
-        $groups = [];
-        foreach ($cases as $id => $case) {
-            $php = null !== $minimum && version_compare($minimum, $case->php, '>') ? $minimum : $case->php;
-            $groups[$php][$id] = $case;
-        }
-
-        return $groups;
     }
 }
