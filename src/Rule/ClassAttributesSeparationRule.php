@@ -49,6 +49,11 @@ final class ClassAttributesSeparationRule extends AbstractCodeRule
                     continue;
                 }
 
+                $previous = $tokens->previous($comment);
+                if ($lines > 0 && null !== $previous && $tokens->is($previous, ';', '}') && $tokens->lineEnd($previous) === $comment) {
+                    continue;
+                }
+
                 $newline = str_contains($space, "\r\n") ? "\r\n" : "\n";
                 $before = $tokens->all[$comment - 1]->text;
                 $indent = str_contains($space, "\n") ? $space : $before;

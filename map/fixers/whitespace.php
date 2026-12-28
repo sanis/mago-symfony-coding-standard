@@ -16,7 +16,7 @@ return [
     'line_ending' => Entry::formatter(),
     'linebreak_after_opening_tag' => Entry::formatter(),
     'method_argument_space' => Entry::formatter(),
-    'no_closing_tag' => Entry::finishedBy('symfony/no_closing_tag', 'Unlike PHP-CS-Fixer, preserve any output after the tag.'),
+    'no_closing_tag' => Entry::finishedBy('symfony/no_closing_tag', 'If only whitespace follows a standalone closing tag, the formatter can remove both the tag and that whitespace.'),
     'no_extra_blank_lines' => Entry::formatter(),
     'no_multiple_statements_per_line' => Entry::formatter(),
     'no_singleline_whitespace_before_semicolons' => Entry::formatter(),

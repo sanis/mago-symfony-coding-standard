@@ -22,6 +22,7 @@ final class FormatterRulesTest extends TestCase
             'attributes' => "<?php class X {\n    #[A]\n    /** Doc */ public static function f() {}\n\n    #[B]\n    /** Doc */\n\n    function g() {}\n}",
             'function' => "<?php\n/* free */ function f() {}",
             'mixed' => '<?php echo 1 ?> text',
+            'whitespace' => '<?php echo 1; ?> ',
             'template' => "#!script\n<?= 1 ?> text <?= 2 ?>",
             'echo' => '<?= $value ?>',
             'script' => "#!/usr/bin/env php\n<?php echo 1 ?>",
@@ -42,9 +43,28 @@ final class FormatterRulesTest extends TestCase
         self::assertSame("#!/usr/bin/env php\n<?php echo 1;", $fixed['script']);
         self::assertSame("#!/usr/bin/env php\n<?php /* license */", $fixed['empty']);
         self::assertSame("#!/usr/bin/env php\n<?= 1; // c", $fixed['shortScript']);
-        foreach (['function', 'mixed', 'template', 'halt'] as $key) {
+        foreach (['function', 'mixed', 'whitespace', 'template', 'halt'] as $key) {
             self::assertSame($sources[$key], $fixed[$key]);
         }
+    }
+
+    public function testTrailingMemberCommentsStaySeparateFromTheNextMethodAfterFormatting(): void
+    {
+        $sources = [
+            'interface' => "<?php interface I { public function a(); /** B. */\n\n    public function b(); }",
+            'abstract' => "<?php abstract class A { abstract function a(); /** B. */\n\n    function b() {} }",
+            'method' => "<?php class M { function a() {} /** B. */\n\n    public function b() {} }",
+            'property' => "<?php class P { public int \$a; /** B. */\n\n    function b() {} }",
+            'constant' => "<?php class C { const A = 1; /** B. */\n\n    function b() {} }",
+            'trait' => "<?php class T { use A; /** B. */\n\n    function b() {} }",
+            'adaptation' => "<?php class U { use A { a as alias; } /** B. */\n\n    function b() {} }",
+            'enum' => "<?php enum E { case A; /** B. */\n\n    function b() {} }",
+        ];
+        $mago = new MagoWorkspace();
+        $rules = ['symfony/class_attributes_separation', 'symfony/no_blank_lines_after_phpdoc'];
+        self::assertSame(array_fill_keys(array_keys($sources), 0), $mago->report($sources, '8.3', $rules));
+        [, $fights] = $mago->fixAndFormat($sources, '8.3', $rules);
+        self::assertSame([], $fights);
     }
 
     #[RequiresPhp('>= 8.4.0')]

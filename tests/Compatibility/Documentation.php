@@ -89,7 +89,7 @@ final class Documentation
             $note = $coverage->entry->note;
             $differences = $harness->differences($fixer);
             if ($differences > 0) {
-                $note = trim($note.' '.sprintf('Comments placed differently in %d %s.', $differences, 1 === $differences ? 'case' : 'cases'));
+                $note = trim($note.' '.sprintf('Formatted results differ in %d passing %s.', $differences, 1 === $differences ? 'case' : 'cases'));
             }
 
             $lines[] =

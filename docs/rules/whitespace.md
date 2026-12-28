@@ -20,8 +20,8 @@ does.
 | `line_ending` |  | done | formatter | 15 of 15 |  |  |
 | `linebreak_after_opening_tag` |  | done | formatter | 4 of 4 |  |  |
 | `method_argument_space` | `{"after_heredoc":true,"on_multiline":"ignore"}` | done | formatter | 43 of 43 |  |  |
-| `no_closing_tag` |  | done | `symfony/no_closing_tag` then formatter | 11 of 11 |  | Unlike PHP-CS-Fixer, preserve any output after the tag. |
-| `no_extra_blank_lines` | `{"tokens":["attribute","case","continue","curly_brace_block","default","extra","parenthesis_brace_block","square_brace_block","switch","throw","use"]}` | partial | formatter | 29 of 33 | 2 | Comments placed differently in 2 cases. |
+| `no_closing_tag` |  | done | `symfony/no_closing_tag` then formatter | 11 of 11 |  | If only whitespace follows a standalone closing tag, the formatter can remove both the tag and that whitespace. |
+| `no_extra_blank_lines` | `{"tokens":["attribute","case","continue","curly_brace_block","default","extra","parenthesis_brace_block","square_brace_block","switch","throw","use"]}` | partial | formatter | 29 of 33 | 2 | Formatted results differ in 2 passing cases. |
 | `no_multiple_statements_per_line` |  | done | formatter | 3 of 3 |  |  |
 | `no_singleline_whitespace_before_semicolons` |  | done | formatter | 6 of 6 |  |  |
 | `no_trailing_whitespace` |  | done | formatter | 14 of 14 |  |  |
