@@ -12,6 +12,8 @@ use Mago\Sdk\PHPVersion;
  */
 final class Operands
 {
+    private const NAMES = [T_VARIABLE, T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE, T_CLASS];
+
     private function __construct()
     {
     }
@@ -43,34 +45,33 @@ final class Operands
         }
 
         for ($i = $first; $i <= $last; ++$i) {
-            if ($tokens->is($i, ord('('), ord('`'), ord('='), T_INC, T_DEC, T_NEW, T_YIELD, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_EVAL, ...Tokens::COMPOUND_ASSIGNMENTS)) {
-                return true;
-            }
-
             if (null === $coalescing) {
+                if ($tokens->is($i, ord('('), ord('`'), ord('='), T_INC, T_DEC, T_NEW, T_YIELD, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_EVAL, ...Tokens::COMPOUND_ASSIGNMENTS)) {
+                    return true;
+                }
+
                 continue;
             }
 
             if (
-                $tokens->is($i, T_YIELD_FROM, T_PRINT, T_CLONE, T_STRING_CAST, ord('"'), T_START_HEREDOC, ord('.'), T_LINE, '|>')
-                || $tokens->is($i, T_IS_EQUAL, T_IS_NOT_EQUAL, ord('<'), ord('>'), T_IS_SMALLER_OR_EQUAL, T_IS_GREATER_OR_EQUAL, T_SPACESHIP)
-                || $tokens->is($i, ord('+'), ord('-'), ord('*'), ord('/'), ord('%'), T_POW, T_SL, T_SR, T_INT_CAST, T_DOUBLE_CAST)
-                || $tokens->is($i, ord('~'), ord('|'), ord('^'), T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG)
-                || $tokens->is($i, ord('$')) && !$tokens->is($tokens->next($i), ord('{'))
-                || $tokens->is($i, ord('{')) && !self::simpleName($tokens, $i, $first, $last)
+                $tokens->all[$i]->isIgnorable()
+                || $tokens->is($i, T_STATIC, T_DOUBLE_COLON, ...self::NAMES)
+                || $tokens->is($i, T_LNUMBER, T_DNUMBER, T_CONSTANT_ENCAPSED_STRING, T_FILE, T_DIR, T_FUNC_C, T_CLASS_C, T_METHOD_C, T_NS_C, T_TRAIT_C)
+                || $tokens->is($i, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL, ord(']'), ord('}'))
+                || $tokens->is($i, ord('[')) && $tokens->is($tokens->previous($i), ord(']'), ord('}'), ...self::NAMES)
+                || $tokens->is($i, ord('$')) && $tokens->is($tokens->next($i), ord('{'))
+                || $tokens->is($i, ord('{')) && self::simpleName($tokens, $i, $first, $last)
             ) {
+                continue;
+            }
+
+            if (!$tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR) || $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))) {
                 return true;
             }
 
-            if ($tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
-                $name = (int) $tokens->next($i);
-                if (
-                    $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
-                    || $tokens->is($name, T_VARIABLE)
-                    && ($tokens->is($i, T_NULLSAFE_OBJECT_OPERATOR) || !$tokens->is($tokens->next($name), ord(')')))
-                ) {
-                    return true;
-                }
+            $name = (int) $tokens->next($i);
+            if ($tokens->is($name, T_VARIABLE) && ($tokens->is($i, T_NULLSAFE_OBJECT_OPERATOR) || !$tokens->is($tokens->next($name), ord(')')))) {
+                return true;
             }
         }
 

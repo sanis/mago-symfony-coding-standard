@@ -210,6 +210,35 @@ final class PhpMigrationTest extends TestCase
         self::assertSame(['<?php $a->b ??= 1;'], $mago->fix(['<?php $a->b = $a->b ?? 1;'], '8.3', $rules));
     }
 
+    public function testCoalescingPreservesIteratorTraversalsAndWrites(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
+        $source = <<<'PHP'
+            <?php
+            $ids = new class implements \IteratorAggregate {
+                public int $count = 0;
+                public function getIterator(): \Traversable {
+                    yield ++$this->count;
+                }
+            };
+            $m = [1 => 'A', 2 => 'B'];
+            $read = isset($m[[...$ids][0]]) ? $m[[...$ids][0]] : null;
+            $reads = $ids->count;
+            $ids->count = 0;
+            $m[[...$ids][0]] = $m[[...$ids][0]] ?? null;
+
+            return [$read, $reads, $ids->count, $m[1] === $m[2]];
+            PHP;
+        $fixed = $mago->fix([$source], '8.3', $rules, safety: [])[0];
+        self::assertSame(['B', 2, 2, true], eval(substr($fixed, strlen('<?php'))));
+        self::assertSame([0], $mago->report([$source], '8.3', $rules));
+        self::assertSame(
+            ['<?php $m[$ids[0]] ??= [...$items]; $x = $m[C::KEY] ?? [...$items];'],
+            $mago->fix(['<?php $m[$ids[0]] = $m[$ids[0]] ?? [...$items]; $x = isset($m[C::KEY]) ? $m[C::KEY] : [...$items];'], '8.3', $rules),
+        );
+    }
+
     public function testCoalescingPreservesRepeatedNameAndOffsetConversions(): void
     {
         $mago = new MagoWorkspace(preset: 'php-migration');
@@ -218,6 +247,7 @@ final class PhpMigrationTest extends TestCase
             '$$key', '${$key}', '$a[$$key]', '$a[${C::$key}]', 'C::${$key}',
             '$obj->{$key}', '$obj->{NAME ?? $key}', '$a[$obj->$key]', '$a[$obj?->$key]',
             '$a[~$key]', '$a[(int) $key]', '$a[(float) $key]',
+            '$a[$keys[[...$ids][0]]]', '$a[$key ?? 0]', '$a[$key ? 1 : 2]',
         ];
         foreach (['==', '!=', '<>', '<', '>', '<=', '>=', '<=>'] as $operator) {
             $operands[] = '$a[$key '.$operator.' "x"]';
