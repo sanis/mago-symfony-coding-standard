@@ -37,7 +37,7 @@ if ($show) {
     $cases = $map->cases();
     $entry = $map->entries[$fixer];
     $case = $cases->cases($fixer)[$id] ?? throw new InvalidArgumentException('No such case. Use fixer:case-id.');
-    $php = null !== $entry->php && version_compare($entry->php, $case->php, '>') ? $entry->php : $case->php;
+    $php = $case->phpFor($entry);
     $result = match (true) {
         !$entry->status->isDone() => '(not done yet)',
         [] === $entry->rules => $mago->format(['case' => $case->input], $php)['case'],

@@ -14,7 +14,6 @@ use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
 use Sanis\MagoSymfony\CurrentFile;
-use Sanis\MagoSymfony\OptInRuleInterface;
 use Sanis\MagoSymfony\Rewrite\Code;
 use Sanis\MagoSymfony\Rewrite\Unfixable;
 
@@ -41,7 +40,7 @@ abstract class AbstractCodeRule implements Rule
             name: $this->name(),
             description: $this->message(),
             defaultLevel: Level::Warning,
-            defaultEnabled: !$this instanceof OptInRuleInterface,
+            defaultEnabled: true,
             targets: [NodeKind::Program],
         );
     }

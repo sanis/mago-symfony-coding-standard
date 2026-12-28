@@ -56,7 +56,7 @@ abstract class AbstractShortOperatorRule extends AbstractTokenRule
                 || null === $leftLast
                 || null === $rightFirst
                 || null === $rightLast
-                || Operands::hasSideEffects($tokens, $start, $end, yieldFrom: '??' === $symbol)
+                || Operands::hasSideEffects($tokens, $start, $end, '??' === $symbol ? $file->phpVersion : null)
             ) {
                 continue;
             }

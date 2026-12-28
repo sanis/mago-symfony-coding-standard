@@ -54,31 +54,22 @@ final class CompatibilityTest extends TestCase
         self::assertSame([], (new Harness($cases, new RuleMap(), $mago))->failures('no_superfluous_phpdoc_tags'));
     }
 
+    public function testCaseAndRuleVersionRequirementsBothApply(): void
+    {
+        $case = new HarnessCase('default', '<?php', '<?php', '8.4', false);
+        self::assertSame('8.4', $case->phpFor(Entry::formatter()));
+        self::assertSame('8.4', $case->phpFor(Entry::formatter(php: '8.2')));
+        self::assertSame('8.5', $case->phpFor(Entry::formatter(php: '8.5')));
+    }
+
     public function testTrimArraySpacesAndTheFormatterSettle(): void
     {
-        $sources = [];
-        foreach (self::map('trim_array_spaces')->cases()->cases('trim_array_spaces') as $case) {
-            $sources[$case->php][] = $case->input;
-            $sources[$case->php][] = $case->expected;
-        }
-
-        foreach ($sources as $php => $group) {
-            [, $fights] = (new MagoWorkspace())->fixAndFormat($group, (string) $php, ['symfony/trim_array_spaces']);
-            self::assertSame([], $fights);
-        }
+        $this->assertSettles('trim_array_spaces', ['symfony/trim_array_spaces']);
     }
 
     public function testDestructuringAndTheFormatterSettle(): void
     {
-        $map = self::map('list_syntax');
-        $sources = [];
-        foreach ($map->cases()->cases('list_syntax') as $case) {
-            $sources[] = $case->input;
-            $sources[] = $case->expected;
-        }
-
-        [, $fights] = $map->workspace()->fixAndFormat($sources, '8.1', ['symfony/list_syntax', 'symfony/trim_array_spaces']);
-        self::assertSame([], $fights);
+        $this->assertSettles('list_syntax', ['symfony/list_syntax', 'symfony/trim_array_spaces']);
     }
 
     public function testEveryListedCaseStillExists(): void
@@ -160,7 +151,7 @@ final class CompatibilityTest extends TestCase
             );
             $groups = [];
             foreach (array_values($passing) as $i => $case) {
-                $groups[$entry->php ?? $case->php]["case-$i"] = $case;
+                $groups[$case->phpFor($entry)]["case-$i"] = $case;
             }
 
             $unfixed = 0;
@@ -184,6 +175,23 @@ final class CompatibilityTest extends TestCase
         }
 
         self::assertSame([], $misrecorded);
+    }
+
+    /** @param list<string> $rules */
+    private function assertSettles(string $fixer, array $rules): void
+    {
+        $map = self::map($fixer);
+        $sources = [];
+        foreach ($map->cases()->cases($fixer) as $case) {
+            $php = $case->phpFor($map->entries[$fixer]);
+            $sources[$php][] = $case->input;
+            $sources[$php][] = $case->expected;
+        }
+
+        foreach ($sources as $php => $group) {
+            [, $fights] = $map->workspace()->fixAndFormat($group, (string) $php, $rules);
+            self::assertSame([], $fights);
+        }
     }
 
     /**

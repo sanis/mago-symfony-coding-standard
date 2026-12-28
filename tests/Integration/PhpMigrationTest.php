@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
+use Sanis\MagoSymfony\Tests\Stress\Inputs;
 
 final class PhpMigrationTest extends TestCase
 {
@@ -93,9 +95,155 @@ final class PhpMigrationTest extends TestCase
         $shadowed = '<?php namespace Example; use function Other\\getrandmax; rand();';
         self::assertSame([0, 0], $mago->report([$source, $shadowed], '8.2', $rules));
         self::assertSame(
-            ['<?php random_int(0, getrandmax()); \\random_int(1, 2); srand();'],
-            $mago->fix(['<?php mt_rand(); \\rand(1, 2); mt_srand();'], '8.2', $rules),
+            ['<?php random_int(0, getrandmax()); \\random_int(1, 2); random_int($min, $max); srand();'],
+            $mago->fix(['<?php rand(); \\rand(1, 2); mt_rand($min, $max); mt_srand();'], '8.2', $rules),
         );
+    }
+
+    public function testRandomCallsKeepReversedBoundsAndNamespaceBindings(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/random_api_migration'];
+        $sources = [
+            '<?php rand(10, 1); \\rand(-1, -2); mt_rand((+1_000), 0xff); \\mt_rand(0o10, 0b11);',
+            '<?php namespace A { function random_int($a, $b) {} } namespace a { rand(1, 5); mt_rand(1, 5); }',
+            '<?php namespace A; rand(1, 5); mt_srand(); namespace A; function rand() {} function srand() {}',
+            '<?php namespace A { function getrandmax() {} } namespace A { rand(); mt_getrandmax(); }',
+            '<?php namespace A; function mt_rand() {} function mt_srand() {} function mt_getrandmax() {} namespace A; mt_rand(1, 2); mt_srand(); mt_getrandmax();',
+        ];
+        self::assertSame([0, 0, 0, 0, 0], $mago->report($sources, '8.2', $rules));
+
+        $prefix = '<?php namespace A { use function Other\\random_int; } namespace B { function random_int() {} } namespace A { ';
+        self::assertSame(
+            [$prefix.'random_int(1, 2); } namespace B { \\random_int(0, \\getrandmax()); }'],
+            $mago->fix([$prefix.'rand(1, 2); } namespace B { \\rand(); }'], '8.2', $rules),
+        );
+    }
+
+    public function testEachNestedPatternIsOneFix(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/list_syntax'];
+        $plain = '<?php list($a, list($b, list($c))) = $row; foreach ($rows as list($x, list($y))) {}';
+        self::assertSame([2], $mago->report([$plain], '8.2', $rules));
+
+        $inner = <<<'PHP'
+            <?php
+            list($a,
+                // @mago-ignore lint:symfony/list_syntax
+                list($b)) = $row;
+            PHP;
+        $converted = <<<'PHP'
+            <?php
+            [$a,
+                [$b]] = $row;
+            PHP;
+        $outer = <<<'PHP'
+            <?php
+            foreach ($rows as
+                // @mago-ignore lint:symfony/list_syntax
+                list($x,
+                    list($y))) {}
+            PHP;
+        [$fixed, $assignment, $loop] = $mago->fix([$plain, $inner, $outer], '8.2', $rules);
+        self::assertSame('<?php [$a, [$b, [$c]]] = $row; foreach ($rows as [$x, [$y]]) {}', $fixed);
+        self::assertSame($converted, $assignment);
+        self::assertSame($outer, $loop);
+    }
+
+    public function testCoalescingKeepsObservableReadsAndWrites(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
+        $source = <<<'PHP'
+            <?php
+            $a[print 'x'] = $a[print 'x'] ?? 1;
+            $x = isset($a[print 'x']) ? $a[print 'x'] : null;
+            PHP;
+        self::assertSame([0], $mago->report([$source], '8.1', $rules));
+        $hooks = <<<'PHP'
+            <?php
+            class Cursor {
+                public int $value { get => $this->value++; set { $this->value = $value; } }
+                public function read($a) {
+                    $this->value = $this->value ?? 1;
+                    $a[$this->value] = $a[$this->value] ?? 1;
+                    return isset($a[$this?->value]) ? $a[$this?->value] : null;
+                }
+            }
+            PHP;
+        self::assertSame([0], $mago->report([$hooks], '8.4', $rules));
+        self::assertSame(['<?php $a->b ??= 1;'], $mago->fix(['<?php $a->b = $a->b ?? 1;'], '8.3', $rules));
+    }
+
+    public function testArrowFunctionsKeepLineCommentTerminators(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        foreach (["// note\n", "# note\r\n"] as $comment) {
+            self::assertSame(
+                ['<?php $f = fn () '.$comment.'=> $x;'],
+                $mago->fix(['<?php $f = function () '.$comment.'use ($x){ return $x; };'], '8.2', ['symfony/use_arrow_functions']),
+            );
+        }
+    }
+
+    public function testArrowFunctionsLeaveIndirectCapturesAndConstantExpressionsAlone(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/use_arrow_functions'];
+        $indirect = <<<'PHP'
+            <?php
+            namespace A;
+            use function compact as collect;
+            $a = function () use ($x) { return get_defined_vars(); };
+            $b = function () use ($x) { return \GET_DEFINED_VARS(); };
+            $c = function () use ($x) { return compact('x'); };
+            $d = function () use ($x) { return \compact('x'); };
+            $e = function () { return "${x}"; };
+            $f = function () use ($x) { return collect('x'); };
+            PHP;
+        $constants = <<<'PHP'
+            <?php
+            const F = static function () { return 1; };
+            class C {
+                const CALLBACKS = [static function () { return 2; }];
+                public Closure $callback = static function () { return 3; };
+                public function run($callbacks = [static function () { return 4; }]) {}
+            }
+            PHP;
+        self::assertSame([0, 0], $mago->report([$indirect, $constants], '8.5', $rules));
+    }
+
+    public function testReadonlyChecksTheWholeDeclaration(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/phpdoc_readonly_class_comment_to_keyword'];
+        $sources = [
+            '<?php /** @readonly */ class A { public string $name { get => $this->name; } }',
+            '<?php /** @readonly */ class A { public function __construct(public string $name { set => trim($value); }) {} }',
+            '<?php /** @readonly */ class A { public function __construct(public int &$n) {} }',
+            '<?php /** @readonly */ class A { public int $a, $b = 2; }',
+            '<?php class B {} /** @readonly */ class A extends B {}',
+            '<?php /** @readonly */ class A {} class B extends A {}',
+            '<?php trait T { public int $n; } /** @readonly */ class A { use T; }',
+            '<?php #[AllowDynamicProperties] /** @readonly */ final class A {}',
+            '<?php /** @readonly */ #[AllowDynamicProperties] class A {}',
+        ];
+        self::assertSame(array_fill_keys(array_keys($sources), 0), $mago->report($sources, '8.4', $rules));
+        self::assertSame(
+            ['<?php readonly  class A {}'],
+            $mago->fix(['<?php readonly /** @readonly */ class A {}'], '8.4', $rules),
+        );
+    }
+
+    #[RequiresPhp('>= 8.5.0')]
+    public function testStressIncludesMigrationCasesAloneAndTogether(): void
+    {
+        $inputs = new Inputs(['long_to_shorthand_operator', 'use_arrow_functions']);
+        self::assertSame('php-migration', $inputs->preset);
+        self::assertContains('<?php foo(function(){return 1;});', $inputs->ofRule['use_arrow_functions']);
+        self::assertContains('<?php foo(function(){return 1;});', $inputs->common);
+        self::assertNotEmpty($inputs->ofRule['long_to_shorthand_operator']);
     }
 
     public function testNoReportForUnsafeRewrites(): void

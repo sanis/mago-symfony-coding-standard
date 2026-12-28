@@ -60,7 +60,7 @@ final class TernaryToNullCoalescingRule extends AbstractTokenRule implements Opt
                 || $tokens->is($first, '(')
                 || $first === $last
                 && '$this' === $tokens->all[$first]->text
-                || Operands::hasSideEffects($tokens, $open + 1, $close - 1)
+                || Operands::hasSideEffects($tokens, $open + 1, $close - 1, $file->phpVersion)
                 || !Operands::equal($tokens, $open + 1, $close - 1, $first, $last)
             ) {
                 continue;

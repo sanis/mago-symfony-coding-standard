@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Reporting\Safety;
+use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
@@ -83,10 +84,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
                     continue;
                 }
 
-                if ($tokens->is($start - 1, T_WHITESPACE)) {
-                    --$start;
-                }
-
+                $rewrite->deleteWhitespaceBefore($start);
                 for ($i = $start; $i <= $last; ++$i) {
                     if ($tokens->is($i, '&', T_COMMENT, T_DOC_COMMENT)) {
                         continue 2;
@@ -106,11 +104,12 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
 
             for ($i = $return + 1; $i < $end; ++$i) {
                 if (
-                    $tokens->is($i, '{', ';')
+                    $tokens->is($i, '{', ';', T_DOLLAR_OPEN_CURLY_BRACES)
                     || $tokens->is($i, T_VARIABLE)
                     && !isset($locals[$tokens->all[$i]->text])
                     || null !== $use
                     && FunctionBodies::isIndirect($tokens, $i)
+                    || $this->readsLocals($tokens, $file, $i)
                 ) {
                     continue 2;
                 }
@@ -130,6 +129,22 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
         }
     }
 
+    private function readsLocals(Tokens $tokens, SourceFile $file, int $index): bool
+    {
+        if (!$tokens->is($index, T_STRING, T_NAME_FULLY_QUALIFIED, T_NAME_RELATIVE) || !$tokens->is($tokens->next($index), '(')) {
+            return false;
+        }
+
+        $token = $tokens->all[$index];
+        $resolved = $file->getResolvedName(new Span($token->pos, $token->pos + strlen($token->text)));
+        $name = $resolved?->imported ? $resolved->name : $token->text;
+        if ($token->is(T_NAME_RELATIVE)) {
+            $name = substr($token->text, strlen('namespace\\'));
+        }
+
+        return in_array(strtolower(ltrim($name, '\\')), ['compact', 'get_defined_vars'], true);
+    }
+
     private function canReplace(Tokens $tokens, Nodes $nodes, Node $closure, int $first): bool
     {
         // An arrow can swallow the next operator. It also needs parentheses after a pipe.
@@ -139,7 +154,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
         }
 
         for ($parent = $nodes->parent($closure); null !== $parent; $parent = $nodes->parent($parent)) {
-            if (NodeKind::Attribute === $parent->kind) {
+            if (in_array($parent->kind, [NodeKind::Attribute, NodeKind::Constant, NodeKind::ClassLikeConstant, NodeKind::PropertyConcreteItem, NodeKind::FunctionLikeParameterDefaultValue, NodeKind::EnumCase], true)) {
                 return false;
             }
 

@@ -113,6 +113,23 @@ final class GlobalFunctionCalls
         return false;
     }
 
+    public function declaresInNamespace(int $index, string ...$functions): bool
+    {
+        $names = CurrentFile::declarations($this->tokens);
+        $namespace = $names->namespaceAt($index);
+        if (null === $namespace) {
+            return false;
+        }
+
+        foreach ($this->declarations as [$at, $declared]) {
+            if (in_array($declared, $functions, true) && 0 === strcasecmp($namespace, (string) $names->namespaceAt($at))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function analyse(): void
     {
         $tokens = $this->tokens;

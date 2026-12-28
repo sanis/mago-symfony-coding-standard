@@ -6,11 +6,14 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Safety;
+use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
-use Sanis\MagoSymfony\PhpDoc\Declarations;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
+use Sanis\MagoSymfony\Syntax\ClassLike;
+use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -43,28 +46,32 @@ final class PhpdocReadonlyClassCommentToKeywordRule extends AbstractTokenRule im
             return;
         }
 
-        foreach ($tokens->all as $index => $token) {
-            if (!$token->is(T_DOC_COMMENT) || !str_contains($token->text, '@readonly')) {
+        if (!str_contains($file->contents, '@readonly')) {
+            return;
+        }
+
+        foreach (CurrentFile::classElements($tokens)->all as $class) {
+            if (T_CLASS !== $class->kind || null === $class->name) {
                 continue;
             }
 
-            $class = Declarations::after($tokens, $index);
-            if (null === $class || !$tokens->is($class, T_CLASS)) {
-                continue;
-            }
-
-            $readonly = false;
-            for ($i = $index + 1; $i < $class; ++$i) {
-                if ($tokens->is($i, T_ATTRIBUTE)) {
-                    continue 2;
+            $index = null;
+            for ($i = $class->keyword - 1; $i >= 0; --$i) {
+                if ($tokens->is($i, T_DOC_COMMENT)) {
+                    $index ??= $i;
+                } elseif (!$tokens->is($i, T_WHITESPACE, T_COMMENT, T_ABSTRACT, T_FINAL, T_READONLY)) {
+                    break;
                 }
-
-                $readonly = $readonly || $tokens->is($i, T_READONLY);
             }
 
-            $doc = new DocBlock($token->text);
+            if (null === $index || $tokens->is($i, ']')) {
+                continue;
+            }
+
+            $readonly = in_array('readonly', $class->modifiers, true);
+            $doc = new DocBlock($tokens->all[$index]->text);
             $tags = $doc->getAnnotationsOfType(['readonly']);
-            if ([] === $tags || !$readonly && !$this->allowsReadonly($tokens, $class)) {
+            if ([] === $tags || !$readonly && !$this->allowsReadonly($tokens, $file, $class)) {
                 continue;
             }
 
@@ -75,56 +82,50 @@ final class PhpdocReadonlyClassCommentToKeywordRule extends AbstractTokenRule im
             $rewrite = new Rewrite($tokens);
             $rewrite->replace($index, $doc->getContent());
             if (!$readonly) {
-                $rewrite->prepend($class, 'readonly ');
+                $rewrite->prepend($class->keyword, 'readonly ');
             }
 
             yield $index => $rewrite;
         }
     }
 
-    /** PHP rejects untyped or static properties and property defaults in readonly classes. */
-    private function allowsReadonly(Tokens $tokens, int $class): bool
+    private function allowsReadonly(Tokens $tokens, SourceFile $file, ClassLike $class): bool
     {
-        $open = $tokens->nextOf($class, '{');
-        if (null === $open || null === ($end = $tokens->blockEnd($open))) {
+        if (null !== $class->extends || $class->has(ClassMember::TRAIT_USE)) {
             return false;
         }
 
-        $static = false;
-        $parametersEnd = $open;
-        for ($i = $open + 1; $i < $end; ++$i) {
-            if ($tokens->is($i, T_PUBLIC, T_PRIVATE, T_PROTECTED)) {
-                // An untyped promoted property is invalid in a readonly class too.
-                $next = $tokens->next($i);
-                if (null !== $next && $tokens->is($next, '&')) {
-                    $next = $tokens->next($next);
-                }
-
-                if ($tokens->is($next, T_VARIABLE)) {
+        foreach ($file->getNodes(NodeKind::Extends) as $extends) {
+            $parent = $file->getFirstDescendant($extends, NodeKind::Identifier);
+            if (null !== $parent) {
+                $name = $file->getResolvedName($parent)->name ?? $file->getText($parent);
+                if (str_ends_with(strtolower('\\'.$name), strtolower('\\'.$class->name))) {
                     return false;
                 }
             }
+        }
 
-            if ($tokens->is($i, '(') && $i > $parametersEnd) {
-                // Defaults on parameters (including promoted ones) are allowed.
-                $parametersEnd = $tokens->blockEnd($i) ?? $i;
-            } elseif ($tokens->is($i, '[', T_ATTRIBUTE, '{')) {
-                $static = $static && !$tokens->is($i, '{');
-                $i = $tokens->blockEnd($i) ?? $end;
-            } elseif ($tokens->is($i, T_STATIC)) {
-                $static = true;
-            } elseif ($tokens->is($i, ';')) {
-                $static = false;
-            } elseif (
-                $i > $parametersEnd
-                && $tokens->is($i, T_VARIABLE)
-                && (
-                    $static
-                    || $tokens->is($tokens->previous($i), T_VAR, T_READONLY, T_FINAL)
-                    || $tokens->is($tokens->next($i), '=')
-                )
-            ) {
+        foreach ($file->getNodes(NodeKind::PropertyHook) as $hook) {
+            if ($hook->span->start > $tokens->all[$class->open]->pos && $hook->span->end <= $tokens->all[$class->close]->pos) {
                 return false;
+            }
+        }
+
+        foreach ($class->members as $member) {
+            if (ClassMember::PROMOTED_PROPERTY === $member->kind) {
+                if (null === $member->type || $tokens->is($tokens->previous($member->keyword), '&')) {
+                    return false;
+                }
+            } elseif (ClassMember::PROPERTY === $member->kind) {
+                if (null === $member->type || null !== $member->modifier('static')) {
+                    return false;
+                }
+
+                for ($i = $member->keyword; $i < $member->end; ++$i) {
+                    if ($tokens->is($i, '=')) {
+                        return false;
+                    }
+                }
             }
         }
 

@@ -34,22 +34,31 @@ final class ListSyntaxRule extends AbstractTokenRule implements OptInRuleInterfa
             return;
         }
 
-        foreach ($tokens->all as $index => $token) {
-            if (!$token->is(T_LIST)) {
-                continue;
-            }
-
-            $open = $tokens->next($index);
-            if (null === $open || !$tokens->is($open, '(') || null === ($close = $tokens->blockEnd($open))) {
+        for ($index = 0, $count = count($tokens->all); $index < $count; ++$index) {
+            if (!$tokens->is($index, T_LIST)) {
                 continue;
             }
 
             $rewrite = new Rewrite($tokens);
-            $rewrite->delete($index);
-            $rewrite->replace($open, '[');
-            $rewrite->replace($close, ']');
+            $end = $index;
+            for ($i = $index; $i <= $end; ++$i) {
+                if (!$tokens->is($i, T_LIST)) {
+                    continue;
+                }
+
+                $open = $tokens->next($i);
+                if (null === $open || !$tokens->is($open, '(') || null === ($close = $tokens->blockEnd($open))) {
+                    return;
+                }
+
+                $end = max($end, $close);
+                $rewrite->delete($i);
+                $rewrite->replace($open, '[');
+                $rewrite->replace($close, ']');
+            }
 
             yield $index => $rewrite;
+            $index = $end;
         }
     }
 }
