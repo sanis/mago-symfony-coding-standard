@@ -98,7 +98,11 @@ final class TernaryToNullCoalescingRule extends AbstractTokenRule implements Opt
         $literal = ltrim($tokens->all[$key]->text, 'bB');
         $value = substr($literal, 1, -1);
 
-        return !is_numeric($value) && 1 === preg_match('/^\s*[+-]?[0-9]/', $value)
-            || '"' === $literal[0] && 1 === preg_match('/^\s*[+-]?\\\\[0-7xXunrtvf]/', $value);
+        return (
+            !is_numeric($value)
+            && 1 === preg_match('/^\s*[+-]?[0-9]/', $value)
+                || '"' === $literal[0]
+                && 1 === preg_match('/^\s*[+-]?\\\\[0-7xXunrtvf]/', $value)
+        );
     }
 }

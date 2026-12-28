@@ -62,9 +62,12 @@ final class Operands
                 || $tokens->is($i, T_STATIC, T_DOUBLE_COLON, ...self::NAMES)
                 || $tokens->is($i, T_LNUMBER, T_DNUMBER, T_CONSTANT_ENCAPSED_STRING, T_FILE, T_DIR, T_FUNC_C, T_CLASS_C, T_METHOD_C, T_NS_C, T_TRAIT_C)
                 || $tokens->is($i, T_IS_IDENTICAL, T_IS_NOT_IDENTICAL, ord(']'), ord('}'))
-                || $tokens->is($i, ord('[')) && $tokens->is($tokens->previous($i), ord(']'), ord('}'), ...self::NAMES)
-                || $tokens->is($i, ord('$')) && $tokens->is($tokens->next($i), ord('{'))
-                || $tokens->is($i, ord('{')) && self::simpleName($tokens, $i, $first, $last)
+                || $tokens->is($i, ord('['))
+                && $tokens->is($tokens->previous($i), ord(']'), ord('}'), ...self::NAMES)
+                || $tokens->is($i, ord('$'))
+                && $tokens->is($tokens->next($i), ord('{'))
+                || $tokens->is($i, ord('{'))
+                && self::simpleName($tokens, $i, $first, $last)
             ) {
                 continue;
             }

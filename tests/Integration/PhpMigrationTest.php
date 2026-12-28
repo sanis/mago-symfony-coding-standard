@@ -119,10 +119,14 @@ final class PhpMigrationTest extends TestCase
                 $prefix.'random_int(1, 2); } namespace B { \\rand(); }',
                 '<?php namespace B { function random_int() {} \\random_int(0, \\getrandmax()); }',
             ],
-            $mago->fix([
-                $prefix.'rand(1, 2); } namespace B { \\rand(); }',
-                '<?php namespace B { function random_int() {} \\rand(); }',
-            ], '8.2', $rules),
+            $mago->fix(
+                [
+                    $prefix.'rand(1, 2); } namespace B { \\rand(); }',
+                    '<?php namespace B { function random_int() {} \\rand(); }',
+                ],
+                '8.2',
+                $rules,
+            ),
         );
     }
 
@@ -331,12 +335,30 @@ final class PhpMigrationTest extends TestCase
         $mago = new MagoWorkspace(preset: 'php-migration');
         $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
         $operands = [
-            '$GLOBALS[$key]', '$GLOBALS["name"]', '$GLOBALS[$key][0]', '$a[$GLOBALS[$key]]',
-            '${"GLOB\x41LS"}[$key]', '$a[${"GLOBALS"}[$key]]', '${"ordinary"}', '${1}', 'C::${"name"}',
-            '$$key', '${$key}', '$a[$$key]', '$a[${C::$key}]', 'C::${$key}',
-            '$obj->{$key}', '$obj->{NAME ?? $key}', '$a[$obj->$key]', '$a[$obj?->$key]',
-            '$a[~$key]', '$a[(int) $key]', '$a[(float) $key]',
-            '$a[$keys[[...$ids][0]]]', '$a[$key ?? 0]', '$a[$key ? 1 : 2]',
+            '$GLOBALS[$key]',
+            '$GLOBALS["name"]',
+            '$GLOBALS[$key][0]',
+            '$a[$GLOBALS[$key]]',
+            '${"GLOB\x41LS"}[$key]',
+            '$a[${"GLOBALS"}[$key]]',
+            '${"ordinary"}',
+            '${1}',
+            'C::${"name"}',
+            '$$key',
+            '${$key}',
+            '$a[$$key]',
+            '$a[${C::$key}]',
+            'C::${$key}',
+            '$obj->{$key}',
+            '$obj->{NAME ?? $key}',
+            '$a[$obj->$key]',
+            '$a[$obj?->$key]',
+            '$a[~$key]',
+            '$a[(int) $key]',
+            '$a[(float) $key]',
+            '$a[$keys[[...$ids][0]]]',
+            '$a[$key ?? 0]',
+            '$a[$key ? 1 : 2]',
         ];
         foreach (['==', '!=', '<>', '<', '>', '<=', '>=', '<=>'] as $operator) {
             $operands[] = '$a[$key '.$operator.' "x"]';
@@ -375,10 +397,14 @@ final class PhpMigrationTest extends TestCase
                 '<?php $f = fn ($name) => "Hi {$name}" ?>',
                 '<?php $f = fn () => "$name;$name";',
             ],
-            $mago->fix([
-                '<?php $f = function ($name) { return "Hi {$name}"; } ?>',
-                '<?php $f = function () use ($name) { return "$name;$name"; };',
-            ], '8.2', $rules),
+            $mago->fix(
+                [
+                    '<?php $f = function ($name) { return "Hi {$name}"; } ?>',
+                    '<?php $f = function () use ($name) { return "$name;$name"; };',
+                ],
+                '8.2',
+                $rules,
+            ),
         );
     }
 

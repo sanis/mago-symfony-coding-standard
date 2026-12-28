@@ -117,7 +117,10 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
                     || $tokens->is($i, T_VARIABLE)
                     && !isset($locals[$tokens->all[$i]->text])
                     && !in_array($tokens->all[$i]->text, FunctionBodies::SUPERGLOBALS, true)
-                    && (!$tokens->is($tokens->previous($i), T_DOUBLE_COLON) || $tokens->is($tokens->next($i), '('))
+                    && (
+                        !$tokens->is($tokens->previous($i), T_DOUBLE_COLON)
+                        || $tokens->is($tokens->next($i), '(')
+                    )
                     || null !== $use
                     && FunctionBodies::isIndirect($tokens, $i)
                     || $this->readsLocals($tokens, $file, $i)
