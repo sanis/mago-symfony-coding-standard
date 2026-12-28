@@ -14,8 +14,6 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
  */
 final class CaseSet
 {
-    public readonly SymfonyRuleSet $ruleSet;
-
     public readonly PhpCsFixerOracle $oracle;
 
     private readonly CaseExtractor $extractor;
@@ -26,8 +24,8 @@ final class CaseSet
     /** @param array<string, mixed> $options options on top of Symfony's, for a run with an option of the extension */
     public function __construct(
         private readonly array $options = [],
+        public readonly SymfonyRuleSet $ruleSet = new SymfonyRuleSet(),
     ) {
-        $this->ruleSet = new SymfonyRuleSet();
         $this->oracle = new PhpCsFixerOracle($this->ruleSet);
         $this->extractor = new CaseExtractor();
     }

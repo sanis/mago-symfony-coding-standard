@@ -16,12 +16,14 @@ use PHPUnit\Framework\TestCase;
 #[RequiresPhp('>= 8.5.0')]
 final class CompatibilityTest extends TestCase
 {
-    private static ?CaseSet $cases = null;
+    /** @var array<string, RuleMap> */
+    private static array $maps = [];
 
     /** @return iterable<string, array{string}> */
     public static function coveredFixers(): iterable
     {
-        foreach ((new RuleMap())->entries as $fixer => $entry) {
+        foreach (RuleMap::byFixer() as $fixer => $map) {
+            $entry = $map->entries[$fixer];
             if ($entry->status->isDone()) {
                 yield $fixer => [$fixer];
             }
@@ -55,7 +57,7 @@ final class CompatibilityTest extends TestCase
     public function testTrimArraySpacesAndTheFormatterSettle(): void
     {
         $sources = [];
-        foreach (self::cases()->cases('trim_array_spaces') as $case) {
+        foreach (self::map('trim_array_spaces')->cases()->cases('trim_array_spaces') as $case) {
             $sources[$case->php][] = $case->input;
             $sources[$case->php][] = $case->expected;
         }
@@ -69,12 +71,12 @@ final class CompatibilityTest extends TestCase
     public function testEveryListedCaseStillExists(): void
     {
         $known = new KnownFailures();
-        $map = new RuleMap();
         foreach ($known->fixers() as $fixer) {
+            $map = self::map($fixer);
             self::assertTrue($map->entries[$fixer]->status->isDone(), sprintf('%s has a list but nothing covers it.', $fixer));
             self::assertSame(
                 [],
-                array_keys(array_diff_key($known->read($fixer), self::cases()->cases($fixer))),
+                array_keys(array_diff_key($known->read($fixer), $map->cases()->cases($fixer))),
                 sprintf('%s lists cases that are no longer extracted.', $fixer),
             );
         }
@@ -110,13 +112,14 @@ final class CompatibilityTest extends TestCase
 
     public function testRulesThatOnlyReportDoNotBreakCodeWhenTheirFixesRun(): void
     {
-        $harness = new Harness(self::cases(), new RuleMap());
         $broken = [];
-        foreach ((new RuleMap())->entries as $fixer => $entry) {
+        foreach (RuleMap::byFixer() as $fixer => $map) {
+            $entry = $map->entries[$fixer];
             if (Status::Builtin !== $entry->status || $entry->fixes) {
                 continue;
             }
 
+            $harness = new Harness($map->cases(), $map, $map->workspace());
             $failures = $harness->failuresWith($fixer, Entry::builtin(implode(' ', $entry->rules), '', $entry->php));
 
             foreach (array_keys($failures, Harness::BROKEN, true) as $id) {
@@ -130,15 +133,16 @@ final class CompatibilityTest extends TestCase
     /** The fixes the map says need `--potentially-unsafe` are the ones that do. */
     public function testFixSafetyIsRecorded(): void
     {
-        $mago = new MagoWorkspace();
         $misrecorded = [];
-        foreach ((new RuleMap())->entries as $fixer => $entry) {
+        foreach (RuleMap::byFixer() as $fixer => $map) {
+            $entry = $map->entries[$fixer];
             if (Status::Builtin !== $entry->status || !$entry->fixes) {
                 continue;
             }
 
+            $mago = $map->workspace();
             $passing = array_filter(
-                array_diff_key(self::cases()->cases($fixer), (new KnownFailures())->read($fixer)),
+                array_diff_key($map->cases()->cases($fixer), (new KnownFailures())->read($fixer)),
                 static fn (HarnessCase $case): bool => $case->changes(),
             );
             $groups = [];
@@ -155,7 +159,7 @@ final class CompatibilityTest extends TestCase
                     safety: [],
                 );
                 foreach ($cases as $name => $case) {
-                    if (!self::cases()->oracle->acceptsBuiltinFix($fixer, $case, $fixed[$name])) {
+                    if (!$map->cases()->oracle->acceptsBuiltinFix($fixer, $case, $fixed[$name])) {
                         ++$unfixed;
                     }
                 }
@@ -178,8 +182,8 @@ final class CompatibilityTest extends TestCase
     {
         static $found = [];
         static $tried = [];
-        $map = new RuleMap();
-        $harness = new Harness(self::cases(), $map);
+        $map = self::map($fixer);
+        $harness = new Harness($map->cases(), $map, $map->workspace());
         foreach ($map->groups as $group => $entries) {
             if (isset($entries[$fixer]) && !isset($tried[$group])) {
                 $tried[$group] = true;
@@ -194,8 +198,12 @@ final class CompatibilityTest extends TestCase
         return $found[$fixer] ?? $harness->failures($fixer);
     }
 
-    private static function cases(): CaseSet
+    private static function map(string $fixer): RuleMap
     {
-        return self::$cases ??= new CaseSet();
+        if ([] === self::$maps) {
+            self::$maps = RuleMap::byFixer();
+        }
+
+        return self::$maps[$fixer];
     }
 }

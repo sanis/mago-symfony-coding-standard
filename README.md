@@ -87,6 +87,23 @@ Symfony wants Yoda conditions. To write `$value === null` instead:
 `extends` adds to lists and does not replace them, so switch off single rules
 rather than the preset's `integrations`.
 
+### PHP migration
+
+To add the rules from PHP-CS-Fixer's `@PHP8x1Migration` through `@PHP8x5Migration`,
+including their risky sets, replace the `extends` line above with
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/php-migration.toml",
+]
+```
+
+Keep `php-version` at the lowest version your project supports. The `readonly`
+class rule starts at PHP 8.2 and the formatter handles parentheses around `new`
+before member access from PHP 8.4. Shared rules keep Symfony's options.
+See [the migration rules](docs/sets/php-migration.md) for risks and coverage.
+
 ### Options
 
 PHPStan reports `missingType.parameter` once `@param mixed $value` is gone from a
@@ -143,10 +160,12 @@ Of the 49 requirements on Symfony's coding standard page: 8 done, 19 partial, 14
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
+[php-migration](docs/sets/php-migration.md) adds 9 rules (1 done, 1 partial, 7 needs an extension rule).
+
 <!-- coverage:end -->
 
 A rule counts as **done** when it fixes code and passes every upstream case
-the harness runs with Symfony's options. Each case has an input and the code
+the harness runs with the selected preset's options. Each case has an input and the code
 PHP-CS-Fixer expects.
 
 - For rules checked by lint alone, the fix must leave the expected code

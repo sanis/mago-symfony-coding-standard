@@ -6,7 +6,7 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 
 /**
  * Writes the rule map and the coverage numbers as Markdown: `docs/rules/`, one
- * file per group of `map/fixers/`, `docs/symfony-page.md`, and the block between
+ * file per group, `docs/sets/`, one per preset, `docs/symfony-page.md`, and the block between
  * the coverage markers of the README.
  */
 final class Documentation
@@ -16,20 +16,22 @@ final class Documentation
 
     private readonly string $root;
 
-    private readonly RuleMap $map;
+    /** @var list<RuleMap> */
+    private readonly array $maps;
 
     /** @var array<string, Coverage> */
     private array $coverage = [];
 
-    public function __construct(
-        private readonly CaseSet $cases = new CaseSet(),
-    ) {
+    public function __construct()
+    {
         $this->root = dirname(__DIR__, 2);
-        $this->map = new RuleMap();
+        $this->maps = RuleMap::all();
 
         $known = new KnownFailures();
-        foreach ($this->map->entries as $fixer => $entry) {
-            $this->coverage[$fixer] = Coverage::of($fixer, $entry, $cases, $known);
+        foreach ($this->maps as $map) {
+            foreach ($map->entries as $fixer => $entry) {
+                $this->coverage[$fixer] = Coverage::of($fixer, $entry, $map->cases(), $known);
+            }
         }
     }
 
@@ -42,13 +44,16 @@ final class Documentation
     /** @return array<string, string> the content of every generated file, by path */
     public function files(): array
     {
-        $harness = new Harness($this->cases, $this->map);
-        $formatter = array_filter($this->map->entries, static fn (Entry $entry): bool => Status::Formatter === $entry->status);
-        $harness->failuresOfEach(array_keys($formatter));
-
         $files = [];
-        foreach ($this->map->groups as $group => $entries) {
-            $files['docs/rules/'.$group.'.md'] = $this->group($group, array_keys($entries), $harness);
+        foreach ($this->maps as $map) {
+            $harness = new Harness($map->cases(), $map, $map->workspace());
+            $formatter = array_filter($map->entries, static fn (Entry $entry): bool => Status::Formatter === $entry->status);
+            $harness->failuresOfEach(array_keys($formatter));
+
+            $folder = null === $map->preset ? 'rules' : 'sets';
+            foreach ($map->groups as $group => $entries) {
+                $files['docs/'.$folder.'/'.$group.'.md'] = $this->group($group, array_keys($entries), $harness, $map);
+            }
         }
 
         $files['docs/symfony-page.md'] = $this->page();
@@ -67,25 +72,27 @@ final class Documentation
     }
 
     /** @param list<string> $fixers */
-    private function group(string $group, array $fixers, Harness $harness): string
+    private function group(string $group, array $fixers, Harness $harness, RuleMap $map): string
     {
+        $folder = null === $map->preset ? 'fixers' : 'sets';
+        $optionsLabel = null === $map->preset ? "Symfony's options" : 'Preset options';
         $lines = [
             '# Rules: '.str_replace('_', ' ', $group),
             '',
-            sprintf('Written by `composer docs` from `map/fixers/%s.php` and the harness results.', $group),
+            sprintf('Written by `composer docs` from `map/%s/%s.php` and the harness results.', $folder, $group),
             '',
             '"Cases" counts the upstream cases in which the code has to change, and how',
             'many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that',
             'was already right is changed or reported, or code that parsed no longer',
             'does.',
             '',
-            '| PHP-CS-Fixer rule | Symfony\'s options | Coverage | Done by | Cases | Damaged | Notes |',
+            '| PHP-CS-Fixer rule | '.$optionsLabel.' | Coverage | Done by | Cases | Damaged | Notes |',
             '| --- | --- | --- | --- | --- | --- | --- |',
         ];
         sort($fixers);
         foreach ($fixers as $fixer) {
             $coverage = $this->coverage[$fixer];
-            $options = $this->cases->ruleSet->declaredOptions($fixer);
+            $options = $map->cases()->ruleSet->declaredOptions($fixer);
             $note = $coverage->entry->note;
             $differences = $harness->differences($fixer);
             if ($differences > 0) {
@@ -170,6 +177,8 @@ final class Documentation
 
     private function summary(): string
     {
+        $symfony = $this->maps[0];
+        $base = array_intersect_key($this->coverage, $symfony->entries);
         $mechanisms = [
             'by the formatter alone' => static fn (Entry $entry): bool => Status::Formatter === $entry->status && [] === $entry->rules,
             'by this extension then the formatter' => static fn (Entry $entry): bool => Status::Formatter === $entry->status && [] !== $entry->rules,
@@ -177,13 +186,13 @@ final class Documentation
             'by this extension' => static fn (Entry $entry): bool => Status::Extension === $entry->status,
         ];
         $lines = [
-            sprintf('PHP-CS-Fixer\'s `@Symfony` and `@Symfony:risky` sets resolve to %d rules.', count($this->coverage)),
+            sprintf('PHP-CS-Fixer\'s `@Symfony` and `@Symfony:risky` sets resolve to %d rules.', count($base)),
             '',
             '| Coverage | Rules |',
             '| --- | --- |',
         ];
         foreach (Coverage::ALL as $category) {
-            $in = array_filter($this->coverage, static fn (Coverage $coverage): bool => $coverage->category === $category);
+            $in = array_filter($base, static fn (Coverage $coverage): bool => $coverage->category === $category);
             $detail = [];
             foreach ($mechanisms as $name => $matches) {
                 $count = count(array_filter($in, static fn (Coverage $coverage): bool => $matches($coverage->entry)));
@@ -232,9 +241,9 @@ final class Documentation
 
         $tooOld = 0;
         $unparsable = 0;
-        foreach (array_keys($this->coverage) as $fixer) {
-            $tooOld += $this->cases->tooOld($fixer);
-            $unparsable += $this->cases->unparsable($fixer);
+        foreach (array_keys($base) as $fixer) {
+            $tooOld += $symfony->cases()->tooOld($fixer);
+            $unparsable += $symfony->cases()->unparsable($fixer);
         }
 
         array_push(
@@ -251,6 +260,24 @@ final class Documentation
             '',
             'Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).',
         );
+
+        foreach ($this->maps as $map) {
+            if (null === $map->preset) {
+                continue;
+            }
+
+            $extra = array_intersect_key($this->coverage, $map->entries);
+            $counts = array_count_values(array_column($extra, 'category'));
+            $parts = [];
+            foreach (Coverage::ALL as $category) {
+                if (isset($counts[$category])) {
+                    $parts[] = $counts[$category].' '.$category;
+                }
+            }
+
+            $lines[] = '';
+            $lines[] = sprintf('[%1$s](docs/sets/%1$s.md) adds %2$d rules (%3$s).', $map->preset, count($extra), implode(', ', $parts));
+        }
 
         return implode("\n", $lines)."\n";
     }

@@ -10,7 +10,7 @@ use PhpCsFixer\FixerFactory;
 use PhpCsFixer\RuleSet\RuleSet;
 use PhpCsFixer\WhitespacesFixerConfig;
 
-/** What `@Symfony` and `@Symfony:risky` resolve to in the installed PHP-CS-Fixer. */
+/** What the selected sets resolve to in the installed PHP-CS-Fixer. */
 final class SymfonyRuleSet
 {
     /** Options whose list order changes the result. Every other list is a set. */
@@ -22,9 +22,10 @@ final class SymfonyRuleSet
     /** @var array<string, array<array-key, mixed>|bool> */
     private readonly array $rules;
 
-    public function __construct()
+    /** @param array<string, bool|array<string, mixed>> $rules */
+    public function __construct(array $rules = ['@Symfony' => true, '@Symfony:risky' => true])
     {
-        $set = new RuleSet(['@Symfony' => true, '@Symfony:risky' => true]);
+        $set = new RuleSet($rules);
         $this->rules = $set->getRules();
 
         $factory = (new FixerFactory())->registerBuiltInFixers();
@@ -34,6 +35,18 @@ final class SymfonyRuleSet
         }
 
         ksort($this->fixers);
+    }
+
+    public static function phpMigration(): self
+    {
+        // Symfony comes last so its options win for shared fixers.
+        return new self(['@PHP8x5Migration' => true, '@PHP8x5Migration:risky' => true, '@Symfony' => true, '@Symfony:risky' => true]);
+    }
+
+    /** @return list<string> */
+    public function additions(): array
+    {
+        return array_values(array_diff($this->names(), (new self())->names()));
     }
 
     /** @return list<string> */

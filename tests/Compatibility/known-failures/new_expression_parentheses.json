@@ -1,0 +1,17 @@
+{
+    "altered": {
+        "Mago leaves one pair of parentheses around an anonymous class after removing an outer pair, or adds a pair when comments surround the class.": [
+            "testFix:bec569e6d4",
+            "testFix:d7eb6292ba"
+        ]
+    },
+    "missed": {
+        "Mago keeps parentheses around an anonymous class before property access.": [
+            "testFix:04c74432b4",
+            "testFix:339931f879",
+            "testFix:714195285d",
+            "testFix:e17d7821aa",
+            "testFix:ecba3a6862"
+        ]
+    }
+}

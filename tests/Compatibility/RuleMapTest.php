@@ -28,6 +28,22 @@ final class RuleMapTest extends TestCase
         self::assertSame((new SymfonyRuleSet())->names(), array_keys((new RuleMap())->entries));
     }
 
+    public function testEachPresetMapsExactlyWhatItAdds(): void
+    {
+        $symfony = new SymfonyRuleSet();
+        foreach (RuleMap::all() as $map) {
+            if (null === $map->preset) {
+                continue;
+            }
+
+            $set = $map->cases()->ruleSet;
+            self::assertSame($set->additions(), array_keys($map->entries));
+            foreach ($symfony->names() as $name) {
+                self::assertSame($symfony->declaredOptions($name), $set->declaredOptions($name), $name);
+            }
+        }
+    }
+
     public function testTheUpstreamTestsWereInstalled(): void
     {
         self::assertDirectoryExists(
@@ -55,7 +71,11 @@ final class RuleMapTest extends TestCase
 
     public function testEveryExtensionRuleIsInTheMap(): void
     {
-        $entries = [...array_values((new RuleMap())->entries), ...array_column((new PageMap())->items(), 'own')];
+        $entries = array_column((new PageMap())->items(), 'own');
+        foreach (RuleMap::all() as $map) {
+            $entries = [...$entries, ...array_values($map->entries)];
+        }
+
         $mapped = [];
         foreach ($entries as $entry) {
             if (null !== $entry && in_array($entry->status, [Status::Extension, Status::Formatter], true)) {
@@ -89,7 +109,8 @@ final class RuleMapTest extends TestCase
 
     public function testEveryRuleThatCannotBeDoneSaysWhy(): void
     {
-        foreach ((new RuleMap())->entries as $fixer => $entry) {
+        foreach (RuleMap::byFixer() as $fixer => $map) {
+            $entry = $map->entries[$fixer];
             if (Status::Impossible === $entry->status) {
                 self::assertNotSame('', $entry->note, $fixer);
             }

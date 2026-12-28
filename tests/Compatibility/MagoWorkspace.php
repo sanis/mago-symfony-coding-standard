@@ -25,6 +25,7 @@ final class MagoWorkspace
         ?string $worker = null,
         private readonly array $phpOptions = [],
         private readonly array $environment = [],
+        private readonly ?string $preset = null,
     ) {
         $this->root = dirname(__DIR__, 2);
         $this->worker = $worker ?? $this->root.'/bin/worker.php';
@@ -314,7 +315,7 @@ final class MagoWorkspace
                 file_put_contents($file, $source);
             }
 
-            file_put_contents($directory.'/mago.toml', self::merged($this->configuration($php), $settings).$this->environmentTable());
+            file_put_contents($directory.'/mago.toml', $this->configuration($php).$settings.$this->environmentTable());
             $run($directory);
 
             $results = [];
@@ -344,29 +345,22 @@ final class MagoWorkspace
         return $table;
     }
 
-    /** TOML allows one table per rule, so added ones take the place of the file's lines. */
-    private static function merged(string $configuration, string $settings): string
-    {
-        preg_match_all('~^\[linter\.rules\."([^"]+)"\]$~m', $settings, $tables);
-        foreach ($tables[1] as $code) {
-            $configuration = (string) preg_replace(sprintf('~^"%s" = .*\n~m', preg_quote($code, '~')), '', $configuration);
-        }
-
-        return $configuration.$settings;
-    }
-
     private function configuration(string $php): string
     {
-        $recommended = (string) file_get_contents($this->root.'/config/mago.toml');
-        // The recommended file points at the installed package; here it is the repository itself.
-        $worker = json_encode([PHP_BINARY, ...$this->phpOptions, $this->worker], JSON_UNESCAPED_SLASHES);
-        $recommended = preg_replace('/^command = .*$/m', 'command = '.$worker, $recommended, 1, $count);
-        if (1 !== $count) {
-            throw new \RuntimeException('config/mago.toml has no extension host command.');
+        $files = [$this->root.'/config/mago.toml'];
+        if (null !== $this->preset) {
+            $files[] = $this->root.'/config/'.$this->preset.'.toml';
         }
 
-        // At most two workers, so a test run stays small.
-        return sprintf("php-version = \"%s\"\nthreads = 2\n\n", $php)."[source]\npaths = [\"src\"]\n\n".str_replace('command = ', "workers = 2\ncommand = ", (string) $recommended);
+        // The installed package's worker path is different in this checkout.
+        $worker = [PHP_BINARY, ...$this->phpOptions, $this->worker];
+
+        return sprintf(
+            "extends = %s\nphp-version = \"%s\"\nthreads = 2\n\n[source]\npaths = [\"src\"]\n\n[extension-hosts.symfony-coding-standard]\nworkers = 2\ncommand = %s\n",
+            json_encode($files, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            $php,
+            json_encode($worker, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+        );
     }
 
     /** @param list<string> $arguments */
