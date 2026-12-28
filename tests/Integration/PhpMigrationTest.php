@@ -274,12 +274,15 @@ final class PhpMigrationTest extends TestCase
             <?php
             return (new class {
                 public function read($name) {
-                    return isset($GLOBALS[$name]) ? $GLOBALS[$name] : null;
+                    return [
+                        isset($GLOBALS[$name]) ? $GLOBALS[$name] : null,
+                        isset(${'GLOBALS'}[$name]) ? ${'GLOBALS'}[$name] : null,
+                    ];
                 }
             })->read('this');
             PHP;
         $fixed = $mago->fix([$source], '8.3', $rules, safety: [])[0];
-        self::assertNull(eval(substr($fixed, strlen('<?php'))));
+        self::assertSame([null, null], eval(substr($fixed, strlen('<?php'))));
         self::assertSame(
             ['<?php $globals[$k] ??= $GLOBALS[$k]; $x = C::$GLOBALS[$k] ?? $GLOBALS[$k];'],
             $mago->fix(['<?php $globals[$k] = $globals[$k] ?? $GLOBALS[$k]; $x = isset(C::$GLOBALS[$k]) ? C::$GLOBALS[$k] : $GLOBALS[$k];'], '8.3', $rules),
@@ -296,6 +299,7 @@ final class PhpMigrationTest extends TestCase
         $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
         $operands = [
             '$GLOBALS[$key]', '$GLOBALS["name"]', '$GLOBALS[$key][0]', '$a[$GLOBALS[$key]]',
+            '${"GLOB\x41LS"}[$key]', '$a[${"GLOBALS"}[$key]]', '${"ordinary"}', '${1}', 'C::${"name"}',
             '$$key', '${$key}', '$a[$$key]', '$a[${C::$key}]', 'C::${$key}',
             '$obj->{$key}', '$obj->{NAME ?? $key}', '$a[$obj->$key]', '$a[$obj?->$key]',
             '$a[~$key]', '$a[(int) $key]', '$a[(float) $key]',
@@ -308,7 +312,10 @@ final class PhpMigrationTest extends TestCase
         foreach (['+', '-', '*', '/', '%', '**', '<<', '>>', '&', '|', '^'] as $operator) {
             $operands[] = '$a[$key '.$operator.' 1]';
         }
-        $sources = ['<?php $obj->$key = $obj->$key ?? 1; $x = isset(${C::$key}) ? ${C::$key} : null;'];
+        $sources = [
+            '<?php $obj->$key = $obj->$key ?? 1; $x = isset(${C::$key}) ? ${C::$key} : null;',
+            '<?php $x = isset(${"this"}) ? ${"this"} : null;',
+        ];
         foreach ($operands as $operand) {
             $sources[] = sprintf('<?php %1$s = %1$s ?? 1; $x = isset(%1$s) ? %1$s : null;', $operand);
         }

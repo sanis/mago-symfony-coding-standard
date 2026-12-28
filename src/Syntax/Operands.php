@@ -84,13 +84,14 @@ final class Operands
 
     private static function simpleName(Tokens $tokens, int $open, int $first, int $last): bool
     {
+        $before = $tokens->previous($open);
         $name = (int) $tokens->next($open);
         $after = (int) $tokens->next($name);
-        if ($tokens->is($name, T_LNUMBER, T_CONSTANT_ENCAPSED_STRING)) {
-            return $tokens->is($after, ord('}'));
+        if (!$tokens->is($before, ord('$'))) {
+            return $tokens->is($name, T_LNUMBER, T_CONSTANT_ENCAPSED_STRING) && $tokens->is($after, ord('}'));
         }
 
-        if (!$tokens->is($first, ord('$')) || $tokens->previous($open) !== $first || !$tokens->is($name, T_STRING) || !$tokens->is($after, T_DOUBLE_COLON)) {
+        if ($before !== $first || !$tokens->is($name, T_STRING) || !$tokens->is($after, T_DOUBLE_COLON)) {
             return false;
         }
 
