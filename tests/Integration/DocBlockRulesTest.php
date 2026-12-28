@@ -149,7 +149,6 @@ final class DocBlockRulesTest extends TestCase
         self::assertSame($expected, (new MagoWorkspace())->fix($sources, '8.5', self::rules(), safety: []));
     }
 
-    /** Rules must not fight the formatter: formatting after fixing changes nothing more. */
     /** No case of PHP-CS-Fixer's covers these tags: the expected code is what 3.95.33 writes. */
     public function testTheVarTagsOfStaticAnalysersDeclareTypes(): void
     {
@@ -169,6 +168,7 @@ final class DocBlockRulesTest extends TestCase
         );
     }
 
+    /** Rules must not fight the formatter: formatting after fixing changes nothing more. */
     public function testFormattingAfterFixingIsStable(): void
     {
         $cases = new CaseSet();

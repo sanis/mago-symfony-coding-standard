@@ -96,16 +96,20 @@ final class FullyQualifiedStrictTypesRuleTest extends AbstractRuleTestCase
         yield 'a qualified name' => ['namespace App\\Sub;'];
     }
 
-    public function testLeavesTheNullableReturnTypeOfAClosureWithAUseList(): void
+    #[DataProvider('returnTypesAfterAUseList')]
+    public function testShortensTheWholeReturnTypeOfAClosureWithAUseList(string $short, string $qualified): void
     {
-        $this->assertAccepts("<?php\nnamespace App\\Service;\nuse App\\Entity\\User;\n\$f = function (int \$id) use (\$r): ?\\App\\Entity\\User {};\n");
+        $file = "<?php\nnamespace App\\Service;\nuse App\\Entity\\User;\n\$f = function (int \$id) use (\$r): %s {};\n";
+
+        $this->assertFixes(sprintf($file, $short), sprintf($file, $qualified));
     }
 
-    public function testShortensOnlyTheFirstReturnTypeOfAClosureWithAUseList(): void
+    /** @return iterable<string, array{string, string}> as PHP-CS-Fixer 3.95.33 writes them */
+    public static function returnTypesAfterAUseList(): iterable
     {
-        $file = "<?php\nnamespace App\\Service;\nuse App\\Entity\\User;\n\$f = function (int \$id) use (\$r): %s|\\App\\Service\\Guest {};\n";
-
-        $this->assertFixes(sprintf($file, 'User'), sprintf($file, '\\App\\Entity\\User'));
+        yield 'nullable' => ['?User', '?\\App\\Entity\\User'];
+        yield 'union' => ['User|Guest', '\\App\\Entity\\User|\\App\\Service\\Guest'];
+        yield 'intersection in a union' => ['(User&Guest)|null', '(\\App\\Entity\\User&\\App\\Service\\Guest)|null'];
     }
 
     /** `B` names the template all through the class, also after `"$x}"`. */

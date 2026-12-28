@@ -52,7 +52,7 @@ final class PhpdocReturnSelfReferenceRule extends AbstractDocBlockRule
         $docBlocks = [];
         $bodies = CurrentFile::classBodies($tokens);
         foreach ($tokens->all as $index => $token) {
-            if (!$token->is(T_FUNCTION) || !$bodies->isMember($index)) {
+            if (!$token->is(T_FUNCTION) || !$bodies->isMember($index) || $tokens->is($tokens->next($index), ord('('))) {
                 continue;
             }
 
