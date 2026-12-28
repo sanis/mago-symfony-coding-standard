@@ -115,9 +115,42 @@ final class PhpMigrationTest extends TestCase
 
         $prefix = '<?php namespace A { use function Other\\random_int; } namespace B { function random_int() {} } namespace A { ';
         self::assertSame(
-            [$prefix.'random_int(1, 2); } namespace B { \\random_int(0, \\getrandmax()); }'],
-            $mago->fix([$prefix.'rand(1, 2); } namespace B { \\rand(); }'], '8.2', $rules),
+            [
+                $prefix.'random_int(1, 2); } namespace B { \\rand(); }',
+                '<?php namespace B { function random_int() {} \\random_int(0, \\getrandmax()); }',
+            ],
+            $mago->fix([
+                $prefix.'rand(1, 2); } namespace B { \\rand(); }',
+                '<?php namespace B { function random_int() {} \\rand(); }',
+            ], '8.2', $rules),
         );
+    }
+
+    public function testQualifiedRandomCallsStayGlobalAfterSymfonyRunsAgain(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            namespace Api {
+                function random_int($min, $max) { return -1; }
+                function srand($seed) {}
+                function getrandmax() { return -1; }
+            }
+            namespace Api {
+                function rand() {}
+                function mt_rand() {}
+                function mt_srand() {}
+                function mt_getrandmax() {}
+                \rand(1, 2);
+                \mt_rand(1, 2);
+                \mt_srand(1);
+                \mt_getrandmax();
+            }
+            namespace Bounds { function getrandmax() { return -1; } }
+            namespace Bounds { function rand() {} \rand(); }
+            PHP;
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/random_api_migration', 'symfony/native_function_invocation'];
+        self::assertSame([$source], $mago->fix([$source], '8.5', $rules));
     }
 
     public function testEachNestedPatternIsOneFix(): void
@@ -431,6 +464,27 @@ final class PhpMigrationTest extends TestCase
             }
             PHP;
         self::assertSame([0, 0], $mago->report([$indirect, $constants], '8.5', $rules));
+    }
+
+    public function testNestedClosuresDoNotAddCapturesToTheEnclosingArrow(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            $x = 9;
+            $f = fn () => [get_defined_vars(), function ($x) { return $x; }];
+            [$locals, $callback] = $f();
+
+            return [$locals, $callback(4)];
+            PHP;
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/use_arrow_functions'];
+        $fixed = $mago->fix([$source], '8.5', $rules)[0];
+        self::assertSame([[], 4], eval(substr($fixed, strlen('<?php'))));
+        self::assertSame($source, $fixed);
+        self::assertSame(
+            [str_replace('function ($x) { return $x; }', 'fn ($x) => $x', $source)],
+            $mago->fix([$source], '8.6', $rules),
+        );
     }
 
     public function testNestedSignaturesDoNotIntroduceCaptures(): void

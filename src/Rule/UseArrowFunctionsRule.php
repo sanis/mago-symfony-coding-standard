@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\Node;
@@ -50,7 +51,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
         foreach ($nodes->of(NodeKind::Closure) as $closure) {
             $body = $nodes->child($closure, NodeKind::Block);
             $first = $nodes->first($closure);
-            if (null === $body || null === $first || !$this->canReplace($tokens, $nodes, $closure, $first)) {
+            if (null === $body || null === $first || !$this->canReplace($tokens, $nodes, $closure, $first, $file->phpVersion)) {
                 continue;
             }
 
@@ -159,7 +160,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
         return in_array(strtolower(ltrim($name, '\\')), ['compact', 'get_defined_vars'], true);
     }
 
-    private function canReplace(Tokens $tokens, Nodes $nodes, Node $closure, int $first): bool
+    private function canReplace(Tokens $tokens, Nodes $nodes, Node $closure, int $first, PHPVersion $php): bool
     {
         // An arrow can swallow the next operator. It also needs parentheses after a pipe.
         $last = $nodes->last($closure);
@@ -168,6 +169,11 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
         }
 
         for ($parent = $nodes->parent($closure); null !== $parent; $parent = $nodes->parent($parent)) {
+            // Before PHP 8.6 an outer arrow can capture a nested arrow's parameters.
+            if (NodeKind::ArrowFunction === $parent->kind && !$php->isAtLeast(PHPVersion::fromParts(8, 6))) {
+                return false;
+            }
+
             if (in_array($parent->kind, [NodeKind::Attribute, NodeKind::Constant, NodeKind::ClassLikeConstant, NodeKind::PropertyConcreteItem, NodeKind::FunctionLikeParameterDefaultValue, NodeKind::EnumCase], true)) {
                 return false;
             }

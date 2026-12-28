@@ -58,7 +58,14 @@ final class RandomApiMigrationRule extends AbstractFunctionCallRule implements O
             }
 
             foreach ($functions as $function) {
-                if (!$call->qualified && !$calls->reachesGlobal($call->name, $function)) {
+                $reachesGlobal = $calls->reachesGlobal($call->name, $function);
+                if (!$call->qualified && !$reachesGlobal) {
+                    continue 2;
+                }
+
+                // NativeFunctionInvocationRule can remove the slash when the
+                // local function is declared in another block of this namespace.
+                if ($call->qualified && $reachesGlobal && $calls->declaresInNamespace($call->name, $function)) {
                     continue 2;
                 }
             }
