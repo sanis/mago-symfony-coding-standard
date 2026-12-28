@@ -14,12 +14,14 @@ Needs PHP 8.3 or later and Mago 1.72.2 or a later 1.x release. Code written for
 an older PHP version can still be checked: set `php-version` to it and run Mago
 with PHP 8.3 or later. Composer refuses the package when the PHP version it
 resolves for, `config.platform.php` if set and otherwise the one it runs on, is
-below 8.3. The package is not on Packagist yet:
+below 8.3.
 
 ```sh
-composer config repositories.mago-symfony vcs https://github.com/sanis/mago-symfony-coding-standard
-composer require --dev "sanis/mago-symfony-coding-standard:dev-main" carthage-software/mago
+composer require --dev sanis/mago-symfony-coding-standard carthage-software/mago
 ```
+
+Before 1.0, a minor release can add rules or change what a rule reports, so new
+findings can appear after an update.
 
 ## Set up
 
