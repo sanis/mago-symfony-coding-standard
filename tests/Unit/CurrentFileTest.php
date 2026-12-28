@@ -19,7 +19,8 @@ final class CurrentFileTest extends TestCase
         $first->insert(1, $first->token(1));
 
         self::assertNotSame([], $first->edits());
-        self::assertSame([], CurrentFile::code(self::CODE)->edits());
+        $second = CurrentFile::code(self::CODE);
+        self::assertSame(self::CODE, $second->partialCode(0, $second->count() - 1));
     }
 
     public function testEachCopyOfTheImportTokensIsChangedAlone(): void
@@ -29,7 +30,8 @@ final class CurrentFileTest extends TestCase
         $first->set(2, 'USE');
 
         self::assertNotSame([], $first->edits());
-        self::assertSame([], CurrentFile::buffer(self::CODE)->edits());
+        $second = CurrentFile::buffer(self::CODE);
+        self::assertSame(self::CODE, $second->partialCode(0, $second->count() - 1));
     }
 
     public function testTheListsOfAFileAreBuiltOnce(): void
