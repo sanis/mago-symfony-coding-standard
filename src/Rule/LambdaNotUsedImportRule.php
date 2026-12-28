@@ -21,8 +21,6 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class LambdaNotUsedImportRule extends AbstractTokenRule
 {
-    private const SUPERGLOBALS = ['$_COOKIE', '$_ENV', '$_FILES', '$_GET', '$_POST', '$_REQUEST', '$_SERVER', '$_SESSION', '$GLOBALS'];
-
     protected function fixerName(): string
     {
         return 'lambda_not_used_import';
@@ -74,7 +72,7 @@ final class LambdaNotUsedImportRule extends AbstractTokenRule
                 }
 
                 $variable = $tokens->all[$name]->text;
-                if ('$this' !== $variable && !in_array($variable, self::SUPERGLOBALS, true)) {
+                if ('$this' !== $variable && !in_array($variable, FunctionBodies::SUPERGLOBALS, true)) {
                     $imports[$variable] = $name;
                 }
             }

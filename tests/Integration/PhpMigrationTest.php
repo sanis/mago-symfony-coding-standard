@@ -161,6 +161,22 @@ final class PhpMigrationTest extends TestCase
             $x = isset($a[print 'x']) ? $a[print 'x'] : null;
             $a[(string) $key] = $a[(string) $key] ?? 1;
             $x = isset($a[(string) $key]) ? $a[(string) $key] : null;
+            $a["$key"] = $a["$key"] ?? 1;
+            $x = isset($a["$key"]) ? $a["$key"] : null;
+            $a[b"{$key}"] = $a[b"{$key}"] ?? 1;
+            $x = isset($a["id-{$key}"]) ? $a["id-{$key}"] : null;
+            $a[$key.'!'] = $a[$key.'!'] ?? 1;
+            $x = isset($a['!'.$key]) ? $a['!'.$key] : null;
+            $a[<<<KEY
+            $key
+            KEY] = $a[<<<KEY
+            $key
+            KEY] ?? 1;
+            $x = isset($a[<<<KEY
+            $key
+            KEY]) ? $a[<<<KEY
+            $key
+            KEY] : null;
             $a[__LINE__] =
                 $a[__LINE__] ?? 1;
             $x = isset($a[__LINE__])
@@ -169,6 +185,10 @@ final class PhpMigrationTest extends TestCase
             $x = isset($a[$key()]) ? $a[$key()] : null;
             PHP;
         self::assertSame([0], $mago->report([$source], '8.1', $rules));
+        self::assertSame(
+            ['<?php $a["key"] ??= 1; $x = $a["key"] ?? null;'],
+            $mago->fix(['<?php $a["key"] = $a["key"] ?? 1; $x = isset($a["key"]) ? $a["key"] : null;'], '8.1', $rules),
+        );
         $pipe = <<<'PHP'
             <?php
             $a[$key |> $normalize] = $a[$key |> $normalize] ?? 1;
@@ -199,6 +219,52 @@ final class PhpMigrationTest extends TestCase
                 $mago->fix(['<?php $f = function () '.$comment.'use ($x){ return $x; };'], '8.2', ['symfony/use_arrow_functions']),
             );
         }
+    }
+
+    public function testArrowFunctionsDistinguishMembersAndSuperglobalsFromCaptures(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/use_arrow_functions'];
+        $source = <<<'PHP'
+            <?php
+            class C {
+                function callbacks($x) {
+                    $a = function () { return $_SERVER['REQUEST_TIME'] + $GLOBALS['offset']; };
+                    $b = function () { return self::$counter + static::$items[0]; };
+                    $c = function () use ($x) { return $this->compact($x); };
+                    $d = function () { return $this?->get_defined_vars(); };
+                    $e = function () { return self::compact(); };
+                }
+            }
+            PHP;
+        self::assertSame(
+            <<<'PHP'
+                <?php
+                class C {
+                    function callbacks($x) {
+                        $a = fn () => $_SERVER['REQUEST_TIME'] + $GLOBALS['offset'];
+                        $b = fn () => self::$counter + static::$items[0];
+                        $c = fn () => $this->compact($x);
+                        $d = fn () => $this?->get_defined_vars();
+                        $e = fn () => self::compact();
+                    }
+                }
+                PHP,
+            $mago->fix([$source], '8.2', $rules)[0],
+        );
+        $dynamic = <<<'PHP'
+            <?php
+            class C {
+                function callbacks() {
+                    $a = function () { return self::$method(); };
+                    $b = function () { return $class::$counter; };
+                    $c = function () { return $this->$name; };
+                    $d = function () { return $this?->$method(); };
+                    $e = function () { return self::$$name; };
+                }
+            }
+            PHP;
+        self::assertSame([0], $mago->report([$dynamic], '8.2', $rules));
     }
 
     public function testArrowFunctionsLeaveIndirectCapturesAndConstantExpressionsAlone(): void

@@ -10,6 +10,8 @@ use Mago\Sdk\Syntax\NodeKind;
 /** What the rules about closures ask of the tokens of a function. */
 final class FunctionBodies
 {
+    public const SUPERGLOBALS = ['$_COOKIE', '$_ENV', '$_FILES', '$_GET', '$_POST', '$_REQUEST', '$_SERVER', '$_SESSION', '$GLOBALS'];
+
     /** What reaches variables by a name that is not written there. */
     private const INDIRECT = [T_EVAL, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE];
 

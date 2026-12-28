@@ -52,7 +52,7 @@ final class Operands
             }
 
             if (
-                $tokens->is($i, T_YIELD_FROM, T_PRINT, T_CLONE, T_STRING_CAST, T_LINE, '|>')
+                $tokens->is($i, T_YIELD_FROM, T_PRINT, T_CLONE, T_STRING_CAST, ord('"'), T_START_HEREDOC, ord('.'), T_LINE, '|>')
                 || $tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
                 && $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
             ) {
