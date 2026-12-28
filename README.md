@@ -32,9 +32,11 @@ rename it to `[extension-hosts.symfony-coding-standard]`. Otherwise:
 
 - Without `config/companions/mago-symfony.toml`, Mago stops: the host has no
   command, or its command runs this package's extension a second time.
-- With it, the table merges into mago-symfony's host. An option of this package
-  set there is silently ignored, and a command for this package's worker makes
-  Mago stop.
+- With it, the table merges into mago-symfony's host, so its settings apply to
+  mago-symfony. An option of this package set there is silently ignored, a
+  command for this package's worker makes Mago stop, and `workers` above 1
+  replaces mago-symfony's `workers = 1`, which causes false errors in
+  `mago analyze`.
 
 ## Set up
 
