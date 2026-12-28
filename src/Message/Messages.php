@@ -356,7 +356,7 @@ final class Messages
 
         $split = preg_split(self::PLACEHOLDER, $part, -1, PREG_SPLIT_DELIM_CAPTURE);
         foreach (false === $split ? [] : $split as $index => $text) {
-            if (0 === ($index % 2)) {
+            if (0 === $index % 2) {
                 $this->add($text);
             } else {
                 $this->add('%%' === $text ? '%' : null);

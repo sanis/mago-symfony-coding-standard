@@ -1,7 +1,0 @@
-{
-    "missed": {
-        "A comment inside a union type is kept in another place.": [
-            "testFix80:005f3a95d6"
-        ]
-    }
-}

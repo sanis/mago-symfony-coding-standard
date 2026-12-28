@@ -32,6 +32,12 @@ final class Entry
         return new self(Status::Formatter, [], $note);
     }
 
+    /** A safe extension fix followed by the formatter. */
+    public static function finishedBy(string $rule, string $note = ''): self
+    {
+        return new self(Status::Formatter, [$rule], $note);
+    }
+
     /** A lint rule that ships with Mago, and its fix. */
     public static function builtin(string $rules, string $note = '', ?string $php = null): self
     {

@@ -15,6 +15,26 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
  */
 final class KnownFailures
 {
+    private const DIFFERENCES = __DIR__.'/formatter-differences.json';
+
+    /** @return array<string, int> passing cases with different layouts, by fixer */
+    public function differences(): array
+    {
+        return json_decode((string) file_get_contents(self::DIFFERENCES), true, 2, JSON_THROW_ON_ERROR);
+    }
+
+    public function recordDifferences(string $fixer, int $count): void
+    {
+        $counts = $this->differences();
+        if (0 === $count) {
+            unset($counts[$fixer]);
+        } else {
+            $counts[$fixer] = $count;
+        }
+        ksort($counts);
+        file_put_contents(self::DIFFERENCES, json_encode($counts, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)."\n");
+    }
+
     /** Stands in front of a cause nobody has written yet. */
     public const PLACEHOLDER = 'TODO: ';
 

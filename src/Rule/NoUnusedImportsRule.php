@@ -211,7 +211,7 @@ final class NoUnusedImportsRule extends AbstractImportRule
             $tokens->ensureWhitespace($previous, rtrim($tokens->text($previous), " \t"));
         }
 
-        if (($import->end + 1) >= $tokens->count()) {
+        if ($import->end + 1 >= $tokens->count()) {
             return;
         }
 

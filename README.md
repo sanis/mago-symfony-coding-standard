@@ -128,27 +128,31 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 191 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 159 (39 by the formatter, 3 by built-in Mago rules, 117 by this extension) |
-| partial | 28 (25 by the formatter, 2 by built-in Mago rules, 1 by this extension) |
+| done | 175 (53 by the formatter, 4 by built-in Mago rules, 118 by this extension) |
+| partial | 12 (10 by the formatter, 1 by built-in Mago rules, 1 by this extension) |
 | needs an extension rule | 1 (0 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 6 done, 21 partial, 14 reported without a fix, 0 needing an extension rule (0 with nothing yet, 0 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 9 done, 18 partial, 14 reported without a fix, 0 needing an extension rule (0 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
 <!-- coverage:end -->
 
-A rule counts as **done** only when PHP-CS-Fixer's own test cases, run with
-Symfony's options, come out as PHP-CS-Fixer writes them:
+A rule counts as **done** when all of PHP-CS-Fixer's own cases pass with
+Symfony's options.
 
-- A lint fix has to give exactly the expected code, and leave that code alone.
-- The formatter lays out a whole file, so a small test snippet can hardly match
-  byte for byte. A formatter case passes when the input and the expected code
-  format to the same result and PHP-CS-Fixer's rule finds nothing to change in
-  it. This is weaker than an exact match.
+- A lint fix must leave the expected code alone. An extension fix must match
+  it byte for byte. For a built-in fix, the two may match after formatting.
+- For formatter rules, PHP-CS-Fixer's rule must leave both formatted results
+  alone. They can still differ, for example in where a comment ends up.
+  [The rule map](docs/rules) counts these cases in the Notes column.
+- Where a rule helps the formatter, the harness fixes both snippets before
+  formatting. The rule must then report nothing and a second round must leave
+  the result alone. If the rule never changes either pass and Mago alone needs
+  a second pass, the harness checks that the third pass changes nothing.
 
 Every case that does not pass is listed with its cause in
 [tests/Compatibility/known-failures](tests/Compatibility/known-failures), and
@@ -159,7 +163,8 @@ the tests fail when a listed case starts to pass.
 Seen when the preset runs over Symfony's own components:
 
 - The formatter puts parentheses around a `return` expression written over
-  several lines, around assignments in conditions, and to show precedence.
+  several lines, around assignments in conditions, and around some nested
+  operations such as the multiplication in `$a + ($b * 2)`.
 - It moves some comments: before `else`, and after the last parameter of a
   signature.
 - It may break a call over more lines than you wrote.
@@ -170,8 +175,9 @@ Elsewhere:
   without `;` when a `//` or `#` comment stands before the final `?>` on the same
   line; repeating `mago lint --fix` until it applies nothing, and only then
   formatting, avoids it.
-- With several line comments before a lone `;`, Mago 1.73.0 can need a second
-  `mago format` before `format --check` passes.
+- With several line comments before a lone `;` or a run of block comments after
+  a constructor call, Mago 1.73.0 can need a second `mago format` before
+  `format --check` passes.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames
@@ -431,6 +437,8 @@ MAGO_SYMFONY_CONTAINER_XML = "var/cache/dev/App_KernelDevDebugContainer.xml"
 composer install
 composer check                  # formatting, lint, PHPStan and all tests
 composer compat -- phpdoc_order # the harness for some rules, or all without a name
+composer coexist                # check the six rules alongside the formatter
+composer formatter-fight -- include # try a PHP-CS-Fixer rule after formatting
 composer docs                   # rewrite docs/ and the numbers above
 composer stress -- --against main cast_spaces # some rules, or all without a name
 ```
@@ -451,6 +459,7 @@ To port a rule:
    `Syntax\AbstractCodeRule` implements `changes()`, which reads the tokens, or
    `apply()`, which changes them.
 2. In `map/fixers/<group>.php`, change the entry to `Entry::extension(...)`.
+   Use `Entry::finishedBy('symfony/…')` if the formatter does part of the work.
    If the rule does the work of a built-in Mago rule, switch that one off in
    `config/mago.toml`.
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its

@@ -72,7 +72,7 @@ final class FullOpeningTagRule extends AbstractTokenRule
         foreach ($tokens->all as $index => $token) {
             $text = $token->text;
             foreach ($tags as $offset => $length) {
-                if ($offset >= $token->pos && $offset < ($token->pos + strlen($token->text))) {
+                if ($offset >= $token->pos && $offset < $token->pos + strlen($token->text)) {
                     $text = substr_replace($text, '<?php', $offset - $token->pos, $length);
                 }
             }

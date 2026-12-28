@@ -178,7 +178,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
             $i = $literalEnd;
         }
 
-        return $strings > 0 && ($strings + $items) > 1 || $ternary && $items > 1;
+        return $strings > 0 && $strings + $items > 1 || $ternary && $items > 1;
     }
 
     /** The closing token of an interpolated string or heredoc, otherwise `$start`. */
@@ -239,7 +239,7 @@ final class SingleLineThrowRule extends AbstractCodeRule
 
         if (
             '(' === $code->token($open)->text
-            && $comment === ($open + 2)
+            && $comment === $open + 2
             && $code->is($open + 1, T_WHITESPACE)
             && !str_contains($code->token($open + 1)->text, "\n")
             && (

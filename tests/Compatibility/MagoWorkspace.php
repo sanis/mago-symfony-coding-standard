@@ -43,6 +43,55 @@ final class MagoWorkspace
         });
     }
 
+    public function sameLayout(string $input, string $expected, string $php): bool
+    {
+        $formatted = $this->format(['input' => $input, 'expected' => $expected], $php);
+
+        return $formatted['input'] === $formatted['expected'];
+    }
+
+    /**
+     * @param array<array-key, string> $sources
+     * @param list<string>             $rules
+     *
+     * @return array{array<array-key, string>, array<array-key, true>, list<array-key>} first results, fights and formatter-only second passes
+     */
+    public function fixAndFormat(array $sources, string $php, array $rules, string $settings = ''): array
+    {
+        $fixed = $this->fix($sources, $php, $rules, [], $settings);
+        $first = $this->format($fixed, $php);
+        $reports = $this->report($first, $php, $rules, $settings);
+        $again = $this->fix($first, $php, $rules, [], $settings);
+        $second = $this->format($again, $php);
+        $fights = [];
+        $extra = [];
+        foreach ($first as $key => $source) {
+            if ($reports[$key] > 0 || $again[$key] !== $source) {
+                $fights[$key] = true;
+            } elseif ($second[$key] !== $source) {
+                // Mago alone sometimes moves a blank line on its second pass.
+                // Only allow this when the rule never edited the original.
+                if ($fixed[$key] === $sources[$key]) {
+                    $extra[$key] = $second[$key];
+                } else {
+                    $fights[$key] = true;
+                }
+            }
+        }
+
+        if ([] !== $extra) {
+            $reports = $this->report($extra, $php, $rules, $settings);
+            $third = $this->format($extra, $php);
+            foreach ($extra as $key => $source) {
+                if ($reports[$key] > 0 || $third[$key] !== $source) {
+                    $fights[$key] = true;
+                }
+            }
+        }
+
+        return [$first, $fights, array_keys($extra)];
+    }
+
     /**
      * Applies the fixes of the given lint rules until nothing changes.
      *
@@ -93,7 +142,7 @@ final class MagoWorkspace
         $passes = [];
         $this->inDirectory(['Case' => $source], $php, function (string $directory) use ($source, $rules, &$passes): void {
             $previous = $source;
-            for ($pass = 0; $pass < (4 * self::MAXIMUM_PASSES); ++$pass) {
+            for ($pass = 0; $pass < 4 * self::MAXIMUM_PASSES; ++$pass) {
                 $this->mago($directory, ['lint', '--only', implode(',', $rules), '--fix', '--potentially-unsafe']);
 
                 $current = (string) file_get_contents($directory.'/src/Case.php');

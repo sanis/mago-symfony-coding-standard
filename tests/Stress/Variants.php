@@ -55,7 +55,7 @@ final class Variants
 
         foreach (array_slice($gaps, 0, 16) as $number => $gap) {
             $add('comment', $this->insert($tokens, $gap, '/* c */'));
-            if (0 === ($number % 3)) {
+            if (0 === $number % 3) {
                 $add('line-comment', $this->insert($tokens, $gap, "// c\n"));
                 $add('doc-comment', $this->insert($tokens, $gap, '/** c */'));
             }
@@ -86,7 +86,7 @@ final class Variants
         foreach (array_reverse($this->gaps($tokens, 0, count($tokens) - 1), true) as $number => $gap) {
             array_splice($spread, $gap, 0, [new \PhpToken(\T_WHITESPACE, "\n")]);
             // Far enough apart that most statements have none, and the rules still see them.
-            if (0 === ($number % 29)) {
+            if (0 === $number % 29) {
                 array_splice($commented, $gap, 0, [new \PhpToken(\T_COMMENT, '/* c */')]);
             }
         }
@@ -134,7 +134,7 @@ final class Variants
         }
 
         $end = 0;
-        while ($end < (count($left) - $start) && $end < (count($right) - $start) && $left[count($left) - 1 - $end]->text === $right[count($right) - 1 - $end]->text) {
+        while ($end < count($left) - $start && $end < count($right) - $start && $left[count($left) - 1 - $end]->text === $right[count($right) - 1 - $end]->text) {
             ++$end;
         }
 
@@ -144,7 +144,7 @@ final class Variants
 
         return [
             $keys[max(0, $start - 3)] ?? 0,
-            $keys[min(count($keys) - 1, max($start, count($left) - $end) + 2)] ?? (count($before) - 1),
+            $keys[min(count($keys) - 1, max($start, count($left) - $end) + 2)] ?? count($before) - 1,
         ];
     }
 
@@ -161,7 +161,7 @@ final class Variants
         $string = false;
         foreach ($tokens as $index => $token) {
             $closes = $token->is(\T_END_HEREDOC) || ('"' === $token->text && $string);
-            if (!$string && $index > max(0, $from - 1) && $index <= ($to + 1) && !$token->is([\T_WHITESPACE, \T_INLINE_HTML]) && !$tokens[$index - 1]->is([\T_INLINE_HTML, \T_CLOSE_TAG])) {
+            if (!$string && $index > max(0, $from - 1) && $index <= $to + 1 && !$token->is([\T_WHITESPACE, \T_INLINE_HTML]) && !$tokens[$index - 1]->is([\T_INLINE_HTML, \T_CLOSE_TAG])) {
                 $gaps[] = $index;
             }
 

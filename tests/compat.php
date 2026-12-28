@@ -18,6 +18,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\Harness;
 use Sanis\MagoSymfony\Tests\Compatibility\KnownFailures;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 use Sanis\MagoSymfony\Tests\Compatibility\RuleMap;
+use Sanis\MagoSymfony\Tests\Compatibility\Status;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
@@ -43,6 +44,9 @@ if ($show) {
         [] === $entry->rules => $mago->format(['case' => $case->input], $case->php)['case'],
         default => $mago->fix([$case->sourceName('case') => $case->input], $entry->php ?? $case->php, $entry->rules)[$case->sourceName('case')],
     };
+    if ([] !== $entry->rules && Status::Formatter === $entry->status) {
+        $result = $mago->format(['case' => $result], $case->php)['case'];
+    }
     printf(
         "# input\n%s\n# expected%s\n%s\n# Mago\n%s\n",
         $case->input,
@@ -63,6 +67,9 @@ foreach ([] === $selected ? array_keys($map->entries) : $selected as $fixer) {
     $failures = $harness->failures($fixer);
     if ($update) {
         $known->write($fixer, $failures);
+        if ($harness->differences($fixer) !== ($known->differences()[$fixer] ?? 0)) {
+            $known->recordDifferences($fixer, $harness->differences($fixer));
+        }
     }
 
     $listed = $known->read($fixer);

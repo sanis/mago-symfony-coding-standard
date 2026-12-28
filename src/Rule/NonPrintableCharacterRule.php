@@ -124,7 +124,7 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
         return (string) preg_replace_callback(
             '/(\\\\*)('.implode('|', array_keys(self::CHARACTERS)).')/',
             // A lone backslash before the character stands for itself and would take the one of the escape.
-            static fn (array $match): string => $match[1].(1 === (strlen($match[1]) % 2) ? '\\' : '').self::CHARACTERS[$match[2]][1],
+            static fn (array $match): string => $match[1].(1 === strlen($match[1]) % 2 ? '\\' : '').self::CHARACTERS[$match[2]][1],
             $source,
         );
     }
@@ -153,7 +153,7 @@ final class NonPrintableCharacterRule extends AbstractTokenRule
         }
 
         if (str_starts_with($text, '/*')) {
-            return strpos($text, '*/') === (strlen($text) - 2) ? $text : null;
+            return strpos($text, '*/') === strlen($text) - 2 ? $text : null;
         }
 
         // Must not end the line comment early or make an attribute.

@@ -43,7 +43,7 @@ final class NoLeadingImportSlashRule extends AbstractImportRule
             }
 
             $previous = (int) $tokens->previousNonWhitespace($next);
-            if ($previous < ($next - 1) || $tokens->isComment($previous)) {
+            if ($previous < $next - 1 || $tokens->isComment($previous)) {
                 $tokens->clear($next);
             } else {
                 $tokens->set($next, ' ', T_WHITESPACE);

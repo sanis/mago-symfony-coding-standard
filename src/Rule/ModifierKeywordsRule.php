@@ -134,7 +134,7 @@ final class ModifierKeywordsRule extends AbstractCodeRule
      */
     private function place(array &$items, int $from, int $target): int
     {
-        if (' ' === ($items[$from + 1] ?? null) && ($from + 2) === $target) {
+        if (' ' === ($items[$from + 1] ?? null) && $from + 2 === $target) {
             return $from;
         }
 

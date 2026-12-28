@@ -71,7 +71,7 @@ final class Documentation
             sprintf('Written by `composer docs` from `map/fixers/%s.php` and the harness results.', $group),
             '',
             '"Cases" counts the upstream cases in which the code has to change, and how',
-            'many of them come out exactly. "Damaged" counts cases in which code that',
+            'many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that',
             'was already right is changed or reported, or code that parsed no longer',
             'does.',
             '',
@@ -82,6 +82,14 @@ final class Documentation
         foreach ($fixers as $fixer) {
             $coverage = $this->coverage[$fixer];
             $options = $this->cases->ruleSet->declaredOptions($fixer);
+            $note = $coverage->entry->note;
+            if (Coverage::PARTIAL === $coverage->category) {
+                $note = trim($note.' [Remaining cases](../../tests/Compatibility/known-failures/'.$fixer.'.json)');
+            }
+
+            if ($coverage->differences > 0) {
+                $note = trim($note.' '.sprintf('Different layouts accepted in %d %s.', $coverage->differences, 1 === $coverage->differences ? 'case' : 'cases'));
+            }
             $lines[] =
                 '| '
                 .implode(' | ', [
@@ -91,7 +99,7 @@ final class Documentation
                     $this->mechanism($coverage->entry),
                     null === $coverage->passed ? (string) $coverage->total : $coverage->passed.' of '.$coverage->total,
                     0 === $coverage->damaged ? '' : (string) $coverage->damaged,
-                    str_replace('|', '\\|', $coverage->entry->note),
+                    str_replace('|', '\\|', $note),
                 ])
                 .' |';
         }
@@ -103,7 +111,7 @@ final class Documentation
     {
         $rules = implode(', ', array_map(static fn (string $rule): string => '`'.$rule.'`', $entry->rules));
         $mechanism = match ($entry->status) {
-            Status::Formatter => 'formatter',
+            Status::Formatter => '' === $rules ? 'formatter' : $rules.' then formatter',
             Status::Builtin => $rules.($entry->fixes ? '' : ' (no exact fix)'),
             Status::Extension => $entry->fixes ? 'this extension' : $rules.' (no fix)',
             Status::Planned, Status::Impossible => '',

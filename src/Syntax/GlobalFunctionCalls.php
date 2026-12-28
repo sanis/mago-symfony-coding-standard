@@ -162,7 +162,7 @@ final class GlobalFunctionCalls
         }
 
         $end = $braced ? $tokens->blockEnd($open) : null;
-        $this->namespaces[] = [$index, $end ?? (count($tokens->all) - 1), !$named];
+        $this->namespaces[] = [$index, $end ?? count($tokens->all) - 1, !$named];
     }
 
     private function addAttributes(int $open): void

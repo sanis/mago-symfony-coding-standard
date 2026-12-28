@@ -73,6 +73,8 @@
         "sort-packages": true
     },
     "scripts": {
+        "coexist": "@php tests/coexist.php",
+        "formatter-fight": "@php tests/formatter-fight.php",
         "compat": "@php tests/compat.php",
         "docs": "@php tests/docs.php",
         "stress": [

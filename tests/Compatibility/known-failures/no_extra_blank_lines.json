@@ -9,10 +9,6 @@
         "The formatter keeps a blank line before a `case` that follows another statement.": [
             "testFix:b94c3fcf8f",
             "testFix:e97dd39ef8"
-        ],
-        "The formatter keeps a blank line between `case` blocks that Symfony removes.": [
-            "testFix81:664f2b2f39",
-            "testFix:7ab11dd7c2"
         ]
     }
 }

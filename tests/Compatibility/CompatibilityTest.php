@@ -52,6 +52,20 @@ final class CompatibilityTest extends TestCase
         self::assertSame([], (new Harness($cases, new RuleMap(), $mago))->failures('no_superfluous_phpdoc_tags'));
     }
 
+    public function testTrimArraySpacesAndTheFormatterSettle(): void
+    {
+        $sources = [];
+        foreach (self::cases()->cases('trim_array_spaces') as $case) {
+            $sources[$case->php][] = $case->input;
+            $sources[$case->php][] = $case->expected;
+        }
+
+        foreach ($sources as $php => $group) {
+            [, $fights] = (new MagoWorkspace())->fixAndFormat($group, (string) $php, ['symfony/trim_array_spaces']);
+            self::assertSame([], $fights);
+        }
+    }
+
     public function testEveryListedCaseStillExists(): void
     {
         $known = new KnownFailures();
@@ -141,7 +155,9 @@ final class CompatibilityTest extends TestCase
                     safety: [],
                 );
                 foreach ($cases as $name => $case) {
-                    $unfixed += $fixed[$name] === $case->expected ? 0 : 1;
+                    if ($fixed[$name] !== $case->expected && !$mago->sameLayout($fixed[$name], $case->expected, (string) $php)) {
+                        ++$unfixed;
+                    }
                 }
             }
 
@@ -168,7 +184,12 @@ final class CompatibilityTest extends TestCase
             if (isset($entries[$fixer]) && !isset($tried[$group])) {
                 $tried[$group] = true;
                 try {
-                    $found += $harness->failuresOfEach(array_keys(array_filter($entries, static fn (Entry $entry): bool => $entry->status->isDone())));
+                    $groupFailures = $harness->failuresOfEach(array_keys(array_filter($entries, static fn (Entry $entry): bool => $entry->status->isDone())));
+                    $counts = (new KnownFailures())->differences();
+                    foreach (array_keys($groupFailures) as $name) {
+                        self::assertSame($counts[$name] ?? 0, $harness->differences($name), $name);
+                    }
+                    $found += $groupFailures;
                 } catch (\RuntimeException) {
                     // Each fixer of the group then runs alone, and fails with its own message.
                 }

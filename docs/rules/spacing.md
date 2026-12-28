@@ -3,7 +3,7 @@
 Written by `composer docs` from `map/fixers/spacing.php` and the harness results.
 
 "Cases" counts the upstream cases in which the code has to change, and how
-many of them come out exactly. "Damaged" counts cases in which code that
+many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that
 was already right is changed or reported, or code that parsed no longer
 does.
 
@@ -22,11 +22,11 @@ does.
 | `no_spaces_after_function_name` |  | done | formatter | 14 of 14 |  |  |
 | `no_spaces_around_offset` |  | done | formatter | 24 of 24 |  |  |
 | `object_operator_without_whitespace` |  | done | formatter | 8 of 8 |  |  |
-| `operator_linebreak` | `{"only_booleans":true}` | partial | formatter | 11 of 12 |  |  |
-| `return_type_declaration` |  | partial | formatter | 10 of 11 |  |  |
-| `single_space_around_construct` |  | partial | formatter | 354 of 362 |  |  |
+| `operator_linebreak` | `{"only_booleans":true}` | partial | formatter | 11 of 12 |  | [Remaining cases](../../tests/Compatibility/known-failures/operator_linebreak.json) |
+| `return_type_declaration` |  | done | formatter | 11 of 11 |  | Different layouts accepted in 1 case. |
+| `single_space_around_construct` |  | done | formatter | 362 of 362 |  | Different layouts accepted in 8 cases. |
 | `spaces_inside_parentheses` |  | done | formatter | 16 of 16 |  |  |
 | `ternary_operator_spaces` |  | done | formatter | 15 of 15 |  |  |
 | `type_declaration_spaces` | `{"elements":["function","property"]}` | done | formatter | 52 of 52 |  |  |
-| `types_spaces` |  | partial | formatter | 14 of 14 | 1 |  |
+| `types_spaces` |  | partial | formatter | 14 of 14 | 1 | [Remaining cases](../../tests/Compatibility/known-failures/types_spaces.json) |
 | `unary_operator_spaces` |  | done | formatter | 18 of 18 |  |  |

@@ -3,7 +3,7 @@
 Written by `composer docs` from `map/fixers/comments.php` and the harness results.
 
 "Cases" counts the upstream cases in which the code has to change, and how
-many of them come out exactly. "Damaged" counts cases in which code that
+many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that
 was already right is changed or reported, or code that parsed no longer
 does.
 

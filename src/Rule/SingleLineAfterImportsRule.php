@@ -70,7 +70,7 @@ final class SingleLineAfterImportsRule extends AbstractImportRule
                 ++$added;
             }
 
-            if ($semicolon === ($tokens->count() - 1)) {
+            if ($semicolon === $tokens->count() - 1) {
                 $tokens->insert($insert + 1, new Token(T_WHITESPACE, $ending.$ending.$indent));
                 ++$added;
 
