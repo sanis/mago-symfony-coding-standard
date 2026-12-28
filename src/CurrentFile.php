@@ -16,7 +16,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class CurrentFile
 {
-    /** In bytes. A file this large has about a quarter of a million tokens. */
+    /** In bytes. */
     private const LARGEST_KEPT = 262_144;
 
     private static ?self $last = null;

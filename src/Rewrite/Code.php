@@ -283,6 +283,7 @@ class Code
     /** Puts a copy of the token in its place, to change. */
     final protected function replaced(int $index): Token
     {
+        assert(isset($this->tokens[$index]));
         $this->touched = true;
 
         return $this->tokens[$index] = clone $this->tokens[$index];
