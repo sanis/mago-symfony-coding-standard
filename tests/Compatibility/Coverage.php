@@ -28,7 +28,6 @@ final class Coverage
         public readonly ?int $passed,
         public readonly int $total,
         public readonly int $damaged,
-        public readonly int $differences = 0,
     ) {
     }
 
@@ -52,6 +51,6 @@ final class Coverage
             default => self::PARTIAL,
         };
 
-        return new self($category, $entry, $passed, count($changing), $damaged, $known->differences()[$fixer] ?? 0);
+        return new self($category, $entry, $passed, count($changing), $damaged);
     }
 }

@@ -67,9 +67,6 @@ foreach ([] === $selected ? array_keys($map->entries) : $selected as $fixer) {
     $failures = $harness->failures($fixer);
     if ($update) {
         $known->write($fixer, $failures);
-        if ($harness->differences($fixer) !== ($known->differences()[$fixer] ?? 0)) {
-            $known->recordDifferences($fixer, $harness->differences($fixer));
-        }
     }
 
     $listed = $known->read($fixer);

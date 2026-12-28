@@ -155,7 +155,7 @@ final class CompatibilityTest extends TestCase
                     safety: [],
                 );
                 foreach ($cases as $name => $case) {
-                    if ($fixed[$name] !== $case->expected && !$mago->sameLayout($fixed[$name], $case->expected, (string) $php)) {
+                    if (!self::cases()->oracle->acceptsBuiltinFix($fixer, $case, $fixed[$name])) {
                         ++$unfixed;
                     }
                 }
@@ -184,12 +184,7 @@ final class CompatibilityTest extends TestCase
             if (isset($entries[$fixer]) && !isset($tried[$group])) {
                 $tried[$group] = true;
                 try {
-                    $groupFailures = $harness->failuresOfEach(array_keys(array_filter($entries, static fn (Entry $entry): bool => $entry->status->isDone())));
-                    $counts = (new KnownFailures())->differences();
-                    foreach (array_keys($groupFailures) as $name) {
-                        self::assertSame($counts[$name] ?? 0, $harness->differences($name), $name);
-                    }
-                    $found += $groupFailures;
+                    $found += $harness->failuresOfEach(array_keys(array_filter($entries, static fn (Entry $entry): bool => $entry->status->isDone())));
                 } catch (\RuntimeException) {
                     // Each fixer of the group then runs alone, and fails with its own message.
                 }

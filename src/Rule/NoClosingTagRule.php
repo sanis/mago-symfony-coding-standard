@@ -30,19 +30,20 @@ final class NoClosingTagRule extends AbstractCodeRule
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
         $end = count($tokens->all) - 1;
-        if (!$tokens->parses || !$tokens->is(0, T_OPEN_TAG) || !$tokens->is($end, T_CLOSE_TAG)) {
+        $open = $tokens->is(0, T_INLINE_HTML) && preg_match('/^#!.+$/', $tokens->all[0]->text) ? 1 : 0;
+        if (!$tokens->parses || !$tokens->is($open, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO) || !$tokens->is($end, T_CLOSE_TAG)) {
             return;
         }
 
-        for ($i = 1; $i < $end; ++$i) {
+        for ($i = $open + 1; $i < $end; ++$i) {
             if ($tokens->is($i, T_CLOSE_TAG, T_HALT_COMPILER)) {
                 return;
             }
         }
 
-        $last = $tokens->previous($end) ?? 0;
+        $last = $tokens->previous($end) ?? $open;
         $keep = $tokens->is($end - 1, T_WHITESPACE) ? $end - 2 : $end - 1;
-        if ($tokens->is($last, T_OPEN_TAG, ';') || $tokens->is($last, '}') && Code::parses($this->text($tokens, 0, $keep))) {
+        if ($last <= $open || $tokens->is($last, ';') || $tokens->is($last, '}') && Code::parses($this->text($tokens, $open, $keep))) {
             yield [$end, [[$keep + 1, $end, '']]];
 
             return;

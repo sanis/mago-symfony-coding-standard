@@ -29,6 +29,11 @@ final class PhpCsFixerOracle
         return $this->apply($fixer, $code, new \SplFileInfo($fileName ?? 'case.php'));
     }
 
+    public function acceptsBuiltinFix(string $fixer, HarnessCase $case, string $fixed): bool
+    {
+        return $fixed === $case->expected || $this->fix($fixer, $fixed, $case->file) === $fixed;
+    }
+
     private function apply(FixerInterface $fixer, string $code, \SplFileInfo $file): string
     {
         Tokens::clearCache();

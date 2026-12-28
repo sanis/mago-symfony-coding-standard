@@ -128,14 +128,14 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 191 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 175 (53 by the formatter, 4 by built-in Mago rules, 118 by this extension) |
-| partial | 12 (10 by the formatter, 1 by built-in Mago rules, 1 by this extension) |
+| done | 175 (48 by the formatter alone, 5 by this extension then the formatter, 4 by built-in Mago rules, 118 by this extension) |
+| partial | 12 (10 by the formatter alone, 1 by built-in Mago rules, 1 by this extension) |
 | needs an extension rule | 1 (0 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 9 done, 18 partial, 14 reported without a fix, 0 needing an extension rule (0 with nothing yet, 0 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 8 done, 19 partial, 14 reported without a fix, 0 needing an extension rule (0 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -145,7 +145,8 @@ A rule counts as **done** when all of PHP-CS-Fixer's own cases pass with
 Symfony's options.
 
 - A lint fix must leave the expected code alone. An extension fix must match
-  it byte for byte. For a built-in fix, the two may match after formatting.
+  it byte for byte. For a built-in fix, PHP-CS-Fixer's rule must leave the
+  fixed input alone.
 - For formatter rules, PHP-CS-Fixer's rule must leave both formatted results
   alone. They can still differ, for example in where a comment ends up.
   [The rule map](docs/rules) counts these cases in the Notes column.
@@ -154,9 +155,8 @@ Symfony's options.
   the result alone. If the rule never changes either pass and Mago alone needs
   a second pass, the harness checks that the third pass changes nothing.
 
-Every case that does not pass is listed with its cause in
-[tests/Compatibility/known-failures](tests/Compatibility/known-failures), and
-the tests fail when a listed case starts to pass.
+The compatibility tests record each failing case and its cause. They fail
+when a listed case starts to pass.
 
 ## Limitations
 
@@ -437,8 +437,6 @@ MAGO_SYMFONY_CONTAINER_XML = "var/cache/dev/App_KernelDevDebugContainer.xml"
 composer install
 composer check                  # formatting, lint, PHPStan and all tests
 composer compat -- phpdoc_order # the harness for some rules, or all without a name
-composer coexist                # check the six rules alongside the formatter
-composer formatter-fight -- include # try a PHP-CS-Fixer rule after formatting
 composer docs                   # rewrite docs/ and the numbers above
 composer stress -- --against main cast_spaces # some rules, or all without a name
 ```

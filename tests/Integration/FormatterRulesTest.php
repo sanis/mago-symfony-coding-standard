@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
@@ -17,9 +18,15 @@ final class FormatterRulesTest extends TestCase
             'array' => '<?php $a = [ /* c */ 1 ]; echo $a[ 0 ];',
             'anonymous' => '<?php new class()extends A {}; new class(/* c */) {}; new class(1) {}; new A;',
             'namespace' => "<?php\n/* license */\nnamespace A;",
-            'method' => "<?php class X {\n    /** Doc */ public function f() {}\n\n    // g\n\n    function g() {}\n}",
+            'method' => "<?php class X {\n    /** Doc */ public function f() {}\n\n    // g\n\n    function g() {}\n\n    /* h */\n\n    function h() {}\n}",
+            'attributes' => "<?php class X {\n    #[A]\n    /** Doc */ public static function f() {}\n\n    #[B]\n    /** Doc */\n\n    function g() {}\n}",
             'function' => "<?php\n/* free */ function f() {}",
             'mixed' => '<?php echo 1 ?> text',
+            'template' => "#!script\n<?= 1 ?> text <?= 2 ?>",
+            'echo' => '<?= $value ?>',
+            'script' => "#!/usr/bin/env php\n<?php echo 1 ?>",
+            'empty' => "#!/usr/bin/env php\n<?php /* license */ ?>",
+            'shortScript' => "#!/usr/bin/env php\n<?= 1 // c?>",
             'match' => '<?php echo match (1) { default => 1 } ?>',
         ];
         $rules = ['symfony/lowercase_keywords', 'symfony/trim_array_spaces', 'symfony/new_with_parentheses', 'symfony/blank_lines_before_namespace', 'symfony/class_attributes_separation', 'symfony/no_closing_tag'];
@@ -28,11 +35,29 @@ final class FormatterRulesTest extends TestCase
         self::assertSame('<?php $a = [/* c */ 1]; echo $a[ 0 ];', $fixed['array']);
         self::assertSame('<?php new class extends A {}; new class(/* c */) {}; new class(1) {}; new A;', $fixed['anonymous']);
         self::assertSame("<?php\n/* license */\n\nnamespace A;", $fixed['namespace']);
-        self::assertSame("<?php class X {\n    /** Doc */\n    public function f() {}\n\n    // g\n    function g() {}\n}", $fixed['method']);
+        self::assertSame("<?php class X {\n    /** Doc */\n    public function f() {}\n\n    // g\n\n    function g() {}\n\n    /* h */\n\n    function h() {}\n}", $fixed['method']);
+        self::assertSame("<?php class X {\n    #[A]\n    /** Doc */\n    public static function f() {}\n\n    #[B]\n    /** Doc */\n    function g() {}\n}", $fixed['attributes']);
         self::assertSame('<?php echo match (1) { default => 1 };', $fixed['match']);
-        foreach (['function', 'mixed', 'halt'] as $key) {
+        self::assertSame('<?= $value;', $fixed['echo']);
+        self::assertSame("#!/usr/bin/env php\n<?php echo 1;", $fixed['script']);
+        self::assertSame("#!/usr/bin/env php\n<?php /* license */", $fixed['empty']);
+        self::assertSame("#!/usr/bin/env php\n<?= 1; // c", $fixed['shortScript']);
+        foreach (['function', 'mixed', 'template', 'halt'] as $key) {
             self::assertSame($sources[$key], $fixed[$key]);
         }
+    }
+
+    #[RequiresPhp('>= 8.4.0')]
+    public function testArraySpacesIgnoreOffsetsAfterConstruction(): void
+    {
+        $sources = [
+            'named' => '<?php echo (new ArrayObject([1]))[ 0 ];',
+            'anonymous' => '<?php echo new class([1]) extends ArrayObject {}[ 0 ];',
+        ];
+        $mago = new MagoWorkspace();
+        $rules = ['symfony/trim_array_spaces'];
+        self::assertSame(['named' => 0, 'anonymous' => 0], $mago->report($sources, '8.4', $rules));
+        self::assertSame($sources, $mago->fix($sources, '8.4', $rules, []));
     }
 
     public function testSemicolonGoesBeforeTheLineComment(): void

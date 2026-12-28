@@ -24,5 +24,5 @@ does.
 | `no_unset_cast` |  | not possible |  | 0 |  | The `(unset)` cast does not compile on PHP 8. |
 | `nullable_type_declaration` |  | done | formatter | 14 of 14 |  |  |
 | `nullable_type_declaration_for_default_null_value` |  | done | this extension | 61 of 61 |  |  |
-| `ordered_types` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | formatter | 10 of 10 |  | Different layouts accepted in 1 case. |
+| `ordered_types` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | formatter | 10 of 10 |  | Comments placed differently in 1 case. |
 | `short_scalar_cast` |  | done | this extension | 20 of 20 |  |  |

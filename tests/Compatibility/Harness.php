@@ -184,11 +184,11 @@ final class Harness
                     $failures[$fixer][$case->id] = self::BROKEN;
                 } elseif ($output !== $case->expected) {
                     $failures[$fixer][$case->id] = self::ALTERED_BY_FIX;
-                } elseif ($input !== $case->expected) {
-                    if (Status::Builtin === $entries[$fixer]->status && $this->mago->sameLayout($input, $case->expected, $php)) {
-                        continue;
-                    }
-
+                } elseif (
+                    Status::Builtin === $entries[$fixer]->status
+                        ? !$this->cases->oracle->acceptsBuiltinFix($fixer, $case, $input)
+                        : $input !== $case->expected
+                ) {
                     $failures[$fixer][$case->id] = $input === $case->input
                         ? 'Mago does not change the input: the rule does not report it, or has no fix.'
                         : 'The fixed input differs from the expected code.';

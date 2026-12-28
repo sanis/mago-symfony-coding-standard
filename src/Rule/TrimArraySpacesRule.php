@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Sanis\MagoSymfony\Rewrite\Code;
+use Mago\Sdk\Linter\LintContext;
+use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
+use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * PHP-CS-Fixer `trim_array_spaces`: `[ 1, 2 ]` becomes `[1, 2]`.
@@ -32,56 +35,48 @@ final class TrimArraySpacesRule extends AbstractCodeRule
         return 'Write an array without spaces after its opening and before its closing bracket.';
     }
 
-    protected function apply(Code $code): void
+    protected function changes(Tokens $tokens, LintContext $context): iterable
     {
-        for ($index = 0, $count = $code->count(); $index < $count; ++$index) {
-            $start = $index;
-            if ($code->is($index, T_ARRAY)) {
-                $start = $code->next($index);
-                if (null === $start || '(' !== $code->text($start)) {
-                    continue;
-                }
-            } elseif ('[' !== $code->text($index) || 'array' !== $code->token($index)->role) {
+        if (!$tokens->parses) {
+            return;
+        }
+
+        $nodes = CurrentFile::nodes($tokens, $context->file);
+        foreach ($nodes->of(NodeKind::Array, NodeKind::LegacyArray) as $array) {
+            $start = $nodes->first($array);
+            $end = $nodes->last($array);
+            if (null !== $start && NodeKind::LegacyArray === $array->kind) {
+                $start = $tokens->next($start);
+            }
+
+            if (null === $start || null === $end) {
                 continue;
             }
 
-            $end = $code->blockEnd($start);
             $next = $start + 1;
-            $nextMeaningful = $this->skipWhitespace($code, $start, 1);
             $previous = $end - 1;
-            $previousMeaningful = $this->skipWhitespace($code, $end, -1);
-
+            $first = $next + 1;
+            $last = $tokens->is($previous, T_WHITESPACE) ? $previous - 1 : $previous;
             if (
-                $this->isInlineWhitespace($code, $next)
+                $this->isInlineWhitespace($tokens, $next)
                 && (
-                    !$code->isComment($nextMeaningful)
-                    || $nextMeaningful === $previousMeaningful
-                    || $this->isInlineWhitespace($code, $nextMeaningful + 1)
-                    || str_starts_with($code->text($nextMeaningful), '/*')
+                    !$tokens->is($first, T_COMMENT, T_DOC_COMMENT)
+                    || $first === $last
+                    || $this->isInlineWhitespace($tokens, $first + 1)
+                    || str_starts_with($tokens->all[$first]->text, '/*')
                 )
             ) {
-                $code->change($start);
-                $code->clear($next);
+                yield [$start, [[$next, $next, '']]];
             }
 
-            if ($this->isInlineWhitespace($code, $previous) && ',' !== $code->text($previousMeaningful)) {
-                $code->change($end);
-                $code->clear($previous);
+            if ($previous !== $next && $this->isInlineWhitespace($tokens, $previous) && !$tokens->is($last, ',')) {
+                yield [$end, [[$previous, $previous, '']]];
             }
         }
     }
 
-    private function isInlineWhitespace(Code $code, int $index): bool
+    private function isInlineWhitespace(Tokens $tokens, int $index): bool
     {
-        return $code->is($index, T_WHITESPACE) && '' === trim($code->text($index), " \t");
-    }
-
-    private function skipWhitespace(Code $code, int $index, int $step): int
-    {
-        do {
-            $index += $step;
-        } while ($code->is($index, T_WHITESPACE));
-
-        return $index;
+        return $tokens->is($index, T_WHITESPACE) && '' === trim($tokens->all[$index]->text, " \t");
     }
 }

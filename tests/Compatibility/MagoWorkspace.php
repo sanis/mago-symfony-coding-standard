@@ -43,18 +43,11 @@ final class MagoWorkspace
         });
     }
 
-    public function sameLayout(string $input, string $expected, string $php): bool
-    {
-        $formatted = $this->format(['input' => $input, 'expected' => $expected], $php);
-
-        return $formatted['input'] === $formatted['expected'];
-    }
-
     /**
      * @param array<array-key, string> $sources
      * @param list<string>             $rules
      *
-     * @return array{array<array-key, string>, array<array-key, true>, list<array-key>} first results, fights and formatter-only second passes
+     * @return array{array<array-key, string>, array<array-key, true>} first results and fights
      */
     public function fixAndFormat(array $sources, string $php, array $rules, string $settings = ''): array
     {
@@ -89,7 +82,7 @@ final class MagoWorkspace
             }
         }
 
-        return [$first, $fights, array_keys($extra)];
+        return [$first, $fights];
     }
 
     /**

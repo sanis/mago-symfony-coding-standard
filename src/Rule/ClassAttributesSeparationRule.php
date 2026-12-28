@@ -25,7 +25,7 @@ final class ClassAttributesSeparationRule extends AbstractCodeRule
 
     protected function message(): string
     {
-        return 'Put the method on the line immediately after its comment.';
+        return 'Keep the method next to its documentation and one blank line after a separate comment.';
     }
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
@@ -36,25 +36,16 @@ final class ClassAttributesSeparationRule extends AbstractCodeRule
                     continue;
                 }
 
-                $start = $member->first;
+                $start = $member->modifiers[0]->first ?? $member->keyword;
                 $comment = $tokens->is($start - 1, T_WHITESPACE) ? $start - 2 : $start - 1;
                 if (!$tokens->is($comment, T_COMMENT, T_DOC_COMMENT)) {
                     continue;
                 }
 
                 $space = $this->text($tokens, $comment + 1, $start - 1);
-                if (1 === substr_count($space, "\n")) {
-                    continue;
-                }
-
-                // A trailing comment belongs to the preceding member.
-                $previous = $tokens->previous($comment);
-                if (
-                    null !== $previous
-                    && $previous !== $class->open
-                    && str_contains($space, "\n")
-                    && !str_contains($this->text($tokens, $previous + 1, $comment - 1), "\n")
-                ) {
+                $lines = substr_count($space, "\n");
+                $required = $tokens->is($comment, T_COMMENT) && $lines > 1 ? 2 : 1;
+                if ($required === $lines) {
                     continue;
                 }
 
@@ -62,7 +53,7 @@ final class ClassAttributesSeparationRule extends AbstractCodeRule
                 $before = $tokens->all[$comment - 1]->text;
                 $indent = str_contains($space, "\n") ? $space : $before;
                 preg_match('/[ \t]*$/D', $indent, $match);
-                yield [$start, [[$comment, $start - 1, $tokens->all[$comment]->text.$newline.($match[0] ?? '')]]];
+                yield [$start, [[$comment, $start - 1, $tokens->all[$comment]->text.str_repeat($newline, $required).($match[0] ?? '')]]];
             }
         }
     }
