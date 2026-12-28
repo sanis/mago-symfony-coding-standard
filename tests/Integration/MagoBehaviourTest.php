@@ -31,6 +31,12 @@ final class MagoBehaviourTest extends TestCase
         yield 'a closing tag after a namespace' => ["<?php\n\nnamespace A;\n", "<?php\nnamespace A ?>\n"];
         yield 'a closing tag after a constant' => ["<?php\n\nconst A = 1;\n", "<?php\nconst A = 1 ?>\n"];
         yield 'a closing tag after the last of two imports' => ["<?php\n\nuse Z;\nuse A;\n", "<?php\nuse Z;\nuse A ?>\n"];
+        yield 'a `//` comment before the final tag' => ["<?php\n\nnew B();\nuse A\\B; // c\n", "<?php\nnew B();\nuse A\\B // c ?>\n"];
+        yield 'a `#` comment before the final tag' => ["<?php\n\nnew B();\nuse A\\B; // c\n", "<?php\nnew B();\nuse A\\B # c ?>\n"];
+        yield 'a comment after an alias' => ["<?php\n\nnew B();\nuse A\\B as B; // c\n", "<?php\nnew B();\nuse A\\B as B // c ?>\n"];
+        yield 'a comment after two imports in one `use`' => ["<?php\n\nnew B(new D());\nuse A\\B;\nuse C\\D; // c\n", "<?php\nnew B(new D());\nuse A\\B, C\\D // c ?>\n"];
+        yield 'a comment after two imported functions' => ["<?php\n\nb(d());\nuse function A\\b;\nuse function C\\d; // c\n", "<?php\nb(d());\nuse function A\\b, C\\d // c ?>\n"];
+        yield 'a comment on the line of the final tag alone' => ["<?php\n\nnew B();\nuse A\\B; // c\n", "<?php\nnew B();\nuse A\\B\n// c ?>\n"];
         yield 'a class named like a constant' => ["<?php\n\n\$a = new False();\n", "<?php\n\$a = new False;\n"];
         yield 'a negated number before a dot' => ["<?php\n\n\$a = (-1).'px';\n", "<?php\n\$a = -(1).'px';\n"];
     }
