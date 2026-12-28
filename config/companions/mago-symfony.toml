@@ -1,13 +1,11 @@
-# friendsofmago/mago-symfony next to the Symfony coding standard, in one pool of
-# workers. Extend it after `config/mago.toml`, and do not add the
-# `[extension-hosts.symfony]` table of that package's README: Mago stops when
-# two hosts register the same extension.
+# friendsofmago/mago-symfony next to the Symfony coding standard: the extension
+# host of that package's README.
 #
-# Its options go in `[extension-hosts.symfony-coding-standard.environment]` of
-# your own file, for example `MAGO_SYMFONY_CONTAINER_XML`.
+# Its options go in `[extension-hosts.symfony.environment]` of your own file,
+# for example `MAGO_SYMFONY_CONTAINER_XML`.
 
-[extension-hosts.symfony-coding-standard]
-command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "vendor/sanis/mago-symfony-coding-standard/bin/worker-companions.php"]
-
-[extension-hosts.symfony-coding-standard.environment]
-COMPANION_MAGO_SYMFONY = "true"
+[extension-hosts.symfony]
+command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "-d", "memory_limit=512M", "vendor/friendsofmago/mago-symfony/resources/worker.php"]
+# Its index of `TreeBuilder` root nodes is built by a hook that runs in one worker
+# only, so any other worker reports false errors.
+workers = 1

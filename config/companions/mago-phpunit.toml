@@ -1,18 +1,14 @@
-# friendsofmago/mago-phpunit next to the Symfony coding standard, in one pool of
-# workers. Extend it after `config/mago.toml`, and do not add the
-# `[extension-hosts.phpunit]` table of that package's README: Mago stops when
-# two hosts register the same extension.
+# friendsofmago/mago-phpunit next to the Symfony coding standard: the extension
+# host of that package's README.
 
-[extension-hosts.symfony-coding-standard]
-command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "vendor/sanis/mago-symfony-coding-standard/bin/worker-companions.php"]
-
-[extension-hosts.symfony-coding-standard.environment]
-COMPANION_MAGO_PHPUNIT = "true"
+[extension-hosts.phpunit]
+command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "vendor/friendsofmago/mago-phpunit/resources/worker.php"]
 
 [linter.rules]
 # On by default there, and not part of the Symfony standard: Symfony's own tests
 # call `$this->assert…()` and use `assertEquals()`.
 "phpunit/assertion-style-static" = { enabled = false }
 "phpunit/strict-assertions" = { enabled = false }
-# `symfony/php_unit_construct` does its work, as PHP-CS-Fixer does it.
+# `symfony/php_unit_construct` covers the calls PHP-CS-Fixer covers, with the
+# constant as the first argument.
 "phpunit/use-specific-assertions" = { enabled = false }

@@ -28,7 +28,13 @@ findings can appear after an update.
 The extension host is now called `symfony-coding-standard`, not `symfony`, the
 name mago-symfony's README gives its own. If your `mago.toml` has an
 `[extension-hosts.symfony]` table for this package, such as for an option,
-rename it; Mago otherwise stops with an error.
+rename it to `[extension-hosts.symfony-coding-standard]`. Otherwise:
+
+- Without `config/companions/mago-symfony.toml`, Mago stops: the host has no
+  command, or its command runs this package's extension a second time.
+- With it, the table merges into mago-symfony's host. An option of this package
+  set there is silently ignored, and a command for this package's worker makes
+  Mago stop.
 
 ## Set up
 
@@ -353,7 +359,7 @@ rules do not: a `*Controller` counts as one wherever the namespace names
 ## Companion extensions
 
 Two extensions of [FriendsOfMago](https://github.com/FriendsOfMago) run beside
-the coding standard, in the same pool of workers:
+the coding standard, each in its own host:
 
 - [mago-symfony](https://github.com/FriendsOfMago/mago-symfony) analyzes the
   container, the console and configuration, for Symfony 6.4 and 7. It has no
@@ -361,7 +367,7 @@ the coding standard, in the same pool of workers:
 - [mago-phpunit](https://github.com/FriendsOfMago/mago-phpunit) adds PHPUnit
   types and lint rules, for PHPUnit 10.5 to 13.
 
-Install the ones you want and extend a file for each, after the preset:
+Install the ones you want and extend a file for each:
 
 ```sh
 composer require --dev friendsofmago/mago-symfony friendsofmago/mago-phpunit
@@ -382,7 +388,7 @@ includes = ["vendor"]
 ```
 
 ```sh
-vendor/bin/mago extension validate   # Validated 3 extension(s) from 1 host(s)
+vendor/bin/mago extension validate   # Validated 3 extension(s) from 3 host(s)
 vendor/bin/mago lint --minimum-fail-level note
 vendor/bin/mago analyze
 ```
@@ -393,23 +399,20 @@ default:
 
 | Rule | Why it is off |
 | --- | --- |
-| `phpunit/use-specific-assertions` | `symfony/php_unit_construct` reports the same calls, as PHP-CS-Fixer does |
+| `phpunit/use-specific-assertions` | `symfony/php_unit_construct` covers the calls PHP-CS-Fixer covers, with the constant as the first argument |
 | `phpunit/assertion-style-static` | it rewrites `$this->assertSame()`, which Symfony's tests use, to `static::` |
 | `phpunit/strict-assertions` | `php_unit_strict` is not in `@Symfony` |
 
-mago-symfony's options go into the environment of this package's host:
+Each file sets up the host that its package's README describes, so a block of
+that README that you already have merges with it. Extending the file of a
+package that is not installed stops Mago with an error.
+
+mago-symfony's options go into the environment of its host:
 
 ```toml
-[extension-hosts.symfony-coding-standard.environment]
+[extension-hosts.symfony.environment]
 MAGO_SYMFONY_CONTAINER_XML = "var/cache/dev/App_KernelDevDebugContainer.xml"
 ```
-
-Two things to leave out:
-
-- The `[extension-hosts.*]` block of either package's README. With the file of
-  that package extended as well, the extension runs twice and Mago stops.
-- `workers = 1` for this host, which mago-symfony's README sets for its own. It
-  makes `mago lint` several times slower on a large project.
 
 ## Development
 
