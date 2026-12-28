@@ -7,12 +7,7 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 /**
  * Runs a fixer's cases through whatever the rule map says does its work.
  *
- * A lint fix passes a case when the fixed input is byte for byte the expected
- * code and the expected code is left alone. Built-in fixes may differ in layout.
- *
- * The formatter lays out the whole file, so a snippet that is not already laid
- * out its way can never match byte for byte. A formatter case passes when input
- * and expected code both format to code PHP-CS-Fixer's rule leaves alone.
+ * See README.md#coverage for the passing criteria for each kind of rule.
  */
 final class Harness
 {
@@ -75,9 +70,9 @@ final class Harness
     }
 
     /**
-     * {@see failures()} of many fixers in far fewer `mago` runs: those of the
-     * formatter share one per PHP version, and so do those of the extension,
-     * each in a directory only its own rules see.
+     * Batch {@see failures()} by PHP version and by the steps each fixer needs.
+     * Keep each fixer's sources in a separate directory so lint rules only see
+     * their own cases.
      *
      * @param list<string> $fixers
      *
@@ -225,7 +220,7 @@ final class Harness
     }
 
     /**
-     * The `lint` runs that do the cases of some fixers, one per PHP version.
+     * Group cases for a shared lint or formatter run by PHP version.
      *
      * @param array<string, Entry> $entries by fixer
      *

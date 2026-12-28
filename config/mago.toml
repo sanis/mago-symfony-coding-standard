@@ -12,8 +12,8 @@
 command = ["php", "vendor/sanis/mago-symfony-coding-standard/bin/worker.php"]
 
 [formatter]
-# Symfony has no line length limit. A wide limit, with line breaks preserved,
-# stops the formatter from breaking or joining lines on its own.
+# Symfony has no line length limit. A wide limit and the preserve-breaking
+# settings reduce how often the formatter breaks or joins lines.
 print-width = 1000
 end-of-line = "lf"
 space-around-concatenation-binary-operator = false

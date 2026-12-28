@@ -61,6 +61,10 @@ own code often does not follow, and the one whose requirement is about Symfony's
 own repository; [docs/symfony-page.md](docs/symfony-page.md) says which. Turn any
 rule that is off back on in your own file.
 
+The preset lets the formatter omit redundant parentheses in arithmetic and
+bitwise expressions and turns off the extra blank line before dangling
+comments.
+
 The formatter leaves imports in their order: `symfony/ordered_imports` sorts
 them, as PHP-CS-Fixer does, when `mago lint --fix` runs.
 
@@ -141,14 +145,16 @@ Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-p
 
 <!-- coverage:end -->
 
-A rule counts as **done** when all of PHP-CS-Fixer's own cases pass with
-Symfony's options.
+A rule counts as **done** when it fixes code and passes every upstream case
+the harness runs with Symfony's options. Each case has an input and the code
+PHP-CS-Fixer expects.
 
-- A lint fix must leave the expected code alone. An extension fix must match
-  it byte for byte. For a built-in fix, PHP-CS-Fixer's rule must leave the
-  fixed input alone.
-- For formatter rules, PHP-CS-Fixer's rule must leave both formatted results
-  alone. They can still differ, for example in where a comment ends up.
+- For rules checked by lint alone, the fix must leave the expected code
+  alone. The extension must produce that code byte for byte. A built-in fix
+  can differ if PHP-CS-Fixer's rule leaves the result alone.
+- For formatter rules, the harness formats both the input and the expected
+  code. PHP-CS-Fixer's rule must leave both results alone. They can still
+  differ, for example in where a comment ends up.
   [The rule map](docs/rules) counts these cases in the Notes column.
 - Where a rule helps the formatter, the harness fixes both snippets before
   formatting. The rule must then report nothing and a second round must leave
