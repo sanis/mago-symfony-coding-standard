@@ -36,23 +36,38 @@ final class MagoBehaviourTest extends TestCase
     }
 
     #[DataProvider('lineCommentsBeforeTheFinalClosingTag')]
-    public function testLintFixThenFormatWritesValidCode(string $code): void
+    public function testLintFixUntilItSettlesThenFormatWritesValidCode(string $expected, string $code): void
     {
         $mago = new MagoWorkspace();
         $written = $mago->inDirectory(['case' => $code], '8.3', function (string $directory) use ($mago): void {
-            $mago->mago($directory, ['lint', '--fix']);
-            $mago->mago($directory, ['format']);
+            $file = $directory.'/src/case.php';
+            for ($pass = 0; $pass < 6; ++$pass) {
+                $before = file_get_contents($file);
+                $mago->mago($directory, ['lint', '--fix']);
+                if (file_get_contents($file) === $before) {
+                    $mago->mago($directory, ['format']);
+
+                    return;
+                }
+            }
+
+            self::fail('Fixes do not settle.');
         })['case'];
 
         \PhpToken::tokenize($written, TOKEN_PARSE);
-        self::assertSame("<?php\n\nuse A\\B; // c\n", $written);
+        self::assertSame($expected, $written);
     }
 
-    /** @return iterable<string, array{string}> */
+    /** @return iterable<string, array{string, string}> the expected code and the code */
     public static function lineCommentsBeforeTheFinalClosingTag(): iterable
     {
-        yield '`//` after an import' => ["<?php\nuse A\\B // c ?>\n"];
-        yield '`#` after an import' => ["<?php\nuse A\\B # c ?>\n"];
+        $one = "<?php\n\nnew B();\nuse A\\B; // c\n";
+        yield '`//` after an import' => [$one, "<?php\nnew B();\nuse A\\B // c ?>\n"];
+        yield '`#` after an import' => [$one, "<?php\nnew B();\nuse A\\B # c ?>\n"];
+        yield 'an alias' => [$one, "<?php\nnew B();\nuse A\\B as B // c ?>\n"];
+        yield 'two imports in one `use`' => ["<?php\n\nnew B(new D());\nuse A\\B;\nuse C\\D; // c\n", "<?php\nnew B(new D());\nuse A\\B, C\\D // c ?>\n"];
+        yield 'two imported functions' => ["<?php\n\nb(d());\nuse function A\\b;\nuse function C\\d; // c\n", "<?php\nb(d());\nuse function A\\b, C\\d // c ?>\n"];
+        yield 'a comment on the line of the tag alone' => ["<?php\n\nnew B();\nuse A\\B;\n\n// c\n", "<?php\nnew B();\nuse A\\B\n// c ?>\n"];
     }
 
     /** @param list<string> $safety */

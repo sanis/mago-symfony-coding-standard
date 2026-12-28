@@ -69,19 +69,14 @@ final class CompatibilityTest extends TestCase
         }
     }
 
-    /** Only the formatter may leave code that no longer parses, and only as listed here. */
+    /** Neither the formatter nor a fix may leave code that no longer parses. */
     public function testNoFixBreaksCode(): void
     {
         $known = new KnownFailures();
-        $map = new RuleMap();
         $unexpected = [];
         foreach ($known->fixers() as $fixer) {
             foreach ($known->read($fixer) as $id => $failure) {
-                if ('broken' !== $failure['kind']) {
-                    continue;
-                }
-
-                if (Status::Formatter !== $map->entries[$fixer]->status || !str_contains(self::cases()->cases($fixer)[$id]->input, '?>')) {
+                if ('broken' === $failure['kind']) {
                     $unexpected[] = $fixer.':'.$id;
                 }
             }

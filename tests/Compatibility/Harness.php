@@ -22,7 +22,7 @@ final class Harness
     public const ALTERED_BY_FIX = 'The fix changes code that PHP-CS-Fixer leaves alone.';
     public const ALTERED_BY_REPORT = 'Mago reports code that PHP-CS-Fixer leaves alone.';
 
-    /* Worse than any mismatch. Only the formatter has such cases, never a fix. */
+    /* Worse than any mismatch, so no case may be listed with it. */
     public const BROKEN = 'Mago turns code that parses into code that does not.';
 
     /** Fixers whose rule reads the path of a file, so their cases run alone, under their own names. */

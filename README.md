@@ -126,9 +126,10 @@ Seen when the preset runs over Symfony's own components:
 
 Elsewhere:
 
-- `mago format` alone writes invalid code for an import without `;`, followed
-  on the same line by a `//` or `#` comment and the final `?>`; running
-  `mago lint --fix` first avoids it.
+- `mago format` alone writes invalid code for an import without `;` when a `//`
+  or `#` comment stands before the final `?>` on the same line; repeating
+  `mago lint --fix` until it applies nothing, and only then formatting, avoids
+  it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames
