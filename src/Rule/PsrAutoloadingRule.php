@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Linter\LintContext;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
-use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -78,7 +78,7 @@ final class PsrAutoloadingRule extends AbstractCodeRule
             return;
         }
 
-        $declarations = new Declarations($tokens);
+        $declarations = CurrentFile::declarations($tokens);
         $current = $tokens->all[$declaration]->text;
         $namespace = $declarations->namespaceAt($declaration);
         $expected = $this->expectedName($file, dirname($path), $namespace, $current);

@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony;
 
+use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\Imports\Buffer;
 use Sanis\MagoSymfony\Rewrite\Code;
+use Sanis\MagoSymfony\Syntax\ClassBodies;
+use Sanis\MagoSymfony\Syntax\ClassElements;
+use Sanis\MagoSymfony\Syntax\Declarations;
+use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
- * The token lists of the file Mago is asking about, built once for all rules
- * that read it. Only the last file is kept, so pass the contents of the file as
+ * The token lists of the file Mago is asking about, and what is read from them,
+ * built once for all rules. Only the last file is kept, so pass the contents of the file as
  * it is; construct the lists of any other code yourself. Nothing is kept of a
  * very large file, whose lists together would take hundreds of megabytes.
  */
@@ -26,6 +31,14 @@ final class CurrentFile
     private ?Code $code = null;
 
     private ?Buffer $buffer = null;
+
+    private ?ClassElements $classElements = null;
+
+    private ?ClassBodies $classBodies = null;
+
+    private ?Declarations $declarations = null;
+
+    private ?Nodes $nodes = null;
 
     private function __construct(
         private readonly string $contents,
@@ -54,6 +67,48 @@ final class CurrentFile
         $file = self::of($contents);
 
         return null === $file ? new Buffer($contents) : clone ($file->buffer ??= new Buffer($contents));
+    }
+
+    public static function classElements(Tokens $tokens): ClassElements
+    {
+        $file = self::holding($tokens);
+
+        return null === $file ? new ClassElements($tokens) : ($file->classElements ??= new ClassElements($tokens));
+    }
+
+    public static function classBodies(Tokens $tokens): ClassBodies
+    {
+        $file = self::holding($tokens);
+
+        return null === $file ? new ClassBodies($tokens) : ($file->classBodies ??= new ClassBodies($tokens));
+    }
+
+    public static function declarations(Tokens $tokens): Declarations
+    {
+        $file = self::holding($tokens);
+
+        return null === $file ? new Declarations($tokens) : ($file->declarations ??= new Declarations($tokens));
+    }
+
+    public static function nodes(Tokens $tokens, SourceFile $source): Nodes
+    {
+        $file = self::holding($tokens);
+        if (null === $file) {
+            return new Nodes($tokens, $source);
+        }
+
+        // Another request brings another tree, even for the same contents.
+        if ($file->nodes?->file !== $source) {
+            $file->nodes = new Nodes($tokens, $source);
+        }
+
+        return $file->nodes;
+    }
+
+    /** The kept file, if these are its tokens. */
+    private static function holding(Tokens $tokens): ?self
+    {
+        return self::$last?->tokens === $tokens ? self::$last : null;
     }
 
     private static function of(string $contents): ?self

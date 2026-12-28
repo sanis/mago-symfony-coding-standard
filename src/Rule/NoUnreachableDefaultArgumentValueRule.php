@@ -8,6 +8,7 @@ use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Operands;
@@ -46,7 +47,7 @@ final class NoUnreachableDefaultArgumentValueRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         foreach ($nodes->of(NodeKind::FunctionLikeParameterList) as $list) {
             $required = false;
             foreach (array_reverse($nodes->children($list)) as $parameter) {

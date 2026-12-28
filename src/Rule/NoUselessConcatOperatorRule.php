@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Nodes;
@@ -45,7 +46,7 @@ final class NoUselessConcatOperatorRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         foreach ($nodes->of(NodeKind::Binary) as $node) {
             // Each chain once, from its outermost `.`.
             $parent = $nodes->parent($node);

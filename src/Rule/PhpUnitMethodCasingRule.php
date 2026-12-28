@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\PhpDoc\Line;
 use Sanis\MagoSymfony\PhpDoc\Preg;
@@ -46,7 +47,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $declarations = new Declarations($tokens);
+        $declarations = CurrentFile::declarations($tokens);
         $fixes = [];
         foreach (TestClasses::of($tokens) as $class) {
             $tests = $this->plan($tokens, $declarations, $class);

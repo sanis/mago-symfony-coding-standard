@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
 use Sanis\MagoSymfony\PhpDoc\AnnotationTypes;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\PhpDoc\TypeNode;
-use Sanis\MagoSymfony\Syntax\ClassBodies;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -50,7 +50,7 @@ final class PhpdocReturnSelfReferenceRule extends AbstractDocBlockRule
     protected function prepare(Tokens $tokens): array
     {
         $docBlocks = [];
-        $bodies = new ClassBodies($tokens);
+        $bodies = CurrentFile::classBodies($tokens);
         foreach ($tokens->all as $index => $token) {
             if (!$token->is(T_FUNCTION) || !$bodies->isMember($index)) {
                 continue;

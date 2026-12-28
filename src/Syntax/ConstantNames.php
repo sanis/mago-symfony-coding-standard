@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Syntax;
 
+use Sanis\MagoSymfony\CurrentFile;
+
 /**
  * Whether a file gives a constant name a meaning of its own, with a `const`
  * outside classes or an import, so that the unqualified name may not reach the
@@ -17,7 +19,7 @@ final class ConstantNames
 
     public static function isTaken(Tokens $tokens, string $name): bool
     {
-        $classes = new ClassBodies($tokens);
+        $classes = CurrentFile::classBodies($tokens);
         foreach ($tokens->all as $index => $token) {
             if ($classes->isMember($index)) {
                 continue;

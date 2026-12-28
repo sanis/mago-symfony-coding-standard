@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
@@ -81,7 +82,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
 
     protected function prepare(Tokens $tokens): Declarations
     {
-        return new Declarations($tokens);
+        return CurrentFile::declarations($tokens);
     }
 
     protected function fix(string $docBlock, int $index, Tokens $tokens, mixed $state): string

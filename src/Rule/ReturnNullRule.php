@@ -70,7 +70,7 @@ final class ReturnNullRule extends AbstractReportRule
     protected function reports(SourceFile $file): iterable
     {
         $tokens = CurrentFile::tokens($file->contents);
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
 
         $returns = [];
         foreach ($nodes->of(NodeKind::Return) as $return) {

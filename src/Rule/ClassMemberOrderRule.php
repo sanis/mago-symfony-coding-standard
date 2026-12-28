@@ -8,7 +8,6 @@ use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpUnit\TestCaseClasses;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
-use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\MethodPlace;
 
@@ -39,7 +38,7 @@ final class ClassMemberOrderRule extends AbstractReportRule
     protected function reports(SourceFile $file): iterable
     {
         $tokens = CurrentFile::tokens($file->contents);
-        foreach ((new ClassElements($tokens))->all as $class) {
+        foreach (CurrentFile::classElements($tokens)->all as $class) {
             $isTest = null !== TestCaseClasses::parent($file, $tokens, $class);
             $methods = false;
             $others = false;

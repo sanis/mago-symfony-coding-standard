@@ -7,8 +7,8 @@ namespace Sanis\MagoSymfony\Rule;
 use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
-use Sanis\MagoSymfony\Syntax\Nodes;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -48,7 +48,7 @@ final class NativeConstantInvocationRule extends AbstractTokenRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $nodes = new Nodes($tokens, $file);
+        $nodes = CurrentFile::nodes($tokens, $file);
         $constants = self::constants();
         foreach ($nodes->of(NodeKind::ConstantAccess) as $node) {
             $index = $nodes->first($node);

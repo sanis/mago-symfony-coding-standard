@@ -6,10 +6,9 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Linter\LintContext;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
-use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassLike;
-use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -49,7 +48,7 @@ final class SelfAccessorRule extends AbstractCodeRule
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
-        $classes = (new ClassElements($tokens))->all;
+        $classes = CurrentFile::classElements($tokens)->all;
         if ([] === $classes) {
             return;
         }
@@ -57,7 +56,7 @@ final class SelfAccessorRule extends AbstractCodeRule
         $skipped = $this->spans($context, self::SCOPES);
         $values = $this->spans($context, self::VALUES);
 
-        $declarations = new Declarations($tokens);
+        $declarations = CurrentFile::declarations($tokens);
         foreach ($classes as $class) {
             if (null === $class->name || T_CLASS !== $class->kind && T_INTERFACE !== $class->kind) {
                 continue;
