@@ -22,7 +22,7 @@ final class Options
     ];
 
     /**
-     * @param array<string, string> $environment
+     * @param array<array-key, string> $environment
      *
      * @return array<class-string, array<string, bool>> the constructor arguments of each rule that has some
      *
@@ -32,7 +32,7 @@ final class Options
     {
         $options = [];
         foreach ($environment as $variable => $value) {
-            if (!str_starts_with($variable, self::PREFIX)) {
+            if (!str_starts_with((string) $variable, self::PREFIX)) {
                 continue;
             }
 

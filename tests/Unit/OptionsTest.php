@@ -15,7 +15,7 @@ final class OptionsTest extends TestCase
 
     public function testOtherVariablesAreNoOptions(): void
     {
-        self::assertSame([], Options::fromEnvironment(['PATH' => '/bin', 'SYMFONY_ENV' => 'test']));
+        self::assertSame([], Options::fromEnvironment(['PATH' => '/bin', 'SYMFONY_ENV' => 'test', '1' => 'foo']));
     }
 
     #[TestWith(['true', true])]
