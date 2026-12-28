@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
-    'class_reference_name_casing' => Entry::extension('class_reference_name_casing', 'Unlike PHP-CS-Fixer, only names used as a class are changed: a constant, label or named argument such as `error` keeps its casing.'),
+    'class_reference_name_casing' => Entry::extension('class_reference_name_casing', 'Unlike PHP-CS-Fixer, only names used as a class are changed: a constant or label such as `error` keeps its casing.'),
     'constant_case' => Entry::formatter(),
     'integer_literal_case' => Entry::extension('integer_literal_case'),
     'lowercase_cast' => Entry::formatter(),

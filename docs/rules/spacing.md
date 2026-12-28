@@ -9,7 +9,7 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `attribute_block_no_spaces` |  | done | this extension | 4 of 4 |  | Unlike PHP-CS-Fixer, a list that Mago's formatter keeps over several lines is left alone: two or more attributes of which one spans lines, or a comment on a line of its own or ending the `#[` line. |
+| `attribute_block_no_spaces` |  | done | this extension | 4 of 4 |  | Unlike PHP-CS-Fixer, a list that Mago's formatter keeps over several lines is left alone: two or more attributes of which one spans lines, or a comment on a line of its own or ending the `#[` line. Also unlike it, trims a list nested in the arguments of another, as `mago format` does. |
 | `binary_operator_spaces` |  | done | formatter | 107 of 107 |  |  |
 | `cast_spaces` |  | done | this extension | 11 of 11 |  |  |
 | `compact_nullable_type_declaration` |  | done | formatter | 21 of 21 |  |  |

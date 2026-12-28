@@ -106,6 +106,30 @@ final class SymfonyRiskyAdditionsTest extends TestCase
         self::assertSame($expected, (new MagoWorkspace())->fix(['Case' => $source], '8.3', ['symfony/void_return'])['Case']);
     }
 
+    public function testVoidReturnLeavesWhatAnotherRuleRenamesToAConstructor(): void
+    {
+        $sources = [
+            'renamed' => "<?php\n\nclass Foo\n{\n    public function Foo(\$a)\n    {\n        \$this->a = \$a;\n    }\n}\n",
+            'replaced' => "<?php\n\nclass Bar\n{\n    public function __construct(\$a)\n    {\n        \$this->Bar(\$a);\n    }\n\n    public function Bar(\$a)\n    {\n        \$this->a = \$a;\n    }\n}\n",
+            // A Cyrillic es.
+            'lookalike' => "<?php\n\nnamespace App;\n\nclass Baz\n{\n    public function __\u{0441}onstruct()\n    {\n    }\n}\n",
+            'namespaced' => "<?php\n\nnamespace App;\n\nclass Qux\n{\n    public function Qux()\n    {\n    }\n}\n",
+        ];
+        $rules = ['symfony/void_return', 'symfony/no_php4_constructor', 'symfony/no_homoglyph_names'];
+
+        $fixed = (new MagoWorkspace())->fix($sources, '8.3', $rules);
+
+        self::assertSame(
+            [
+                'renamed' => "<?php\n\nclass Foo\n{\n    public function __construct(\$a)\n    {\n        \$this->a = \$a;\n    }\n}\n",
+                'replaced' => "<?php\n\nclass Bar\n{\n\n    public function __construct(\$a)\n    {\n        \$this->a = \$a;\n    }\n}\n",
+                'lookalike' => "<?php\n\nnamespace App;\n\nclass Baz\n{\n    public function __construct()\n    {\n    }\n}\n",
+                'namespaced' => str_replace('function Qux()', 'function Qux(): void', $sources['namespaced']),
+            ],
+            $fixed,
+        );
+    }
+
     public function testRemovedDeclarationsStayRemovedAfterFormatting(): void
     {
         $sources = [

@@ -161,4 +161,17 @@ final class Homoglyphs
     private function __construct()
     {
     }
+
+    /** `$text` with each look-alike replaced by the ASCII character it stands for. */
+    public static function ascii(string $text): string
+    {
+        // Only non-ASCII characters, as the list also names a few ASCII ones.
+        return (
+            preg_replace_callback(
+                '/[^\x00-\x7F]/u',
+                static fn (array $match): string => self::REPLACEMENTS[$match[0]] ?? $match[0],
+                $text,
+            ) ?? $text
+        );
+    }
 }

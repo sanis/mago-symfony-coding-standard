@@ -55,7 +55,7 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
                 continue;
             }
 
-            $replaced = $this->ascii($token->text);
+            $replaced = Homoglyphs::ascii($token->text);
             if ($replaced === $token->text) {
                 continue;
             }
@@ -87,7 +87,7 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
                 $read[strtolower($token->text)] = true;
             } elseif ($token->is(self::NAMES)) {
                 foreach ($this->bareNames($token->text) as $name) {
-                    $spellings[strtolower($this->ascii($name))][$name === $this->ascii($name) ? strtolower($name) : $name] = true;
+                    $spellings[strtolower(Homoglyphs::ascii($name))][$name === Homoglyphs::ascii($name) ? strtolower($name) : $name] = true;
                 }
             }
         }
@@ -107,17 +107,5 @@ final class NoHomoglyphNamesRule extends AbstractTokenRule
     private function bareNames(string $text): array
     {
         return explode('\\', strtolower(ltrim($text, '$\\')));
-    }
-
-    private function ascii(string $text): string
-    {
-        // Only non-ASCII characters, as the list also names a few ASCII ones.
-        return (
-            preg_replace_callback(
-                '/[^\x00-\x7F]/u',
-                static fn (array $match): string => Homoglyphs::REPLACEMENTS[$match[0]] ?? $match[0],
-                $text,
-            ) ?? $text
-        );
     }
 }

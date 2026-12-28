@@ -150,6 +150,25 @@ final class DocBlockRulesTest extends TestCase
     }
 
     /** Rules must not fight the formatter: formatting after fixing changes nothing more. */
+    /** No case of PHP-CS-Fixer's covers these tags: the expected code is what 3.95.33 writes. */
+    public function testTheVarTagsOfStaticAnalysersDeclareTypes(): void
+    {
+        $workspace = new MagoWorkspace();
+        $sources = ['Case' => "<?php\n\nnamespace App;\n\n/** @phpstan-var integer|NULL \$a */\n\$a = null;\n\n/** @psalm-var NULL|\\DateTime \$b */\n\$b = null;\n"];
+
+        self::assertSame(
+            ['Case' => "<?php\n\nnamespace App;\n\n/** @phpstan-var int|null \$a */\n\$a = null;\n\n/** @psalm-var \\DateTime|null \$b */\n\$b = null;\n"],
+            $workspace->fix($sources, '8.3', ['symfony/phpdoc_types', 'symfony/phpdoc_scalar', 'symfony/phpdoc_types_order']),
+        );
+
+        $imported = ['Case' => "<?php\n\nnamespace App;\n\nuse DateTime;\n\n/** @phpstan-var DateTime \$a */\n\$a = new DateTime();\n\n/** @psalm-var DateTime \$b */\n\$b = \$a;\n"];
+
+        self::assertSame(
+            ['Case' => "<?php\n\nnamespace App;\n\nuse DateTime;\n\n/** @phpstan-var \\DateTime \$a */\n\$a = new \\DateTime();\n\n/** @psalm-var \\DateTime \$b */\n\$b = \$a;\n"],
+            $workspace->fix($imported, '8.3', ['symfony/global_namespace_import']),
+        );
+    }
+
     public function testFormattingAfterFixingIsStable(): void
     {
         $cases = new CaseSet();

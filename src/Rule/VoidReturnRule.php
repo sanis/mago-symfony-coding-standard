@@ -10,7 +10,9 @@ use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\PhpUnit\TestCaseClasses;
 use Sanis\MagoSymfony\Syntax\AbstractCodeRule;
+use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\FunctionBodies;
+use Sanis\MagoSymfony\Syntax\Homoglyphs;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -55,6 +57,7 @@ final class VoidReturnRule extends AbstractCodeRule
         }
 
         $tests = $this->testClasses($tokens, $context);
+        $constructors = $this->oldConstructors($tokens);
         $anonymous = null;
         foreach ($tokens->all as $keyword => $token) {
             if (!$token->is(T_FUNCTION)) {
@@ -70,7 +73,9 @@ final class VoidReturnRule extends AbstractCodeRule
                 continue;
             }
 
-            if (in_array(strtolower($tokens->all[$name]->text), self::EXCLUDED, true) || $this->isMethodOf($tokens, $keyword, $tests)) {
+            // `no_homoglyph_names` may rename a look-alike in the same pass.
+            $spelled = strtolower(Homoglyphs::ascii($tokens->all[$name]->text));
+            if (in_array($spelled, self::EXCLUDED, true) || isset($constructors[$keyword]) || $this->isMethodOf($tokens, $keyword, $tests)) {
                 continue;
             }
 
@@ -101,6 +106,27 @@ final class VoidReturnRule extends AbstractCodeRule
 
             yield [$name, [[$close, $close, '): void']]];
         }
+    }
+
+    /** @return array<int, true> the `function` of each method `no_php4_constructor` may rename to `__construct` */
+    private function oldConstructors(Tokens $tokens): array
+    {
+        $declarations = CurrentFile::declarations($tokens);
+        $constructors = [];
+        foreach (CurrentFile::classElements($tokens)->all as $class) {
+            if (T_CLASS !== $class->kind || null === $class->name || null !== $declarations->namespaceAt($class->keyword)) {
+                continue;
+            }
+
+            $className = strtolower(Homoglyphs::ascii($class->name));
+            foreach ($class->members as $member) {
+                if (ClassMember::METHOD === $member->kind && strtolower(Homoglyphs::ascii((string) $member->name)) === $className) {
+                    $constructors[$member->keyword] = true;
+                }
+            }
+        }
+
+        return $constructors;
     }
 
     /** @return array<int, int> the braces around the body of each anonymous class */

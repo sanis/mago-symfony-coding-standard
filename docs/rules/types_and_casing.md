@@ -9,7 +9,7 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `class_reference_name_casing` |  | done | this extension | 11 of 11 |  | Unlike PHP-CS-Fixer, only names used as a class are changed: a constant, label or named argument such as `error` keeps its casing. |
+| `class_reference_name_casing` |  | done | this extension | 11 of 11 |  | Unlike PHP-CS-Fixer, only names used as a class are changed: a constant or label such as `error` keeps its casing. |
 | `constant_case` |  | done | formatter | 19 of 19 |  |  |
 | `declare_strict_types` | `{"strategy":"remove"}` | done | this extension, needs `--potentially-unsafe` | 13 of 13 |  | Only the `remove` strategy. Off in the preset: it writes Symfony's own policy, and its fix changes how every scalar argument of the file is coerced. |
 | `integer_literal_case` |  | done | this extension | 11 of 11 |  |  |

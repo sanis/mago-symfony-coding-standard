@@ -15,7 +15,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * escape sequences in strings, and replaced elsewhere.
  *
  * Ported from `NonPrintableCharacterFixer` (MIT, see THIRD_PARTY_NOTICES.md).
- * Unlike it, a string keeps its value, also where its quotes have to change or a
+ * Unlike it, a string keeps its value, also where it has a `b` prefix or a
  * backslash stands before the character, and heredoc or nowdoc text that an
  * escape sequence would end early is left alone.
  */
