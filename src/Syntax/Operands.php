@@ -53,14 +53,45 @@ final class Operands
 
             if (
                 $tokens->is($i, T_YIELD_FROM, T_PRINT, T_CLONE, T_STRING_CAST, ord('"'), T_START_HEREDOC, ord('.'), T_LINE, '|>')
-                || $tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
-                && $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
+                || $tokens->is($i, T_IS_EQUAL, T_IS_NOT_EQUAL, ord('<'), ord('>'), T_IS_SMALLER_OR_EQUAL, T_IS_GREATER_OR_EQUAL, T_SPACESHIP)
+                || $tokens->is($i, ord('+'), ord('-'), ord('*'), ord('/'), ord('%'), T_POW, T_SL, T_SR, T_INT_CAST, T_DOUBLE_CAST)
+                || $tokens->is($i, ord('~'), ord('|'), ord('^'), T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG, T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG)
+                || $tokens->is($i, ord('$')) && !$tokens->is($tokens->next($i), ord('{'))
+                || $tokens->is($i, ord('{')) && !self::simpleName($tokens, $i, $first, $last)
             ) {
                 return true;
+            }
+
+            if ($tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
+                $name = (int) $tokens->next($i);
+                if (
+                    $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
+                    || $tokens->is($name, T_VARIABLE)
+                    && ($tokens->is($i, T_NULLSAFE_OBJECT_OPERATOR) || !$tokens->is($tokens->next($name), ord(')')))
+                ) {
+                    return true;
+                }
             }
         }
 
         return false;
+    }
+
+    private static function simpleName(Tokens $tokens, int $open, int $first, int $last): bool
+    {
+        $name = (int) $tokens->next($open);
+        $after = (int) $tokens->next($name);
+        if ($tokens->is($name, T_LNUMBER, T_CONSTANT_ENCAPSED_STRING)) {
+            return $tokens->is($after, ord('}'));
+        }
+
+        if (!$tokens->is($first, ord('$')) || $tokens->previous($open) !== $first || !$tokens->is($name, T_STRING) || !$tokens->is($after, T_DOUBLE_COLON)) {
+            return false;
+        }
+
+        $property = (int) $tokens->next($after);
+
+        return $tokens->is($property, T_VARIABLE) && $tokens->next($property) === $last && $tokens->is($tokens->next($last), ord('='));
     }
 
     /** @return list<string> */

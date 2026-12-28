@@ -62,7 +62,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
 
             $return = $open + ($tokens->is($open + 1, T_WHITESPACE) ? 2 : 1);
             $end = $close - ($tokens->is($close - 1, T_WHITESPACE) ? 2 : 1);
-            if (!$tokens->is($return, T_RETURN) || !$tokens->is($end, ';')) {
+            if (!$tokens->is($return, T_RETURN) || !$tokens->is($end, ord(';'))) {
                 continue;
             }
 
@@ -112,7 +112,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
 
             for ($i = $return + 1; $i < $end; ++$i) {
                 if (
-                    $tokens->is($i, '{', ';', T_DOLLAR_OPEN_CURLY_BRACES)
+                    $tokens->is($i, ord('{'), ord(';'), T_CLOSE_TAG, T_DOLLAR_OPEN_CURLY_BRACES)
                     || $tokens->is($i, T_VARIABLE)
                     && !isset($locals[$tokens->all[$i]->text])
                     && !in_array($tokens->all[$i]->text, FunctionBodies::SUPERGLOBALS, true)
@@ -163,7 +163,7 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
     {
         // An arrow can swallow the next operator. It also needs parentheses after a pipe.
         $last = $nodes->last($closure);
-        if (null === $last || $tokens->is($tokens->previous($first), '|>') || !$tokens->is($tokens->next($last), ';', ',', ')', ']', '}', T_CLOSE_TAG)) {
+        if (null === $last || $tokens->is($tokens->previous($first), '|>') || !$tokens->is($tokens->next($last), ord(';'), ord(','), ord(')'), ord(']'), ord('}'), T_CLOSE_TAG)) {
             return false;
         }
 

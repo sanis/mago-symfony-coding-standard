@@ -210,6 +210,56 @@ final class PhpMigrationTest extends TestCase
         self::assertSame(['<?php $a->b ??= 1;'], $mago->fix(['<?php $a->b = $a->b ?? 1;'], '8.3', $rules));
     }
 
+    public function testCoalescingPreservesRepeatedNameAndOffsetConversions(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
+        $operands = [
+            '$$key', '${$key}', '$a[$$key]', '$a[${C::$key}]', 'C::${$key}',
+            '$obj->{$key}', '$obj->{NAME ?? $key}', '$a[$obj->$key]', '$a[$obj?->$key]',
+            '$a[~$key]', '$a[(int) $key]', '$a[(float) $key]',
+        ];
+        foreach (['==', '!=', '<>', '<', '>', '<=', '>=', '<=>'] as $operator) {
+            $operands[] = '$a[$key '.$operator.' "x"]';
+            $operands[] = '$a["x" '.$operator.' $key]';
+        }
+        foreach (['+', '-', '*', '/', '%', '**', '<<', '>>', '&', '|', '^'] as $operator) {
+            $operands[] = '$a[$key '.$operator.' 1]';
+        }
+        $sources = ['<?php $obj->$key = $obj->$key ?? 1; $x = isset(${C::$key}) ? ${C::$key} : null;'];
+        foreach ($operands as $operand) {
+            $sources[] = sprintf('<?php %1$s = %1$s ?? 1; $x = isset(%1$s) ? %1$s : null;', $operand);
+        }
+        self::assertSame(array_fill(0, count($sources), 0), $mago->report($sources, '8.3', $rules));
+        self::assertSame(
+            ['<?php $a[$key === "x"] ??= 1; $x = $a[$key !== "x"] ?? null;'],
+            $mago->fix(['<?php $a[$key === "x"] = $a[$key === "x"] ?? 1; $x = isset($a[$key !== "x"]) ? $a[$key !== "x"] : null;'], '8.3', $rules),
+        );
+    }
+
+    public function testArrowFunctionsRequireOneReturnAndKeepStringPunctuation(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/use_arrow_functions'];
+        $sources = [
+            '<?php $f = function () { return 1 ?>hidden<?php echo 2; };',
+            '<?php $f = function () { return ?>hidden<?php echo 2; };',
+            '<?php $f = function () { return 1; echo 2; };',
+            '<?php $f = function () { return "Hi {$name}"; };',
+        ];
+        self::assertSame([0, 0, 0, 0], $mago->report($sources, '8.2', $rules));
+        self::assertSame(
+            [
+                '<?php $f = fn ($name) => "Hi {$name}" ?>',
+                '<?php $f = fn () => "$name;$name";',
+            ],
+            $mago->fix([
+                '<?php $f = function ($name) { return "Hi {$name}"; } ?>',
+                '<?php $f = function () use ($name) { return "$name;$name"; };',
+            ], '8.2', $rules),
+        );
+    }
+
     public function testArrowFunctionsKeepLineCommentTerminators(): void
     {
         $mago = new MagoWorkspace(preset: 'php-migration');
