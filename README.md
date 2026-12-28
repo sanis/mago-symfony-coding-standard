@@ -64,6 +64,15 @@ rule that is off back on in your own file.
 The formatter leaves imports in their order: `symfony/ordered_imports` sorts
 them, as PHP-CS-Fixer does, when `mago lint --fix` runs.
 
+`symfony/declare_strict_types`, which removes `declare(strict_types=1)` as
+`@Symfony:risky` does, is off too: it changes how scalar arguments are coerced.
+To turn it on:
+
+```toml
+[linter.rules]
+"symfony/declare_strict_types" = { enabled = true }
+```
+
 Symfony wants Yoda conditions. To write `$value === null` instead:
 
 ```toml
@@ -115,12 +124,12 @@ preset reports; without it, only issues of level `error` do.
 
 <!-- coverage:start, written by `composer docs` -->
 
-PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
+PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 191 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 158 (39 by the formatter, 3 by built-in Mago rules, 116 by this extension) |
-| partial | 27 (25 by the formatter, 2 by built-in Mago rules) |
+| done | 159 (39 by the formatter, 3 by built-in Mago rules, 117 by this extension) |
+| partial | 28 (25 by the formatter, 2 by built-in Mago rules, 1 by this extension) |
 | needs an extension rule | 1 (0 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 

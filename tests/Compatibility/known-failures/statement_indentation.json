@@ -5,6 +5,9 @@
             "testFix:620369f96a",
             "testFix:678885c7c8",
             "testFix:db7e98f0b6"
+        ],
+        "The formatter puts a ternary nested in another in parentheses and indents each level.": [
+            "testFix:2a36135bc3"
         ]
     }
 }

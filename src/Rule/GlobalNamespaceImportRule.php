@@ -56,8 +56,8 @@ final class GlobalNamespaceImportRule extends AbstractImportRule
 
         $calls = GlobalFunctionCalls::of($tokens->original);
         $called = [];
-        foreach ($calls->all() as $call) {
-            $called[$calls->tokens->all[$call->name]->pos] = true;
+        foreach ($calls->usages() as $name) {
+            $called[$calls->tokens->all[$name]->pos] = true;
         }
 
         $usages = new Usages($tokens);

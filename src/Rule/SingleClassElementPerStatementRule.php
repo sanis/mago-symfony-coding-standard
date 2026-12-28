@@ -82,7 +82,6 @@ final class SingleClassElementPerStatementRule extends AbstractCodeRule
     private function prefix(Tokens $tokens, ClassMember $member): string
     {
         $name = $member->keyword;
-        // Unlike upstream, the type of a typed constant is repeated too.
         if (ClassMember::CONSTANT === $member->kind) {
             $equals = $tokens->nextOf($member->keyword, '=');
             $name = null === $equals ? $name : (int) $tokens->previous($equals);

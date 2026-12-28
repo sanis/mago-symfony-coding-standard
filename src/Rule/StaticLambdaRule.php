@@ -19,9 +19,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `static_lambda`: a closure or arrow function that cannot reach
  * `$this` is declared `static`.
  *
- * Unlike PHP-CS-Fixer, it also leaves one that calls an instance method of its
- * class through `self::`, `static::` or the class's name, and one that is bound
- * to an object where it stands or passed to `Closure::bind()` by name.
+ * Its differences from PHP-CS-Fixer are listed in `docs/rules/functions.md`.
  *
  * Ported from `StaticLambdaFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -238,10 +236,11 @@ final class StaticLambdaRule extends AbstractTokenRule
         }
 
         $after = $tokens->next($last);
-        if ($tokens->is($after, T_OBJECT_OPERATOR)) {
+        if ($tokens->is($after, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
             $method = $tokens->next((int) $after);
             if (null !== $method && in_array(strtolower($tokens->all[$method]->text), ['bindto', 'call'], true)) {
-                return !$this->isNull($tokens, $tokens->next((int) $tokens->next($method)));
+                // Whatever it is bound to, as PHP-CS-Fixer.
+                return true;
             }
         }
 

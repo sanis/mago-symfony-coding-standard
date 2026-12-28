@@ -181,7 +181,8 @@ final class Shortener
         $this->used = [];
         $text = Preg::replaceCallback(
             '/([*{]\h*@)(\S+)(\h+)('.TypeExpression::REGEX_TYPES.')(?!(?!\})\S)/',
-            fn (array $match): string => in_array($match[2], self::PHPDOC_TAGS, true)
+            // `@see bar()` names a function.
+            fn (array $match): string => in_array($match[2], self::PHPDOC_TAGS, true) && !('see' === $match[2] && str_ends_with($match[4], '()'))
                 ? $match[1].$match[2].$match[3].$this->types($match[4], str_starts_with($match[1], '*') && AnnotationTypes::takesType($match[2]))
                 : $match[0],
             $token->text,

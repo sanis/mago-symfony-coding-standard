@@ -20,7 +20,7 @@
     "require-dev": {
         "friendsofmago/mago-phpunit": "^0.4.3",
         "friendsofmago/mago-symfony": "^0.1.0",
-        "friendsofphp/php-cs-fixer": "3.94.2",
+        "friendsofphp/php-cs-fixer": "3.95.33",
         "phpstan/phpstan": "^2.1",
         "phpunit/phpunit": "^12.5",
         "symfony/config": "^6.4",

@@ -159,7 +159,10 @@ final class Comments
         return false;
     }
 
-    /** As PHP-CS-Fixer's `UseTransformer`, which takes the first `{` after `class` and the like for its body. */
+    /**
+     * As PHP-CS-Fixer's `UseTransformer`, which takes the first `{` after `class`
+     * and the like for its body, past the arguments of an anonymous class.
+     */
     private function isTraitUse(int $use): bool
     {
         // The `use` of a closure.
@@ -175,19 +178,9 @@ final class Comments
                 continue;
             }
 
-            $open = $this->tokens->nextOf($i, '{');
-            // Not the `{` of `->{'name'}` or `${'name'}`.
-            while (
-                null !== $open
-                && $this->tokens->is(
-                    $this->tokens->previous($open),
-                    T_OBJECT_OPERATOR,
-                    T_NULLSAFE_OBJECT_OPERATOR,
-                    ord('$'),
-                )
-            ) {
-                $open = $this->tokens->nextOf($open, '{');
-            }
+            $next = $this->tokens->next($i);
+            $arguments = null !== $next && '(' === $this->tokens->all[$next]->text ? $this->tokens->blockEnd($next) : null;
+            $open = $this->tokens->nextOf($arguments ?? $i, '{');
 
             if (null !== $open && $open < $use && $use < $this->tokens->blockEnd($open)) {
                 return true;

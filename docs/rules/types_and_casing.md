@@ -9,8 +9,9 @@ does.
 
 | PHP-CS-Fixer rule | Symfony's options | Coverage | Done by | Cases | Damaged | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `class_reference_name_casing` |  | done | this extension | 11 of 11 |  | Unlike PHP-CS-Fixer, only names used as a class are changed: a constant, label or named argument such as `error` keeps its casing. |
+| `class_reference_name_casing` |  | done | this extension | 11 of 11 |  | Unlike PHP-CS-Fixer, only names used as a class are changed: a constant or label such as `error` keeps its casing. |
 | `constant_case` |  | done | formatter | 19 of 19 |  |  |
+| `declare_strict_types` | `{"strategy":"remove"}` | done | this extension, needs `--potentially-unsafe` | 13 of 13 |  | Only the `remove` strategy. Off in the preset: it writes Symfony's own policy, and its fix changes how every scalar argument of the file is coerced. |
 | `integer_literal_case` |  | done | this extension | 11 of 11 |  |  |
 | `lowercase_cast` |  | done | formatter | 40 of 40 |  |  |
 | `lowercase_keywords` |  | partial | formatter | 8 of 10 |  |  |
@@ -21,7 +22,7 @@ does.
 | `native_type_declaration_casing` |  | done | formatter | 56 of 56 |  |  |
 | `no_short_bool_cast` |  | done | this extension | 3 of 3 |  | Unlike PHP-CS-Fixer, `!!$a instanceof A` is left alone, as a cast would bind to `$a` only. |
 | `no_unset_cast` |  | not possible |  | 0 |  | The `(unset)` cast does not compile on PHP 8. |
-| `nullable_type_declaration` |  | done | formatter | 13 of 13 |  |  |
+| `nullable_type_declaration` |  | done | formatter | 14 of 14 |  |  |
 | `nullable_type_declaration_for_default_null_value` |  | done | this extension | 61 of 61 |  |  |
 | `ordered_types` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | partial | formatter | 9 of 10 |  |  |
 | `short_scalar_cast` |  | done | this extension | 20 of 20 |  |  |

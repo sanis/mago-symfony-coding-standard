@@ -11,9 +11,9 @@ does.
 | --- | --- | --- | --- | --- | --- | --- |
 | `align_multiline_comment` |  | done | formatter | 13 of 13 |  |  |
 | `general_phpdoc_tag_rename` | `{"replacements":{"inheritDocs":"inheritDoc"}}` | done | this extension | 2 of 2 |  |  |
-| `no_blank_lines_after_phpdoc` |  | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, it also joins a trait `use` to its docblock in an anonymous class whose arguments hold braces, such as a closure. It leaves a docblock that starts on the line of the opening tag, or after a space behind other code, as in `use X; /**` or `} /**`, where the formatter keeps the blank line or removes it itself. |
+| `no_blank_lines_after_phpdoc` |  | done | this extension | 6 of 6 |  | Unlike PHP-CS-Fixer, it leaves a docblock that starts on the line of the opening tag, or after a space behind other code, as in `use X; /**` or `} /**`, where the formatter keeps the blank line or removes it itself. |
 | `no_empty_phpdoc` |  | done | this extension | 10 of 10 |  | Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words, and leaves the docblock, without a report, where removing it, alone or along with other docblocks, would change the tokens around it, as in `(INT/** */)`. |
-| `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 127 of 127 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; counts a parameter in a comment right after the `)` as declared; and keeps a `@var` whose `$this` type touches the end of the comment, such as `/** @var $this*/`. |
+| `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 128 of 128 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; counts a parameter in a comment right after the `)` as declared; and keeps a `@var` whose `$this` type touches the end of the comment, such as `/** @var $this*/`. |
 | `phpdoc_align` |  | done | this extension | 46 of 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |
 | `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |
@@ -32,7 +32,7 @@ does.
 | `phpdoc_to_comment` | `{"allow_before_return_statement":false}` | done | this extension | 14 of 14 |  |  |
 | `phpdoc_trim` |  | done | this extension | 5 of 5 |  |  |
 | `phpdoc_trim_consecutive_blank_line_separation` |  | done | this extension | 4 of 4 |  |  |
-| `phpdoc_types` |  | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
+| `phpdoc_types` |  | done | this extension | 25 of 25 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
 | `phpdoc_types_order` | `{"null_adjustment":"always_last","sort_algorithm":"none"}` | done | this extension | 24 of 24 |  | Unlike PHP-CS-Fixer, which stops with an error, it leaves a text that only looks like a type as it is, such as `@return Covariant mapper`. It also keeps a literal type as written, where PHP-CS-Fixer drops a `$1` and halves a double backslash. |
 | `phpdoc_var_annotation_correct_order` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, it never takes white space for the type, such as after `@var $this` with a trailing space or with two spaces before a name. |
 | `phpdoc_var_without_name` |  | done | this extension | 32 of 32 |  |  |

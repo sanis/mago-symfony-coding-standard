@@ -12,12 +12,14 @@ use Sanis\MagoSymfony\CurrentFile;
  * A call is not one when it goes to a method, a static method, a constructor, an
  * attribute, a qualified name, a function imported from elsewhere, or a function
  * the namespace of the call declares in this file. First-class callables and
- * partial applications are no calls. Functions other files declare are unknown.
+ * partial applications are no calls, only usages. Functions other files declare
+ * are unknown.
  *
  * Mago resolves imports, but says nothing of the functions a namespace declares,
  * and the rules that need this rewrite tokens, so this works on tokens.
  *
- * Ported from `FunctionsAnalyzer::isGlobalFunctionCall` (MIT, see
+ * Ported from `FunctionsAnalyzer::isGlobalFunctionCall` and
+ * `isGlobalFunctionUsage` (MIT, see
  * THIRD_PARTY_NOTICES.md).
  */
 final class GlobalFunctionCalls
@@ -40,6 +42,9 @@ final class GlobalFunctionCalls
 
     /** @var array<int, FunctionCall> by name token */
     private array $calls = [];
+
+    /** @var array<int, true> name tokens of calls, first-class callables and partial applications */
+    private array $usages = [];
 
     public function __construct(
         public readonly Tokens $tokens,
@@ -68,6 +73,15 @@ final class GlobalFunctionCalls
     public function all(): array
     {
         return array_values($this->calls);
+    }
+
+    /**
+     * @return list<int> the name tokens that reach a global function, those of
+     *                   first-class callables and partial applications included
+     */
+    public function usages(): array
+    {
+        return array_keys($this->usages);
     }
 
     /** @return list<FunctionCall> the calls of the functions with these lowercased names */
@@ -263,6 +277,8 @@ final class GlobalFunctionCalls
         if (!$qualified && !$this->reachesGlobal($index, $function)) {
             return null;
         }
+
+        $this->usages[$index] = true;
 
         return $this->describe($index, $function, $qualified, $open);
     }

@@ -39,4 +39,11 @@ final class PhpdocReturnSelfReferenceRuleTest extends AbstractRuleTestCase
     {
         $this->assertAccepts("<?php\nclass Foo\n{\n    public function a()\n    {\n        /** @return @this */\n        function b() {}\n    }\n}\n");
     }
+
+    public function testLeavesAClosureInAConstantDefault(): void
+    {
+        $code = "<?php\nclass Foo\n{\n    public const B = [/** @return this */ static function () {}];\n\n    /** @return %s */\n    public function a() {}\n}\n";
+
+        $this->assertFixes(sprintf($code, '$this'), sprintf($code, 'this'));
+    }
 }

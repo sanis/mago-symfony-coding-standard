@@ -148,7 +148,7 @@ final class PhpdocToCommentRuleTest extends AbstractRuleTestCase
                 $a = 1;
 
                 foo(new class(function () {}) {
-                    /* Bar. */
+                    /** Bar. */
                     use Bar;
                 });
 

@@ -257,8 +257,10 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
             }
         }
 
-        foreach (Preg::matchAll('|/\*[^$]*(\$\w+)[^*]*\*/|', $code) as $hidden) {
-            $parameters[$hidden] = self::NO_TYPE;
+        foreach (Preg::matchAll('~(/\*.*?\*/)~s', $code) as $comment) {
+            foreach (Preg::matchAll('~(\$\w+)~', $comment) as $hidden) {
+                $parameters[$hidden] = self::NO_TYPE;
+            }
         }
 
         return $parameters;

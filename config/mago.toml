@@ -59,6 +59,12 @@ integrations = ["symfony"]
 # Turn it on if your files carry one.
 "symfony/license_header" = { enabled = false }
 
+# Symfony's own policy is to declare no strict types, which PHP-CS-Fixer writes
+# with `declare_strict_types`; Symfony Demo switches it off. On, it reports every
+# file of an application that declares them, and its fix changes how each scalar
+# argument of the file is coerced. Turn it on to follow Symfony there.
+"symfony/declare_strict_types" = { enabled = false }
+
 # Built-in rules that do the work of a PHP-CS-Fixer rule Symfony uses. Some
 # only run for newer PHP versions; see `docs/rules`.
 array-style = { enabled = true }

@@ -49,7 +49,7 @@ final class IsNullRule extends AbstractFunctionCallRule
 
             $outer = $call;
 
-            yield $call->name => $this->compare($tokens, $call, in_array($call->open, $comparisonStarts, true));
+            yield $call->name => $this->compare($tokens, $call, in_array(self::beforeArgument($tokens, $call), $comparisonStarts, true));
         }
     }
 
@@ -63,8 +63,34 @@ final class IsNullRule extends AbstractFunctionCallRule
     {
         return array_values(array_filter(
             $calls->named('is_null'),
-            static fn (FunctionCall $call): bool => 1 === count($call->arguments) && $call->hasOnlyPlainArguments() && !Arguments::isAssignedByReference($calls->tokens, $call),
+            static fn (FunctionCall $call): bool => (
+                1 === count($call->arguments)
+                && ($call->hasOnlyPlainArguments() || null !== self::parameterName($calls->tokens, $call))
+                && !Arguments::isAssignedByReference($calls->tokens, $call)
+            ),
         ));
+    }
+
+    /** The `(` of the call, or the `:` behind the argument's name. */
+    private static function beforeArgument(Tokens $tokens, FunctionCall $call): int
+    {
+        $name = self::parameterName($tokens, $call);
+
+        return null === $name ? $call->open : (int) $tokens->next($name);
+    }
+
+    /**
+     * The `value` of `is_null(value: $a)`, the name of the one parameter; no
+     * other name reaches it.
+     */
+    private static function parameterName(Tokens $tokens, FunctionCall $call): ?int
+    {
+        $name = $tokens->next($call->open);
+        if (null === $name || 'value' !== $tokens->all[$name]->text) {
+            return null;
+        }
+
+        return $tokens->is($tokens->next($name), ord(':')) ? $name : null;
     }
 
     /** @param bool $startsComparison whether the argument starts a comparison that becomes `===` or `!==` */
@@ -92,6 +118,15 @@ final class IsNullRule extends AbstractFunctionCallRule
         }
 
         [$start, $end] = $call->arguments[0];
+        $name = self::parameterName($tokens, $call);
+        if (null !== $name) {
+            $start = (int) $tokens->next($name) + 1;
+            foreach ([$name, $start - 1] as $part) {
+                $rewrite->delete($part);
+                $rewrite->deleteWhitespaceAfter($part);
+            }
+        }
+
         if (
             !$startsComparison
             && !Precedence::needsParentheses($tokens, $start, $end, Precedence::EQUALITY)

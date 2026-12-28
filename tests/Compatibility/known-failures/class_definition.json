@@ -20,10 +20,12 @@
             "testFix:f91b9b4e93"
         ],
         "The formatter keeps the constructor arguments of `new class(...)` and a list of interfaces on several lines.": [
+            "testFix:271004cba7",
             "testFix:35cc48744e",
             "testFix:41153739cb",
             "testFix:432f247966",
-            "testFix:ba343e06ed"
+            "testFix:ba343e06ed",
+            "testFix:d1b539a5fb"
         ]
     }
 }

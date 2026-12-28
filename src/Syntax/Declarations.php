@@ -90,13 +90,15 @@ final class Declarations
             return null;
         }
 
-        $open = $tokens->nextOf($index, '{');
+        // The arguments of an anonymous class may hold braces of their own.
+        $name = $tokens->next($index);
+        $arguments = null !== $name && '(' === $tokens->all[$name]->text ? $tokens->blockEnd($name) : null;
+        $open = $tokens->nextOf($arguments ?? $index, '{');
         if (null === $open) {
             return null;
         }
 
         $end = $tokens->blockEnd($open);
-        $name = $tokens->next($index);
         // An anonymous class has no name, and does not change what `self` refers to here.
         if (null !== $end && null !== $name && $tokens->is($name, T_STRING) && !$tokens->is($index, T_TRAIT)) {
             $this->classes[] = [$index, $end, $tokens->all[$name]->text];

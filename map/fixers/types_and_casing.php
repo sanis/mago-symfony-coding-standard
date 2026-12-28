@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Sanis\MagoSymfony\Tests\Compatibility\Entry;
 
 return [
-    'class_reference_name_casing' => Entry::extension('class_reference_name_casing', 'Unlike PHP-CS-Fixer, only names used as a class are changed: a constant, label or named argument such as `error` keeps its casing.'),
+    'class_reference_name_casing' => Entry::extension('class_reference_name_casing', 'Unlike PHP-CS-Fixer, only names used as a class are changed: a constant or label such as `error` keeps its casing.'),
     'constant_case' => Entry::formatter(),
     'integer_literal_case' => Entry::extension('integer_literal_case'),
     'lowercase_cast' => Entry::formatter(),
@@ -21,4 +21,5 @@ return [
     'nullable_type_declaration_for_default_null_value' => Entry::extension('nullable_type_declaration_for_default_null_value'),
     'ordered_types' => Entry::formatter(),
     'short_scalar_cast' => Entry::extension('short_scalar_cast'),
+    'declare_strict_types' => Entry::extension('declare_strict_types', 'Only the `remove` strategy. Off in the preset: it writes Symfony\'s own policy, and its fix changes how every scalar argument of the file is coerced.')->potentiallyUnsafe(),
 ];
