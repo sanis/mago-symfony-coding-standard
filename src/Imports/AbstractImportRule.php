@@ -84,14 +84,21 @@ abstract class AbstractImportRule implements Rule
      */
     protected function issues(Buffer $tokens): iterable
     {
-        $blocks = self::blocks($tokens);
-        $imported = $this->keepsImports() ? self::imported($tokens) : null;
-        $kept = self::signatures($this->keptImports($tokens));
-        $otherCode = self::otherCode($tokens);
         $this->apply($tokens);
+        $edits = $tokens->edits();
+        // Most files need no change, and what follows reads the whole file.
+        if ([] === $edits) {
+            return;
+        }
+
+        $before = CurrentFile::buffer($tokens->original);
+        $blocks = self::blocks($before);
+        $imported = $this->keepsImports() ? self::imported($before) : null;
+        $kept = self::signatures($this->keptImports($before));
+        $otherCode = self::otherCode($before);
 
         $changed = [];
-        foreach ($tokens->edits() as $edit) {
+        foreach ($edits as $edit) {
             $block = 0;
             foreach ($blocks as $number => [$start]) {
                 if ($start <= $edit[1]) {
