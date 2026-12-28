@@ -5,12 +5,6 @@
             "testFix:90ea72b524"
         ]
     },
-    "broken": {
-        "The formatter drops a final `?>` that ends a `use`, `namespace` or `const` declaration without `;` and adds no `;`, which leaves invalid code.": [
-            "testFix:ef8c716dda",
-            "testFix:f9931f8394"
-        ]
-    },
     "missed": {
         "The formatter keeps a blank line before a `case` that follows another statement.": [
             "testFix:b94c3fcf8f",

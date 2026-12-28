@@ -21,7 +21,7 @@ does.
 | `linebreak_after_opening_tag` |  | done | formatter | 4 of 4 |  |  |
 | `method_argument_space` | `{"after_heredoc":true,"on_multiline":"ignore"}` | done | formatter | 43 of 43 |  |  |
 | `no_closing_tag` |  | partial | formatter | 10 of 11 |  |  |
-| `no_extra_blank_lines` | `{"tokens":["attribute","case","continue","curly_brace_block","default","extra","parenthesis_brace_block","square_brace_block","switch","throw","use"]}` | partial | formatter | 27 of 33 | 4 |  |
+| `no_extra_blank_lines` | `{"tokens":["attribute","case","continue","curly_brace_block","default","extra","parenthesis_brace_block","square_brace_block","switch","throw","use"]}` | partial | formatter | 27 of 33 | 2 |  |
 | `no_multiple_statements_per_line` |  | done | formatter | 2 of 2 |  |  |
 | `no_singleline_whitespace_before_semicolons` |  | done | formatter | 6 of 6 |  |  |
 | `no_trailing_whitespace` |  | done | formatter | 14 of 14 |  |  |

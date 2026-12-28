@@ -94,8 +94,10 @@ explicit-nullable-param = { enabled = false }
 no-alias-function = { enabled = false }
 no-legacy-constructor = { enabled = false }
 no-null-property-init = { enabled = false }
+no-redundant-string-concat = { enabled = false }
 no-redundant-final = { enabled = false }
 no-short-bool-cast = { enabled = false }
+no-short-opening-tag = { enabled = false }
 no-unused-closure-capture = { enabled = false }
 prefer-self = { enabled = false }
 str-contains = { enabled = false }
@@ -107,8 +109,6 @@ braced-string-interpolation = { enabled = false }
 no-is-null = { enabled = false }
 no-protected-in-final = { enabled = false }
 no-redundant-else = { enabled = false }
-no-redundant-string-concat = { enabled = false }
-no-short-opening-tag = { enabled = false }
 prefer-self-return-type = { enabled = false }
 use-compound-assignment = { enabled = false }
 

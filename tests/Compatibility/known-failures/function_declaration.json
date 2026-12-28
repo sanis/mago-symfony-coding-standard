@@ -1,7 +1,0 @@
-{
-    "broken": {
-        "The formatter drops a final `?>` that ends a `use`, `namespace` or `const` declaration without `;` and adds no `;`, which leaves invalid code.": [
-            "testFix:6181d2dc86"
-        ]
-    }
-}

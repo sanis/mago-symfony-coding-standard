@@ -10,7 +10,7 @@ still covered only in part or not at all; the numbers are under
 
 ## Install
 
-Needs PHP 8.3 or later and Mago 1.72.0 or a later 1.x release. Code written for
+Needs PHP 8.3 or later and Mago 1.72.2 or a later 1.x release. Code written for
 an older PHP version can still be checked: set `php-version` to it and run Mago
 with PHP 8.3 or later. Composer refuses the package when the PHP version it
 resolves for, `config.platform.php` if set and otherwise the one it runs on, is
@@ -88,8 +88,8 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 155 (36 by the formatter, 3 by built-in Mago rules, 116 by this extension) |
-| partial | 30 (28 by the formatter, 2 by built-in Mago rules) |
+| done | 157 (38 by the formatter, 3 by built-in Mago rules, 116 by this extension) |
+| partial | 28 (26 by the formatter, 2 by built-in Mago rules) |
 | needs an extension rule | 1 (0 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
@@ -126,9 +126,6 @@ Seen when the preset runs over Symfony's own components:
 
 Elsewhere:
 
-- `mago format` drops a final `?>` that ends a `use`, `namespace` or `const`
-  declaration without `;`, and adds no `;`, which leaves invalid code. Running
-  `mago lint --fix` first adds it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames
@@ -168,21 +165,19 @@ Elsewhere:
   the run when a single file takes longer than its request limit, so exclude
   very large generated files.
 
-Eight built-in rules stay off because their fixes damage code:
+Six built-in rules stay off because their fixes damage code:
 
-- `no-is-null` writes `return!is_null($a)` as `returnnull !== $a`, and adds no
-  parentheses where a following `->` or `[` needs them.
+- `no-is-null` adds no parentheses where a following `->` or `[` needs them, so
+  `is_null($a)->p` becomes `null === $a->p`.
 - `braced-string-interpolation` rewrites `"$name"`.
-- `no-redundant-string-concat` joins `"$" . "name"` into `"$name"`, which
-  reads a variable.
-- `no-protected-in-final` can cause a fatal error when a used trait declares the
-  same property.
-- `use-compound-assignment` can cause one on string offsets, and runs `$a[$i++]`
-  once instead of twice.
-- `no-redundant-else` moves a function or class declared in the `else` up a
-  level, where PHP declares it before the condition is checked.
-- `prefer-self-return-type` can cause a fatal error when a closure is rebound.
-- `no-short-opening-tag` turns `<?echo` into `<?phpecho`, which does not run.
+- `no-redundant-else` moves the `else` out of a loop or `if` whose body is the
+  whole `if`, written without braces.
+- `no-protected-in-final`, with `--potentially-unsafe`, can cause a fatal error
+  when a used trait declares the same property.
+- `use-compound-assignment`, with `--potentially-unsafe`, can cause one on string
+  offsets, and runs `$a[$i++]` once instead of twice.
+- `prefer-self-return-type`, with `--potentially-unsafe`, can cause a fatal error
+  when a closure is rebound.
 
 ## Symfony applications
 

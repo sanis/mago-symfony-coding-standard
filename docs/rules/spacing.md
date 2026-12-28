@@ -16,7 +16,7 @@ does.
 | `concat_space` |  | done | formatter | 8 of 8 |  |  |
 | `declare_equal_normalize` |  | done | formatter | 6 of 6 |  |  |
 | `declare_parentheses` |  | done | formatter | 3 of 3 |  |  |
-| `function_declaration` | `{"closure_fn_spacing":"one"}` | partial | formatter | 39 of 39 | 1 |  |
+| `function_declaration` | `{"closure_fn_spacing":"one"}` | done | formatter | 39 of 39 |  |  |
 | `no_multiline_whitespace_around_double_arrow` |  | done | formatter | 5 of 5 |  |  |
 | `no_space_around_double_colon` |  | done | formatter | 4 of 4 |  |  |
 | `no_spaces_after_function_name` |  | done | formatter | 14 of 14 |  |  |
@@ -24,9 +24,9 @@ does.
 | `object_operator_without_whitespace` |  | done | formatter | 8 of 8 |  |  |
 | `operator_linebreak` | `{"only_booleans":true}` | partial | formatter | 11 of 12 |  |  |
 | `return_type_declaration` |  | partial | formatter | 10 of 11 |  |  |
-| `single_space_around_construct` |  | partial | formatter | 350 of 361 | 1 |  |
+| `single_space_around_construct` |  | partial | formatter | 353 of 361 |  |  |
 | `spaces_inside_parentheses` |  | done | formatter | 16 of 16 |  |  |
 | `ternary_operator_spaces` |  | done | formatter | 15 of 15 |  |  |
-| `type_declaration_spaces` | `{"elements":["function","property"]}` | partial | formatter | 52 of 52 | 1 |  |
+| `type_declaration_spaces` | `{"elements":["function","property"]}` | done | formatter | 52 of 52 |  |  |
 | `types_spaces` |  | partial | formatter | 14 of 14 | 1 |  |
 | `unary_operator_spaces` |  | done | formatter | 18 of 18 |  |  |
