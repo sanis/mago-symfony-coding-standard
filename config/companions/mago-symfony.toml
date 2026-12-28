@@ -1,0 +1,13 @@
+# friendsofmago/mago-symfony next to the Symfony coding standard, in one pool of
+# workers. Extend it after `config/mago.toml`, and do not add the
+# `[extension-hosts.symfony]` table of that package's README: Mago stops when
+# two hosts register the same extension.
+#
+# Its options go in `[extension-hosts.symfony-coding-standard.environment]` of
+# your own file, for example `MAGO_SYMFONY_CONTAINER_XML`.
+
+[extension-hosts.symfony-coding-standard]
+command = ["php", "-d", "xdebug.mode=off", "-d", "pcov.enabled=0", "vendor/sanis/mago-symfony-coding-standard/bin/worker-companions.php"]
+
+[extension-hosts.symfony-coding-standard.environment]
+COMPANION_MAGO_SYMFONY = "true"

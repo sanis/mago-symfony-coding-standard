@@ -294,7 +294,7 @@ final class MagoWorkspace
 
     private function environmentTable(): string
     {
-        $table = [] === $this->environment ? '' : "\n[extension-hosts.symfony.environment]\n";
+        $table = [] === $this->environment ? '' : "\n[extension-hosts.symfony-coding-standard.environment]\n";
         foreach ($this->environment as $variable => $value) {
             $table .= sprintf("%s = %s\n", $variable, json_encode($value, \JSON_THROW_ON_ERROR));
         }

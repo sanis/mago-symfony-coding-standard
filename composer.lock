@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7551b23a53b848031f4d9a3dfa22d2b2",
+    "content-hash": "b4b8b2975e6f444f5127d9193f7b605c",
     "packages": [
         {
             "name": "carthage-software/mago",
@@ -858,6 +858,137 @@
             ],
             "time": "2026-12-02T09:50:32+00:00",
             "published-time": "2026-12-02T09:53:45+00:00"
+        },
+        {
+            "name": "friendsofmago/mago-phpunit",
+            "version": "0.4.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/FriendsOfMago/mago-phpunit.git",
+                "reference": "352e79b50a62a2e9b31eb1d3a6b1607c0d414222"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/FriendsOfMago/mago-phpunit/zipball/352e79b50a62a2e9b31eb1d3a6b1607c0d414222",
+                "reference": "352e79b50a62a2e9b31eb1d3a6b1607c0d414222",
+                "shasum": ""
+            },
+            "require": {
+                "carthage-software/mago": "^1.72.0",
+                "composer-runtime-api": "^2.0",
+                "php": "^8.1"
+            },
+            "require-dev": {
+                "phpspec/prophecy-phpunit": "^2.0",
+                "phpunit/phpunit": "^10.5 || ^11.5 || ^12.5.49 || ^13.5.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MagoPHPUnit\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Andrei Mateescu",
+                    "email": "andrei@amateescu.me"
+                }
+            ],
+            "description": "Mago extension for PHPUnit and Prophecy: types for mocks and assertions, test class checks and PHPUnit linter rules.",
+            "keywords": [
+                "mago",
+                "phpunit",
+                "prophecy",
+                "static-analysis"
+            ],
+            "support": {
+                "issues": "https://github.com/FriendsOfMago/mago-phpunit/issues",
+                "source": "https://github.com/FriendsOfMago/mago-phpunit/tree/0.4.3"
+            },
+            "time": "2026-12-28T06:17:27+00:00",
+            "published-time": "2026-12-28T06:32:34+00:00"
+        },
+        {
+            "name": "friendsofmago/mago-symfony",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/FriendsOfMago/mago-symfony.git",
+                "reference": "b741a85efe0352a8bfd0747ea17758f559850046"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/FriendsOfMago/mago-symfony/zipball/b741a85efe0352a8bfd0747ea17758f559850046",
+                "reference": "b741a85efe0352a8bfd0747ea17758f559850046",
+                "shasum": ""
+            },
+            "require": {
+                "carthage-software/mago": "^1.60.2",
+                "composer-runtime-api": "^2.0",
+                "ext-tokenizer": "*",
+                "php": "^8.1"
+            },
+            "replace": {
+                "alfredbez/mago-symfony": "self.version"
+            },
+            "require-dev": {
+                "symfony/config": "^6.4 || ^7.0",
+                "symfony/console": "^6.4 || ^7.0",
+                "symfony/dependency-injection": "^6.4 || ^7.0",
+                "symfony/event-dispatcher": "^6.4 || ^7.0",
+                "symfony/form": "^6.4 || ^7.0",
+                "symfony/framework-bundle": "^6.4 || ^7.0",
+                "symfony/http-foundation": "^6.4 || ^7.0",
+                "symfony/messenger": "^6.4 || ^7.0",
+                "symfony/routing": "^6.4 || ^7.0",
+                "symfony/security-bundle": "^6.4 || ^7.0",
+                "symfony/security-core": "^6.4 || ^7.0",
+                "symfony/serializer": "^6.4 || ^7.0",
+                "symfony/validator": "^6.4 || ^7.0"
+            },
+            "suggest": {
+                "ext-dom": "Required to load compiled Symfony XML container dumps.",
+                "ext-libxml": "Required to load compiled Symfony XML container dumps.",
+                "ext-xmlreader": "Required to load compiled Symfony XML container dumps."
+            },
+            "bin": [
+                "bin/mago-symfony-worker"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MagoSymfony\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Alfred Bez",
+                    "homepage": "https://github.com/alfredbez"
+                }
+            ],
+            "description": "Symfony support for the Mago static analyzer.",
+            "homepage": "https://github.com/FriendsOfMago/mago-symfony",
+            "keywords": [
+                "extension",
+                "mago",
+                "php",
+                "static-analysis",
+                "symfony"
+            ],
+            "support": {
+                "issues": "https://github.com/FriendsOfMago/mago-symfony/issues",
+                "source": "https://github.com/FriendsOfMago/mago-symfony"
+            },
+            "time": "2026-12-03T14:03:16+00:00",
+            "published-time": "2026-12-03T14:37:27+00:00"
         },
         {
             "name": "friendsofphp/php-cs-fixer",

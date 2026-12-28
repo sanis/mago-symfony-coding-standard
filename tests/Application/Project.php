@@ -57,6 +57,11 @@ final class Project
         rmdir($this->root);
     }
 
+    public function read(string $path): string
+    {
+        return (string) file_get_contents($this->root.'/'.$path);
+    }
+
     /**
      * What a `mago` command reports.
      *
@@ -79,7 +84,7 @@ final class Project
     }
 
     /** @return array{string, string} what Mago writes to its output and error streams */
-    private function mago(string ...$arguments): array
+    public function mago(string ...$arguments): array
     {
         // A file, not a second pipe, so neither stream can block the other.
         $errors = $this->root.'/stderr';

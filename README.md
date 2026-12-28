@@ -23,6 +23,13 @@ composer require --dev sanis/mago-symfony-coding-standard carthage-software/mago
 Before 1.0, a minor release can add rules or change what a rule reports, so new
 findings can appear after an update.
 
+## Upgrading
+
+The extension host is now called `symfony-coding-standard`, not `symfony`, the
+name mago-symfony's README gives its own. If your `mago.toml` has an
+`[extension-hosts.symfony]` table for this package, such as for an option,
+rename it; Mago otherwise stops with an error.
+
 ## Set up
 
 Create `mago.toml` next to your `composer.json`:
@@ -66,7 +73,7 @@ parameter without a native type. To keep such `mixed` tags, as PHP-CS-Fixer's
 `allow_mixed` does, set the variable for the extension's worker:
 
 ```toml
-[extension-hosts.symfony.environment]
+[extension-hosts.symfony-coding-standard.environment]
 SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED = "true"
 ```
 
@@ -343,18 +350,66 @@ rules do not: a `*Controller` counts as one wherever the namespace names
 `Controller`. To hold controllers to one root, write
 `allow-from = ["Acme\\Controller\\**"]` in a rule of your own.
 
-For analysis of the container, the console and configuration, use
-[FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony);
-this preset does not do that.
-
 ## Companion extensions
 
-- [FriendsOfMago/mago-symfony](https://github.com/FriendsOfMago/mago-symfony)
-  adds static analysis for the container, console and configuration. It has no
-  style rules.
-- [FriendsOfMago/mago-phpunit](https://github.com/FriendsOfMago/mago-phpunit)
-  adds PHPUnit types and lint rules. Its `strict-assertions` and
-  `assertion-style` rules are not part of Symfony's standard.
+Two extensions of [FriendsOfMago](https://github.com/FriendsOfMago) run beside
+the coding standard, in the same pool of workers:
+
+- [mago-symfony](https://github.com/FriendsOfMago/mago-symfony) analyzes the
+  container, the console and configuration, for Symfony 6.4 and 7. It has no
+  lint rules.
+- [mago-phpunit](https://github.com/FriendsOfMago/mago-phpunit) adds PHPUnit
+  types and lint rules, for PHPUnit 10.5 to 13.
+
+Install the ones you want and extend a file for each, after the preset:
+
+```sh
+composer require --dev friendsofmago/mago-symfony friendsofmago/mago-phpunit
+```
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/companions/mago-symfony.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/companions/mago-phpunit.toml",
+]
+
+php-version = "8.3"
+
+[source]
+paths = ["src", "tests"]
+includes = ["vendor"]
+```
+
+```sh
+vendor/bin/mago extension validate   # Validated 3 extension(s) from 1 host(s)
+vendor/bin/mago lint --minimum-fail-level note
+vendor/bin/mago analyze
+```
+
+`mago lint` still reports only the Symfony standard, because
+`companions/mago-phpunit.toml` switches off the rules mago-phpunit has on by
+default:
+
+| Rule | Why it is off |
+| --- | --- |
+| `phpunit/use-specific-assertions` | `symfony/php_unit_construct` reports the same calls, as PHP-CS-Fixer does |
+| `phpunit/assertion-style-static` | it rewrites `$this->assertSame()`, which Symfony's tests use, to `static::` |
+| `phpunit/strict-assertions` | `php_unit_strict` is not in `@Symfony` |
+
+mago-symfony's options go into the environment of this package's host:
+
+```toml
+[extension-hosts.symfony-coding-standard.environment]
+MAGO_SYMFONY_CONTAINER_XML = "var/cache/dev/App_KernelDevDebugContainer.xml"
+```
+
+Two things to leave out:
+
+- The `[extension-hosts.*]` block of either package's README. With the file of
+  that package extended as well, the extension runs twice and Mago stops.
+- `workers = 1` for this host, which mago-symfony's README sets for its own. It
+  makes `mago lint` several times slower on a large project.
 
 ## Development
 
