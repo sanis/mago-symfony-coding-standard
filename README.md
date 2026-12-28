@@ -146,6 +146,8 @@ Elsewhere:
   without `;` when a `//` or `#` comment stands before the final `?>` on the same
   line; repeating `mago lint --fix` until it applies nothing, and only then
   formatting, avoids it.
+- With several line comments before a lone `;`, Mago 1.73.0 can need a second
+  `mago format` before `format --check` passes.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames
