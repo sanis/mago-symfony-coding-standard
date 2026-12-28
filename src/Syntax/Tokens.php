@@ -17,13 +17,20 @@ final class Tokens
     /** @var list<\PhpToken> */
     public readonly array $all;
 
+    /** Whether the code parses. */
+    public readonly bool $parses;
+
     public function __construct(string $code)
     {
+        $parses = true;
         try {
             $tokens = \PhpToken::tokenize($code, \TOKEN_PARSE);
         } catch (\CompileError) {
             $tokens = \PhpToken::tokenize($code);
+            $parses = false;
         }
+
+        $this->parses = $parses;
 
         $this->all = array_values($tokens);
     }

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpUnit\TestCaseClasses;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
 use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\MethodPlace;
-use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * Properties before methods, and the constructor, in tests also `setUp()` and
@@ -38,7 +38,7 @@ final class ClassMemberOrderRule extends AbstractReportRule
 
     protected function reports(SourceFile $file): iterable
     {
-        $tokens = new Tokens($file->contents);
+        $tokens = CurrentFile::tokens($file->contents);
         foreach ((new ClassElements($tokens))->all as $class) {
             $isTest = null !== TestCaseClasses::parent($file, $tokens, $class);
             $methods = false;

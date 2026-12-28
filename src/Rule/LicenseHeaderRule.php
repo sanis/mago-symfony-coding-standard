@@ -6,8 +6,8 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
-use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * A comment about the license or the copyright comes before the code of a file.
@@ -41,7 +41,7 @@ final class LicenseHeaderRule extends AbstractReportRule
             return;
         }
 
-        $tokens = new Tokens($file->contents);
+        $tokens = CurrentFile::tokens($file->contents);
         for ($i = 0, $count = count($tokens->all); $i < $count; ++$i) {
             if ($tokens->is($i, T_COMMENT, T_DOC_COMMENT)) {
                 if (1 === preg_match('/licen[cs]e|copyright|\\(c\\)|©/i', $tokens->all[$i]->text)) {

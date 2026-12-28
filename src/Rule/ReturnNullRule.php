@@ -8,6 +8,7 @@ use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\PhpDoc\TypeNode;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
@@ -68,7 +69,7 @@ final class ReturnNullRule extends AbstractReportRule
 
     protected function reports(SourceFile $file): iterable
     {
-        $tokens = new Tokens($file->contents);
+        $tokens = CurrentFile::tokens($file->contents);
         $nodes = new Nodes($tokens, $file);
 
         $returns = [];

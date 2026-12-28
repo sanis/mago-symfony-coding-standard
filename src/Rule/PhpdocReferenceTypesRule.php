@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
 use Sanis\MagoSymfony\PhpDoc\Line;
 use Sanis\MagoSymfony\PhpDoc\Tags;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
-use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * No types that only static analysers know, other than generics, class
@@ -65,7 +65,7 @@ final class PhpdocReferenceTypesRule extends AbstractReportRule
 
     protected function reports(SourceFile $file): iterable
     {
-        foreach (Tags::of(new Tokens($file->contents)) as [$name, $span, $annotation]) {
+        foreach (Tags::of(CurrentFile::tokens($file->contents)) as [$name, $span, $annotation]) {
             if (!in_array($name, self::TYPED, true)) {
                 continue;
             }

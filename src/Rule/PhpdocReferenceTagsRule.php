@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\PhpDoc\Tags;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
-use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
  * Only the tags of the PHPDoc reference, the generics of static analysers
@@ -92,7 +92,7 @@ final class PhpdocReferenceTagsRule extends AbstractReportRule
 
     protected function reports(SourceFile $file): iterable
     {
-        foreach (Tags::of(new Tokens($file->contents)) as [$name, $span, $annotation]) {
+        foreach (Tags::of(CurrentFile::tokens($file->contents)) as [$name, $span, $annotation]) {
             $isAnnotationClass = ucfirst($name) === $name || str_contains($name, '\\') || str_contains($annotation->getContent(), '@'.$name.'(');
             if (!$isAnnotationClass && !in_array($name, self::ALLOWED, true)) {
                 yield [$span, sprintf('`@%s` is not a tag of the PHPDoc reference.', $name)];

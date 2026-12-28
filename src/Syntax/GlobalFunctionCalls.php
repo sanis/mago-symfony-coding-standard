@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Syntax;
 
+use Sanis\MagoSymfony\CurrentFile;
+
 /**
  * The calls of one file that reach a global function, as PHP-CS-Fixer decides it.
  *
@@ -55,7 +57,7 @@ final class GlobalFunctionCalls
     public static function of(string $code): self
     {
         if (null === self::$last || self::$lastCode !== $code) {
-            self::$last = new self(new Tokens($code));
+            self::$last = new self(CurrentFile::tokens($code));
             self::$lastCode = $code;
         }
 

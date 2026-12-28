@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\PhpUnit;
 
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\AbstractReportRule;
 use Sanis\MagoSymfony\Syntax\ClassElements;
 use Sanis\MagoSymfony\Syntax\ClassLike;
@@ -22,7 +23,7 @@ abstract class AbstractTestVoidReturnRule extends AbstractReportRule
 {
     final protected function reports(SourceFile $file): iterable
     {
-        $tokens = new Tokens($file->contents);
+        $tokens = CurrentFile::tokens($file->contents);
         foreach ((new ClassElements($tokens))->all as $class) {
             $parent = null === $class->name ? null : TestCaseClasses::parent($file, $tokens, $class);
             if (null === $parent || $class->has(ClassMember::TRAIT_USE)) {

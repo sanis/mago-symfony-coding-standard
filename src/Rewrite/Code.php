@@ -40,6 +40,13 @@ class Code
         $this->assignRoles();
     }
 
+    public function __clone()
+    {
+        foreach ($this->tokens as $index => $token) {
+            $this->tokens[$index] = clone $token;
+        }
+    }
+
     public static function parses(string $code): bool
     {
         try {

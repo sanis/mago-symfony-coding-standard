@@ -12,6 +12,7 @@ use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
 /**
@@ -35,7 +36,7 @@ abstract class AbstractEditRule implements Rule
     final public function lint(LintContext $context): void
     {
         $code = $context->file->contents;
-        $tokens = new Tokens($code);
+        $tokens = CurrentFile::tokens($code);
         foreach ($this->edits($tokens) as $index => [$start, $end, $replacement]) {
             $context->cancellation->throwIfCancelled();
 

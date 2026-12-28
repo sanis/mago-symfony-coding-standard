@@ -13,6 +13,7 @@ use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
+use Sanis\MagoSymfony\CurrentFile;
 
 /**
  * A rule that rewrites tokens, as PHP-CS-Fixer does, and takes from Mago's
@@ -34,7 +35,7 @@ abstract class AbstractTokenRule implements Rule
 
     final public function lint(LintContext $context): void
     {
-        $tokens = new Tokens($context->file->contents);
+        $tokens = CurrentFile::tokens($context->file->contents);
         foreach ($this->fixes($tokens, $context->file) as $index => $rewrite) {
             $context->cancellation->throwIfCancelled();
 

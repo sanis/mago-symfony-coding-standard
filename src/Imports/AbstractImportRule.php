@@ -12,6 +12,7 @@ use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
+use Sanis\MagoSymfony\CurrentFile;
 
 /**
  * A rule about imports and class names.
@@ -36,7 +37,7 @@ abstract class AbstractImportRule implements Rule
 
     final public function lint(LintContext $context): void
     {
-        foreach ($this->issues(new Buffer($context->file->contents)) as $edits) {
+        foreach ($this->issues(CurrentFile::buffer($context->file->contents)) as $edits) {
             $context->cancellation->throwIfCancelled();
 
             $issue = Issue::new($this->message(), new Span($edits[0][0], max($edits[0][1], $edits[0][0])));
