@@ -53,6 +53,10 @@ final class Operands
                 continue;
             }
 
+            if ($tokens->is($i, '$GLOBALS') && !$tokens->is($tokens->previous($i), T_DOUBLE_COLON)) {
+                return true;
+            }
+
             if (
                 $tokens->all[$i]->isIgnorable()
                 || $tokens->is($i, T_STATIC, T_DOUBLE_COLON, ...self::NAMES)

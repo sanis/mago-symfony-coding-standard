@@ -266,11 +266,36 @@ final class PhpMigrationTest extends TestCase
         );
     }
 
+    public function testCoalescingKeepsGlobalVariableLookups(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
+        $source = <<<'PHP'
+            <?php
+            return (new class {
+                public function read($name) {
+                    return isset($GLOBALS[$name]) ? $GLOBALS[$name] : null;
+                }
+            })->read('this');
+            PHP;
+        $fixed = $mago->fix([$source], '8.3', $rules, safety: [])[0];
+        self::assertNull(eval(substr($fixed, strlen('<?php'))));
+        self::assertSame(
+            ['<?php $globals[$k] ??= $GLOBALS[$k]; $x = C::$GLOBALS[$k] ?? $GLOBALS[$k];'],
+            $mago->fix(['<?php $globals[$k] = $globals[$k] ?? $GLOBALS[$k]; $x = isset(C::$GLOBALS[$k]) ? C::$GLOBALS[$k] : $GLOBALS[$k];'], '8.3', $rules),
+        );
+        self::assertSame(
+            ['<?php $GLOBALS[$k] += 1;'],
+            (new MagoWorkspace())->fix(['<?php $GLOBALS[$k] = $GLOBALS[$k] + 1;'], '8.3', ['symfony/long_to_shorthand_operator']),
+        );
+    }
+
     public function testCoalescingPreservesRepeatedNameAndOffsetConversions(): void
     {
         $mago = new MagoWorkspace(preset: 'php-migration');
         $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
         $operands = [
+            '$GLOBALS[$key]', '$GLOBALS["name"]', '$GLOBALS[$key][0]', '$a[$GLOBALS[$key]]',
             '$$key', '${$key}', '$a[$$key]', '$a[${C::$key}]', 'C::${$key}',
             '$obj->{$key}', '$obj->{NAME ?? $key}', '$a[$obj->$key]', '$a[$obj?->$key]',
             '$a[~$key]', '$a[(int) $key]', '$a[(float) $key]',
