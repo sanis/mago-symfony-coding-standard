@@ -39,7 +39,7 @@ final class MagoBehaviourTest extends TestCase
     public function testLintFixUntilItSettlesThenFormatWritesValidCode(string $expected, string $code): void
     {
         $mago = new MagoWorkspace();
-        $written = $mago->inDirectory(['case' => $code], '8.3', function (string $directory) use ($mago): void {
+        $written = $mago->inDirectory(['case' => $code], '8.3', static function (string $directory) use ($mago): void {
             $file = $directory.'/src/case.php';
             for ($pass = 0; $pass < 6; ++$pass) {
                 $before = file_get_contents($file);
