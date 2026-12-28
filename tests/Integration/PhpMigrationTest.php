@@ -210,6 +210,33 @@ final class PhpMigrationTest extends TestCase
         self::assertSame(['<?php $a->b ??= 1;'], $mago->fix(['<?php $a->b = $a->b ?? 1;'], '8.3', $rules));
     }
 
+    public function testTernaryKeepsTheIssetFallbackForAmbiguousStringOffsets(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/ternary_to_null_coalescing', 'symfony/assign_null_coalescing_to_coalesce_equal'];
+        $source = <<<'PHP'
+            <?php
+            $options = 'off';
+            $rows = [$options];
+
+            return [
+                isset($options['2fa']) ? $options['2fa'] : false,
+                isset($options["+1day"]) ? $options["+1day"] : false,
+                isset($rows[0][b' -01x']) ? $rows[0][ /* key */ b' -01x' /* end */ ] : false,
+                isset($options[B"\t02x"]) ? $options[B"\t02x"] : false,
+                isset($options["\x32fa"]) ? $options["\x32fa"] : false,
+                isset($options["\u{32}fa"]) ? $options["\u{32}fa"] : false,
+            ];
+            PHP;
+        $fixed = $mago->fix([$source], '8.3', $rules, safety: [])[0];
+        self::assertSame([false, false, false, false, false, false], eval(substr($fixed, strlen('<?php'))));
+        self::assertSame([0], $mago->report([$source], '8.3', $rules));
+        self::assertSame(
+            ['<?php $a["2fa"] ??= 1; $x = $a["01"] ?? false; $y = $a["key2"] ?? 0;'],
+            $mago->fix(['<?php $a["2fa"] = $a["2fa"] ?? 1; $x = isset($a["01"]) ? $a["01"] : false; $y = isset($a["key2"]) ? $a["key2"] : 0;'], '8.3', $rules),
+        );
+    }
+
     public function testCoalescingPreservesIteratorTraversalsAndWrites(): void
     {
         $mago = new MagoWorkspace(preset: 'php-migration');

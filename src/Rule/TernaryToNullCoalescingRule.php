@@ -62,6 +62,7 @@ final class TernaryToNullCoalescingRule extends AbstractTokenRule implements Opt
                 && '$this' === $tokens->all[$first]->text
                 || Operands::hasSideEffects($tokens, $open + 1, $close - 1, $file->phpVersion)
                 || !Operands::equal($tokens, $open + 1, $close - 1, $first, $last)
+                || $this->hasAmbiguousStringOffset($tokens, $last)
             ) {
                 continue;
             }
@@ -81,5 +82,23 @@ final class TernaryToNullCoalescingRule extends AbstractTokenRule implements Opt
 
             yield $isset => $rewrite;
         }
+    }
+
+    private function hasAmbiguousStringOffset(Tokens $tokens, int $last): bool
+    {
+        if (!$tokens->is($last, ord(']'))) {
+            return false;
+        }
+
+        $key = $tokens->previous($last);
+        if (null === $key || !$tokens->is($key, T_CONSTANT_ENCAPSED_STRING) || !$tokens->is($tokens->previous($key), ord('['))) {
+            return false;
+        }
+
+        $literal = ltrim($tokens->all[$key]->text, 'bB');
+        $value = substr($literal, 1, -1);
+
+        return !is_numeric($value) && 1 === preg_match('/^\s*[+-]?[0-9]/', $value)
+            || '"' === $literal[0] && 1 === preg_match('/^\s*[+-]?\\\\[0-7xXunrtvf]/', $value);
     }
 }
