@@ -104,14 +104,14 @@ PHP-CS-Fixer's `@Symfony` and `@Symfony:risky` sets resolve to 189 rules.
 
 | Coverage | Rules |
 | --- | --- |
-| done | 157 (38 by the formatter, 3 by built-in Mago rules, 116 by this extension) |
-| partial | 28 (26 by the formatter, 2 by built-in Mago rules) |
+| done | 158 (39 by the formatter, 3 by built-in Mago rules, 116 by this extension) |
+| partial | 27 (25 by the formatter, 2 by built-in Mago rules) |
 | needs an extension rule | 1 (0 with nothing yet, 1 covered in part) |
 | not possible | 3 |
 
 Not run: 122 upstream cases written for PHP older than 8.1, 1 whose code PHP 8.5 cannot parse, and the upstream tests for `short_open_tag`, which would depend on the machine's `php.ini`.
 
-Of the 49 requirements on Symfony's coding standard page: 5 done, 22 partial, 14 reported without a fix, 0 needing an extension rule (0 with nothing yet, 0 covered in part), 8 not possible.
+Of the 49 requirements on Symfony's coding standard page: 6 done, 21 partial, 14 reported without a fix, 0 needing an extension rule (0 with nothing yet, 0 covered in part), 8 not possible.
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
@@ -142,10 +142,10 @@ Seen when the preset runs over Symfony's own components:
 
 Elsewhere:
 
-- `mago format` alone writes invalid code for an import without `;` when a `//`
-  or `#` comment stands before the final `?>` on the same line; repeating
-  `mago lint --fix` until it applies nothing, and only then formatting, avoids
-  it.
+- Before Mago 1.73.0, `mago format` alone writes invalid code for an import
+  without `;` when a `//` or `#` comment stands before the final `?>` on the same
+  line; repeating `mago lint --fix` until it applies nothing, and only then
+  formatting, avoids it.
 - With `--potentially-unsafe`, fixes can change what code does: the rules that
   rewrite function calls do not know the functions and constants a namespace
   declares in other files, and `symfony/modern_serialization_methods` renames

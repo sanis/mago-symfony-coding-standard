@@ -20,7 +20,7 @@ does.
 | `no_multiline_whitespace_around_double_arrow` |  | done | formatter | 5 of 5 |  |  |
 | `no_space_around_double_colon` |  | done | formatter | 4 of 4 |  |  |
 | `no_spaces_after_function_name` |  | done | formatter | 14 of 14 |  |  |
-| `no_spaces_around_offset` |  | partial | formatter | 22 of 24 |  |  |
+| `no_spaces_around_offset` |  | done | formatter | 24 of 24 |  |  |
 | `object_operator_without_whitespace` |  | done | formatter | 8 of 8 |  |  |
 | `operator_linebreak` | `{"only_booleans":true}` | partial | formatter | 11 of 12 |  |  |
 | `return_type_declaration` |  | partial | formatter | 10 of 11 |  |  |
