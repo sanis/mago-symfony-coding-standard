@@ -13,7 +13,7 @@ return [
     ),
     'no_empty_phpdoc' => Entry::extension(
         'no_empty_phpdoc',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words, and leaves the docblock, without a report, where removing it would change the tokens around it, as in `(INT/** */)`.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing the docblock would join two words, and leaves the docblock, without a report, where removing it, alone or along with other docblocks, would change the tokens around it, as in `(INT/** */)`.',
     ),
     'no_superfluous_phpdoc_tags' => Entry::extension(
         'no_superfluous_phpdoc_tags',
@@ -25,12 +25,12 @@ return [
     'phpdoc_inline_tag_normalizer' => Entry::extension('phpdoc_inline_tag_normalizer'),
     'phpdoc_no_access' => Entry::extension(
         'phpdoc_no_access',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, such as a cast.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, or without it and other docblocks, such as a cast.',
     ),
     'phpdoc_no_alias_tag' => Entry::extension('phpdoc_no_alias_tag'),
     'phpdoc_no_package' => Entry::extension(
         'phpdoc_no_package',
-        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, such as a cast.',
+        'Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, or without it and other docblocks, such as a cast.',
     ),
     'phpdoc_no_useless_inheritdoc' => Entry::extension('phpdoc_no_useless_inheritdoc', 'Unlike PHP-CS-Fixer, leaves the docblocks of an anonymous class whose constructor arguments hold a brace, as in `new class($a->{\'b\'}) {}`.'),
     'phpdoc_order' => Entry::extension('phpdoc_order'),
