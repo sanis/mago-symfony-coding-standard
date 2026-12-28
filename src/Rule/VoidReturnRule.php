@@ -19,9 +19,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `void_return` with `fix_lambda` off: a function or method that
  * returns nothing is declared `: void`. Closures and arrow functions are left.
  *
- * Unlike PHP-CS-Fixer, it leaves the methods of test classes, which
- * `test_void_return` wants without the type, functions that return a reference,
- * and one that yields in the constructor arguments of an anonymous class.
+ * Its differences from PHP-CS-Fixer are listed in `docs/rules/functions.md`.
  *
  * Ported from `VoidReturnFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */

@@ -19,9 +19,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  * PHP-CS-Fixer `static_lambda`: a closure or arrow function that cannot reach
  * `$this` is declared `static`.
  *
- * Unlike PHP-CS-Fixer, it also leaves one that calls an instance method of its
- * class through `self::`, `static::` or the class's name, and one that is passed
- * to `Closure::bind()` with an object, or by name.
+ * Its differences from PHP-CS-Fixer are listed in `docs/rules/functions.md`.
  *
  * Ported from `StaticLambdaFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
