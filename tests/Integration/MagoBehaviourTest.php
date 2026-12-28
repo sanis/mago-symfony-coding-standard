@@ -35,6 +35,26 @@ final class MagoBehaviourTest extends TestCase
         yield 'a negated number before a dot' => ["<?php\n\n\$a = (-1).'px';\n", "<?php\n\$a = -(1).'px';\n"];
     }
 
+    #[DataProvider('lineCommentsBeforeTheFinalClosingTag')]
+    public function testLintFixThenFormatWritesValidCode(string $code): void
+    {
+        $mago = new MagoWorkspace();
+        $written = $mago->inDirectory(['case' => $code], '8.3', function (string $directory) use ($mago): void {
+            $mago->mago($directory, ['lint', '--fix']);
+            $mago->mago($directory, ['format']);
+        })['case'];
+
+        \PhpToken::tokenize($written, TOKEN_PARSE);
+        self::assertSame("<?php\n\nuse A\\B; // c\n", $written);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function lineCommentsBeforeTheFinalClosingTag(): iterable
+    {
+        yield '`//` after an import' => ["<?php\nuse A\\B // c ?>\n"];
+        yield '`#` after an import' => ["<?php\nuse A\\B # c ?>\n"];
+    }
+
     /** @param list<string> $safety */
     #[DataProvider('builtInRules')]
     public function testABuiltInRuleWritesOrLeaves(string $rule, array $safety, string $expected, string $code): void
