@@ -1,7 +1,0 @@
-{
-    "missed": {
-        "A docblock in the middle of a method chain is spaced differently.": [
-            "testFix:31a50eeb39"
-        ]
-    }
-}

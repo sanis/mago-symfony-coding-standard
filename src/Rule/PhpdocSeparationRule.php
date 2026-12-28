@@ -76,7 +76,7 @@ final class PhpdocSeparationRule extends AbstractDocBlockRule
 
             if ($this->belongTogether($first, $second)) {
                 $this->removeLines($doc, $first->end + 1, $second->start);
-            } elseif ($first->end === ($second->start - 1)) {
+            } elseif ($first->end === $second->start - 1) {
                 $doc->getLine($first->end)?->addBlank();
             } else {
                 // Keeps the one blank line right before the second annotation.

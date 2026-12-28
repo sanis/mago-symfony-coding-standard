@@ -3,7 +3,7 @@
 Written by `composer docs` from `map/fixers/phpdoc.php` and the harness results.
 
 "Cases" counts the upstream cases in which the code has to change, and how
-many of them come out exactly. "Damaged" counts cases in which code that
+many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that
 was already right is changed or reported, or code that parsed no longer
 does.
 
@@ -16,7 +16,7 @@ does.
 | `no_superfluous_phpdoc_tags` | `{"allow_hidden_params":true,"remove_inheritdoc":true}` | done | this extension | 128 of 128 |  | Unlike PHP-CS-Fixer, it resolves classes in group and comma-separated imports; reads the native type of a constructor parameter marked `final`, or `readonly` with a set visibility; checks the docblock of a promoted property declared `public`, `protected` or `private`; counts a parameter in a comment right after the `)` as declared; and keeps a `@var` whose `$this` type touches the end of the comment, such as `/** @var $this*/`. |
 | `phpdoc_align` |  | done | this extension | 46 of 46 |  |  |
 | `phpdoc_annotation_without_dot` |  | done | this extension | 9 of 9 |  |  |
-| `phpdoc_indent` |  | partial | formatter | 7 of 8 |  |  |
+| `phpdoc_indent` |  | done | formatter | 8 of 8 |  | Formatted results differ in 1 passing case. |
 | `phpdoc_inline_tag_normalizer` |  | done | this extension | 58 of 58 |  |  |
 | `phpdoc_no_access` |  | done | this extension | 2 of 2 |  | Unlike PHP-CS-Fixer, it leaves a space when removing a docblock left empty would join two words. It keeps that docblock, without a report, where the code would read as other tokens without it, or without it and other docblocks, such as a cast. |
 | `phpdoc_no_alias_tag` | `{"replacements":{"const":"var","link":"see","property-read":"property","property-write":"property","type":"var"}}` | done | this extension | 9 of 9 |  |  |

@@ -12,6 +12,10 @@ telling of PHPUnit test classes and the naming of their test methods in
 [PHP-CS-Fixer](https://github.com/PHP-CS-Fixer/PHP-CS-Fixer) 3.95.33. Its test
 suite, a development dependency, supplies the cases of the compatibility harness.
 
+The ports that work alongside the formatter draw on `TrimArraySpacesFixer`,
+`LowercaseKeywordsFixer`, `NoClosingTagFixer`, `NewWithParenthesesFixer`,
+`BlankLinesBeforeNamespaceFixer` and `ClassAttributesSeparationFixer`.
+
 ```
 Copyright (c) 2012+ Fabien Potencier, Dariusz Rumiński
 

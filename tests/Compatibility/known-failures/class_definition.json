@@ -7,18 +7,6 @@
         ]
     },
     "missed": {
-        "Comments in a class header are placed differently, so input and expected code stay different.": [
-            "testFix:06486ebf96",
-            "testFix:2c9a3174fa",
-            "testFix:38851c35ce",
-            "testFix:62e5411016",
-            "testFix:65b873b5ac",
-            "testFix:90030b5739",
-            "testFix:9641bc443f",
-            "testFix:bd1b66063c",
-            "testFix:e31c0b57ed",
-            "testFix:f91b9b4e93"
-        ],
         "The formatter keeps the constructor arguments of `new class(...)` and a list of interfaces on several lines.": [
             "testFix:271004cba7",
             "testFix:35cc48744e",

@@ -1,7 +1,0 @@
-{
-    "missed": {
-        "The formatter keeps the closing tag after a statement that has no `;`.": [
-            "testFix:632a19337e"
-        ]
-    }
-}

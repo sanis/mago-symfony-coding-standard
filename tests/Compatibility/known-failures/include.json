@@ -2,12 +2,6 @@
     "missed": {
         "A comment between `include` and the path stays on its own line.": [
             "testFix:fa4b177fad"
-        ],
-        "With comments before the path and after it, input and expected code are formatted differently.": [
-            "testFix:262daaa589",
-            "testFix:3f472d4f28",
-            "testFix:78b9a4ae9c",
-            "testFix:f9567d92ca"
         ]
     }
 }

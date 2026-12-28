@@ -56,7 +56,7 @@ return [
         PageItem::checkedBy('Arguments on one line with the name, except promoted constructor properties, one per line.', 'method_argument_space')
             ->noting('Disagreement: Symfony\'s set keeps arguments written over several lines (`on_multiline: ignore`).', inPart: true),
         PageItem::checkedBy('Parentheses when instantiating a class.', 'new_with_parentheses')
-            ->noting('Disagreement: Symfony\'s set removes them for anonymous classes.'),
+            ->noting('Symfony\'s set removes them for anonymous classes.', inPart: true),
         PageItem::notChecked('Exception and error messages built with `sprintf()`.', Entry::reportedByExtension('exception_message_sprintf'))
             ->proven(
                 '<?php throw new \\RuntimeException(sprintf(\'Cannot read "%s".\', $path));',

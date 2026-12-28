@@ -436,7 +436,7 @@ class Code
         }
 
         $tail = 0;
-        while ($tail < ($limit - $head) && $old[strlen($old) - 1 - $tail] === $new[strlen($new) - 1 - $tail]) {
+        while ($tail < $limit - $head && $old[strlen($old) - 1 - $tail] === $new[strlen($new) - 1 - $tail]) {
             ++$tail;
         }
 

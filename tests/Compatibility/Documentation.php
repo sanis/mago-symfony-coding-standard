@@ -42,9 +42,13 @@ final class Documentation
     /** @return array<string, string> the content of every generated file, by path */
     public function files(): array
     {
+        $harness = new Harness($this->cases, $this->map);
+        $formatter = array_filter($this->map->entries, static fn (Entry $entry): bool => Status::Formatter === $entry->status);
+        $harness->failuresOfEach(array_keys($formatter));
+
         $files = [];
         foreach ($this->map->groups as $group => $entries) {
-            $files['docs/rules/'.$group.'.md'] = $this->group($group, array_keys($entries));
+            $files['docs/rules/'.$group.'.md'] = $this->group($group, array_keys($entries), $harness);
         }
 
         $files['docs/symfony-page.md'] = $this->page();
@@ -63,7 +67,7 @@ final class Documentation
     }
 
     /** @param list<string> $fixers */
-    private function group(string $group, array $fixers): string
+    private function group(string $group, array $fixers, Harness $harness): string
     {
         $lines = [
             '# Rules: '.str_replace('_', ' ', $group),
@@ -71,7 +75,7 @@ final class Documentation
             sprintf('Written by `composer docs` from `map/fixers/%s.php` and the harness results.', $group),
             '',
             '"Cases" counts the upstream cases in which the code has to change, and how',
-            'many of them come out exactly. "Damaged" counts cases in which code that',
+            'many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that',
             'was already right is changed or reported, or code that parsed no longer',
             'does.',
             '',
@@ -82,6 +86,12 @@ final class Documentation
         foreach ($fixers as $fixer) {
             $coverage = $this->coverage[$fixer];
             $options = $this->cases->ruleSet->declaredOptions($fixer);
+            $note = $coverage->entry->note;
+            $differences = $harness->differences($fixer);
+            if ($differences > 0) {
+                $note = trim($note.' '.sprintf('Formatted results differ in %d passing %s.', $differences, 1 === $differences ? 'case' : 'cases'));
+            }
+
             $lines[] =
                 '| '
                 .implode(' | ', [
@@ -91,7 +101,7 @@ final class Documentation
                     $this->mechanism($coverage->entry),
                     null === $coverage->passed ? (string) $coverage->total : $coverage->passed.' of '.$coverage->total,
                     0 === $coverage->damaged ? '' : (string) $coverage->damaged,
-                    str_replace('|', '\\|', $coverage->entry->note),
+                    str_replace('|', '\\|', $note),
                 ])
                 .' |';
         }
@@ -103,7 +113,7 @@ final class Documentation
     {
         $rules = implode(', ', array_map(static fn (string $rule): string => '`'.$rule.'`', $entry->rules));
         $mechanism = match ($entry->status) {
-            Status::Formatter => 'formatter',
+            Status::Formatter => '' === $rules ? 'formatter' : $rules.' then formatter',
             Status::Builtin => $rules.($entry->fixes ? '' : ' (no exact fix)'),
             Status::Extension => $entry->fixes ? 'this extension' : $rules.' (no fix)',
             Status::Planned, Status::Impossible => '',
@@ -160,7 +170,12 @@ final class Documentation
 
     private function summary(): string
     {
-        $mechanisms = ['by the formatter' => Status::Formatter, 'by built-in Mago rules' => Status::Builtin, 'by this extension' => Status::Extension];
+        $mechanisms = [
+            'by the formatter alone' => static fn (Entry $entry): bool => Status::Formatter === $entry->status && [] === $entry->rules,
+            'by this extension then the formatter' => static fn (Entry $entry): bool => Status::Formatter === $entry->status && [] !== $entry->rules,
+            'by built-in Mago rules' => static fn (Entry $entry): bool => Status::Builtin === $entry->status,
+            'by this extension' => static fn (Entry $entry): bool => Status::Extension === $entry->status,
+        ];
         $lines = [
             sprintf('PHP-CS-Fixer\'s `@Symfony` and `@Symfony:risky` sets resolve to %d rules.', count($this->coverage)),
             '',
@@ -170,8 +185,8 @@ final class Documentation
         foreach (Coverage::ALL as $category) {
             $in = array_filter($this->coverage, static fn (Coverage $coverage): bool => $coverage->category === $category);
             $detail = [];
-            foreach ($mechanisms as $name => $status) {
-                $count = count(array_filter($in, static fn (Coverage $coverage): bool => $coverage->entry->status === $status));
+            foreach ($mechanisms as $name => $matches) {
+                $count = count(array_filter($in, static fn (Coverage $coverage): bool => $matches($coverage->entry)));
                 if ($count > 0) {
                     $detail[] = $count.' '.$name;
                 }

@@ -3,7 +3,7 @@
 Written by `composer docs` from `map/fixers/whitespace.php` and the harness results.
 
 "Cases" counts the upstream cases in which the code has to change, and how
-many of them come out exactly. "Damaged" counts cases in which code that
+many of them pass the [compatibility checks](../../README.md#coverage). "Damaged" counts cases in which code that
 was already right is changed or reported, or code that parsed no longer
 does.
 
@@ -13,15 +13,15 @@ does.
 | `blank_line_after_namespace` |  | done | formatter | 13 of 13 |  |  |
 | `blank_line_after_opening_tag` |  | done | formatter | 9 of 9 |  |  |
 | `blank_line_before_statement` | `{"statements":["return"]}` | partial | formatter | 7 of 8 | 1 |  |
-| `blank_lines_before_namespace` |  | partial | formatter | 5 of 6 |  |  |
+| `blank_lines_before_namespace` |  | done | `symfony/blank_lines_before_namespace` then formatter | 6 of 6 |  |  |
 | `encoding` |  | done | this extension | 2 of 2 |  |  |
 | `full_opening_tag` |  | done | this extension | 12 of 12 |  | Unlike PHP-CS-Fixer, leaves a file alone that would no longer parse. |
 | `indentation_type` |  | done | formatter | 26 of 26 |  |  |
 | `line_ending` |  | done | formatter | 15 of 15 |  |  |
 | `linebreak_after_opening_tag` |  | done | formatter | 4 of 4 |  |  |
 | `method_argument_space` | `{"after_heredoc":true,"on_multiline":"ignore"}` | done | formatter | 43 of 43 |  |  |
-| `no_closing_tag` |  | partial | formatter | 10 of 11 |  |  |
-| `no_extra_blank_lines` | `{"tokens":["attribute","case","continue","curly_brace_block","default","extra","parenthesis_brace_block","square_brace_block","switch","throw","use"]}` | partial | formatter | 27 of 33 | 2 |  |
+| `no_closing_tag` |  | done | `symfony/no_closing_tag` then formatter | 11 of 11 |  | If only whitespace follows a standalone closing tag, the formatter can remove both the tag and that whitespace. |
+| `no_extra_blank_lines` | `{"tokens":["attribute","case","continue","curly_brace_block","default","extra","parenthesis_brace_block","square_brace_block","switch","throw","use"]}` | partial | formatter | 29 of 33 | 2 | Formatted results differ in 2 passing cases. |
 | `no_multiple_statements_per_line` |  | done | formatter | 3 of 3 |  |  |
 | `no_singleline_whitespace_before_semicolons` |  | done | formatter | 6 of 6 |  |  |
 | `no_trailing_whitespace` |  | done | formatter | 14 of 14 |  |  |

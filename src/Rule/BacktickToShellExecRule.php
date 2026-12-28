@@ -80,7 +80,7 @@ final class BacktickToShellExecRule extends AbstractTokenRule
 
         $rewrite = new Rewrite($tokens);
         // A command without variables is one string, with the quotes around its only token.
-        $plain = $close === ($open + 2) && $tokens->is($open + 1, T_ENCAPSED_AND_WHITESPACE);
+        $plain = $close === $open + 2 && $tokens->is($open + 1, T_ENCAPSED_AND_WHITESPACE);
         $rewrite->replace($open, $plain ? 'shell_exec(' : 'shell_exec("');
         $rewrite->replace($close, $plain ? ')' : '")');
         if ($plain) {

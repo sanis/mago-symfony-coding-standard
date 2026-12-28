@@ -52,6 +52,20 @@ final class CompatibilityTest extends TestCase
         self::assertSame([], (new Harness($cases, new RuleMap(), $mago))->failures('no_superfluous_phpdoc_tags'));
     }
 
+    public function testTrimArraySpacesAndTheFormatterSettle(): void
+    {
+        $sources = [];
+        foreach (self::cases()->cases('trim_array_spaces') as $case) {
+            $sources[$case->php][] = $case->input;
+            $sources[$case->php][] = $case->expected;
+        }
+
+        foreach ($sources as $php => $group) {
+            [, $fights] = (new MagoWorkspace())->fixAndFormat($group, (string) $php, ['symfony/trim_array_spaces']);
+            self::assertSame([], $fights);
+        }
+    }
+
     public function testEveryListedCaseStillExists(): void
     {
         $known = new KnownFailures();
@@ -141,7 +155,9 @@ final class CompatibilityTest extends TestCase
                     safety: [],
                 );
                 foreach ($cases as $name => $case) {
-                    $unfixed += $fixed[$name] === $case->expected ? 0 : 1;
+                    if (!self::cases()->oracle->acceptsBuiltinFix($fixer, $case, $fixed[$name])) {
+                        ++$unfixed;
+                    }
                 }
             }
 

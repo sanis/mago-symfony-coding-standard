@@ -58,7 +58,7 @@ final class RuleMapTest extends TestCase
         $entries = [...array_values((new RuleMap())->entries), ...array_column((new PageMap())->items(), 'own')];
         $mapped = [];
         foreach ($entries as $entry) {
-            if (Status::Extension === $entry?->status) {
+            if (null !== $entry && in_array($entry->status, [Status::Extension, Status::Formatter], true)) {
                 $mapped = [...$mapped, ...$entry->rules];
             }
         }

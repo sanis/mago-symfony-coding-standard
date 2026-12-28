@@ -5,11 +5,6 @@
         ]
     },
     "missed": {
-        "A comment before an opening brace stays on its side of the brace, so input and expected code stay different.": [
-            "testFix:8843e63af1",
-            "testFix:910dfd0c0d",
-            "testFix:f5c1dc7ac2"
-        ],
         "The formatter does not move an opening brace in front of a comment that precedes it.": [
             "testFix:726357f1fe",
             "testFix:88d541cdfc",

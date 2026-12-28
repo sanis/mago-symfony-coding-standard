@@ -11,6 +11,6 @@ return [
     'no_whitespace_before_comma_in_array' => Entry::formatter(),
     'normalize_index_brace' => Entry::impossible('Curly brace offsets (`$a{0}`) do not parse on PHP 8.'),
     'trailing_comma_in_multiline' => Entry::formatter(),
-    'trim_array_spaces' => Entry::formatter(),
+    'trim_array_spaces' => Entry::extension('trim_array_spaces'),
     'whitespace_after_comma_in_array' => Entry::formatter(),
 ];

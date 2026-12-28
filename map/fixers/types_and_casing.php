@@ -9,7 +9,7 @@ return [
     'constant_case' => Entry::formatter(),
     'integer_literal_case' => Entry::extension('integer_literal_case'),
     'lowercase_cast' => Entry::formatter(),
-    'lowercase_keywords' => Entry::formatter(),
+    'lowercase_keywords' => Entry::finishedBy('symfony/lowercase_keywords'),
     'lowercase_static_reference' => Entry::formatter(),
     'magic_constant_casing' => Entry::extension('magic_constant_casing', 'Unlike PHP-CS-Fixer, a static call of a method called `Class` keeps its casing.'),
     'magic_method_casing' => Entry::extension('magic_method_casing', 'Unlike PHP-CS-Fixer, the property in `new $a->__GET()` keeps its casing. Also unlike it, handles an anonymous class with a closure in its constructor arguments.'),

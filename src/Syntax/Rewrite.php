@@ -71,7 +71,7 @@ final class Rewrite
         for ($i = 0, $count = count($indexes); $i < $count; ++$i) {
             $first = $last = $indexes[$i];
             $text = $this->changes[$first];
-            while (($indexes[$i + 1] ?? null) === ($last + 1)) {
+            while (($indexes[$i + 1] ?? null) === $last + 1) {
                 $last = $indexes[++$i];
                 $text .= $this->changes[$last];
             }

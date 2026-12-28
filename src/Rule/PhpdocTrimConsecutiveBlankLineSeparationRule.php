@@ -58,7 +58,7 @@ final class PhpdocTrimConsecutiveBlankLineSeparationRule extends AbstractDocBloc
         if (
             null !== $descriptionEnd
             && $summaryEnd !== $descriptionEnd
-            && $annotationStart !== (count($doc->getLines()) - 1)
+            && $annotationStart !== count($doc->getLines()) - 1
         ) {
             $this->collapse($doc, $descriptionEnd, $annotationStart);
         }

@@ -48,7 +48,7 @@ final class ElseifRule extends AbstractCodeRule
 
             $code->change($index);
             // The whitespace right after `else`.
-            if (($index + 1) !== $if) {
+            if ($index + 1 !== $if) {
                 $code->clear($index + 1);
             }
 

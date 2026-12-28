@@ -78,7 +78,8 @@ final class NoBlankLinesAfterPhpdocRule extends AbstractEditRule
             if (
                 !str_contains($tokens->all[$before]->text, "\n")
                 && (
-                    $before < ($index - 1)
+                    $before
+                    < $index - 1
                     || $tokens->is($before, T_OPEN_TAG)
                 )
             ) {
