@@ -59,6 +59,20 @@ Symfony wants Yoda conditions. To write `$value === null` instead:
 `extends` adds to lists and does not replace them, so switch off single rules
 rather than the preset's `integrations`.
 
+### Options
+
+PHPStan reports `missingType.parameter` once `@param mixed $value` is gone from a
+parameter without a native type. To keep such `mixed` tags, as PHP-CS-Fixer's
+`allow_mixed` does, set the variable for the extension's worker:
+
+```toml
+[extension-hosts.symfony.environment]
+SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED = "true"
+```
+
+It is the only option. It takes `"true"` or `"false"`, quoted, and any other
+`SYMFONY_CS_` variable stops the run with an error.
+
 ## Run
 
 ```sh

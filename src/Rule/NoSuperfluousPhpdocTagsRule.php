@@ -18,7 +18,8 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  *
  * Removes `@param`, `@return` and `@var` tags that say no more than the native
  * type, `@inheritDoc`, and `@abstract` or `@final` on a declaration that
- * already has the modifier.
+ * already has the modifier. With `allow_mixed`, off as in Symfony, a `mixed` tag
+ * stays where there is no native type.
  *
  * Ported from `NoSuperfluousPhpdocTagsFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
@@ -57,6 +58,11 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         T_NAME_FULLY_QUALIFIED,
         T_NAME_RELATIVE,
     ];
+
+    public function __construct(
+        private readonly bool $allowMixed = false,
+    ) {
+    }
 
     protected function fixerName(): string
     {
@@ -346,7 +352,7 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         }
 
         if (['mixed'] === $documented && [] === $native['types']) {
-            return true;
+            return !$this->allowMixed;
         }
 
         $actual = $native['types'];

@@ -382,6 +382,30 @@ final class ConfigurationTest extends TestCase
         self::assertContains('symfony/no_superfluous_phpdoc_tags', $codes);
     }
 
+    /** The README's example of the option, against the shipped configuration. */
+    public function testTheReadmeExampleOfAnOptionKeepsMixedTags(): void
+    {
+        $readme = (string) file_get_contents(dirname(__DIR__, 2).'/README.md');
+        preg_match('/^\[extension-hosts\.symfony\.environment\]\n(\w+) = "(\w+)"$/m', $readme, $example);
+        if (!isset($example[1], $example[2])) {
+            self::fail('README.md has no example of an option.');
+        }
+
+        $source = "<?php\n\nclass Foo\n{\n    /**\n     * @param mixed \$bar\n     */\n    public function set(\$bar): void\n    {\n    }\n}\n";
+        $code = 'symfony/no_superfluous_phpdoc_tags';
+
+        self::assertContains($code, (new MagoWorkspace())->issues(['Foo' => $source], '8.2'));
+        self::assertNotContains($code, (new MagoWorkspace(environment: [$example[1] => $example[2]]))->issues(['Foo' => $source], '8.2'));
+    }
+
+    public function testAMisspelledOptionStopsTheRun(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unknown option "SYMFONY_CS_ALOW_MIXED"');
+
+        (new MagoWorkspace(environment: ['SYMFONY_CS_ALOW_MIXED' => 'true']))->issues(['Foo' => "<?php\n"], '8.2');
+    }
+
     private static function execute(string $code): string
     {
         $file = (string) tempnam(sys_get_temp_dir(), 'mago-symfony-');

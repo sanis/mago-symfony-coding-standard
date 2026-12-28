@@ -23,8 +23,10 @@ final class CaseSet
     /** @var array<string, array{cases: array<string, HarnessCase>, tooOld: int, unparsable: int, problems: array<string, string>}> */
     private array $cache = [];
 
-    public function __construct()
-    {
+    /** @param array<string, mixed> $options options on top of Symfony's, for a run with an option of the extension */
+    public function __construct(
+        private readonly array $options = [],
+    ) {
         $this->ruleSet = new SymfonyRuleSet();
         $this->oracle = new PhpCsFixerOracle($this->ruleSet);
         $this->extractor = new CaseExtractor();
@@ -70,10 +72,10 @@ final class CaseSet
             $input = $upstream->input ?? $upstream->expected;
             $asSymfony =
                 $this->ruleSet->isSymfonyWhitespace($upstream->whitespaces)
-                && $this->ruleSet->isSymfonyConfiguration($fixer, $upstream->configuration);
+                && $this->ruleSet->isSymfonyConfiguration($fixer, $upstream->configuration, $this->options);
 
             try {
-                $expected = $asSymfony ? $upstream->expected : $this->oracle->fix($fixer, $input, $upstream->file);
+                $expected = $asSymfony ? $upstream->expected : $this->oracle->fix($fixer, $input, $upstream->file, $this->options);
             } catch (\Throwable) {
                 ++$unparsable;
 

@@ -43,6 +43,15 @@ final class CompatibilityTest extends TestCase
         );
     }
 
+    /** All its upstream cases, those that set `allow_mixed` among them, with the option on. */
+    public function testNoSuperfluousPhpdocTagsWithAllowMixed(): void
+    {
+        $cases = new CaseSet(['allow_mixed' => true]);
+        $mago = new MagoWorkspace(environment: ['SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED' => 'true']);
+
+        self::assertSame([], (new Harness($cases, new RuleMap(), $mago))->failures('no_superfluous_phpdoc_tags'));
+    }
+
     public function testEveryListedCaseStillExists(): void
     {
         $known = new KnownFailures();

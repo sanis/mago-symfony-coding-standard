@@ -17,10 +17,14 @@ final class MagoWorkspace
 
     private readonly string $worker;
 
-    /** @param list<string> $phpOptions options for the PHP that runs the worker */
+    /**
+     * @param list<string>          $phpOptions  options for the PHP that runs the worker
+     * @param array<string, string> $environment variables the configuration sets for the worker
+     */
     public function __construct(
         ?string $worker = null,
         private readonly array $phpOptions = [],
+        private readonly array $environment = [],
     ) {
         $this->root = dirname(__DIR__, 2);
         $this->worker = $worker ?? $this->root.'/bin/worker.php';
@@ -268,7 +272,7 @@ final class MagoWorkspace
                 file_put_contents($file, $source);
             }
 
-            file_put_contents($directory.'/mago.toml', self::merged($this->configuration($php), $settings));
+            file_put_contents($directory.'/mago.toml', self::merged($this->configuration($php), $settings).$this->environmentTable());
             $run($directory);
 
             $results = [];
@@ -286,6 +290,16 @@ final class MagoWorkspace
             rmdir($directory.'/src');
             rmdir($directory);
         }
+    }
+
+    private function environmentTable(): string
+    {
+        $table = [] === $this->environment ? '' : "\n[extension-hosts.symfony.environment]\n";
+        foreach ($this->environment as $variable => $value) {
+            $table .= sprintf("%s = %s\n", $variable, json_encode($value, \JSON_THROW_ON_ERROR));
+        }
+
+        return $table;
     }
 
     /** TOML allows one table per rule, so added ones take the place of the file's lines. */
