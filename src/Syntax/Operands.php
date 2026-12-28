@@ -38,12 +38,24 @@ final class Operands
 
     public static function hasSideEffects(Tokens $tokens, int $first, int $last, ?PHPVersion $coalescing): bool
     {
+        if (null !== $coalescing && !$tokens->parses) {
+            return true;
+        }
+
         for ($i = $first; $i <= $last; ++$i) {
             if ($tokens->is($i, ord('('), ord('`'), ord('='), T_INC, T_DEC, T_NEW, T_YIELD, T_INCLUDE, T_INCLUDE_ONCE, T_REQUIRE, T_REQUIRE_ONCE, T_EVAL, ...Tokens::COMPOUND_ASSIGNMENTS)) {
                 return true;
             }
 
-            if (null !== $coalescing && ($tokens->is($i, T_YIELD_FROM, T_PRINT, T_CLONE) || $tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR) && $coalescing->isAtLeast(PHPVersion::fromParts(8, 4)))) {
+            if (null === $coalescing) {
+                continue;
+            }
+
+            if (
+                $tokens->is($i, T_YIELD_FROM, T_PRINT, T_CLONE, T_STRING_CAST, T_LINE, '|>')
+                || $tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)
+                && $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
+            ) {
                 return true;
             }
         }

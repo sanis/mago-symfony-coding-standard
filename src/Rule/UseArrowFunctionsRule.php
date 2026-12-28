@@ -42,6 +42,10 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
+        if (!$tokens->parses) {
+            return;
+        }
+
         $nodes = CurrentFile::nodes($tokens, $file);
         foreach ($nodes->of(NodeKind::Closure) as $closure) {
             $body = $nodes->child($closure, NodeKind::Block);
@@ -96,8 +100,12 @@ final class UseArrowFunctionsRule extends AbstractTokenRule implements OptInRule
 
             // An arrow would capture a variable the closure did not import.
             $locals = ['$this' => true];
-            for ($i = $keyword + 1; $i < $open; ++$i) {
-                if ($tokens->is($i, T_VARIABLE)) {
+            for ($i = $first; $i < $open; ++$i) {
+                if ($i !== $keyword && $tokens->is($i, T_FUNCTION, T_FN)) {
+                    continue 2;
+                }
+
+                if ($i > $keyword && $tokens->is($i, T_VARIABLE)) {
                     $locals[$tokens->all[$i]->text] = true;
                 }
             }

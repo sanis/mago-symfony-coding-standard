@@ -13,6 +13,8 @@ use PhpCsFixer\WhitespacesFixerConfig;
 /** What the selected sets resolve to in the installed PHP-CS-Fixer. */
 final class SymfonyRuleSet
 {
+    private const SYMFONY = ['@Symfony' => true, '@Symfony:risky' => true];
+
     /** Options whose list order changes the result. Every other list is a set. */
     private const ORDERED_OPTIONS = ['order', 'imports_order'];
 
@@ -23,7 +25,7 @@ final class SymfonyRuleSet
     private readonly array $rules;
 
     /** @param array<string, bool|array<string, mixed>> $rules */
-    public function __construct(array $rules = ['@Symfony' => true, '@Symfony:risky' => true])
+    public function __construct(array $rules = self::SYMFONY)
     {
         $set = new RuleSet($rules);
         $this->rules = $set->getRules();
@@ -40,7 +42,7 @@ final class SymfonyRuleSet
     public static function phpMigration(): self
     {
         // Symfony comes last so its options win for shared fixers.
-        return new self(['@PHP8x5Migration' => true, '@PHP8x5Migration:risky' => true, '@Symfony' => true, '@Symfony:risky' => true]);
+        return new self(['@PHP8x5Migration' => true, '@PHP8x5Migration:risky' => true, ...self::SYMFONY]);
     }
 
     /** @return list<string> */

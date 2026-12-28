@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Safety;
+use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\CurrentFile;
@@ -50,7 +51,15 @@ final class PhpdocReadonlyClassCommentToKeywordRule extends AbstractTokenRule im
             return;
         }
 
-        foreach (CurrentFile::classElements($tokens)->all as $class) {
+        $classes = CurrentFile::classElements($tokens)->all;
+        $interfaces = [];
+        foreach ($classes as $class) {
+            if (T_INTERFACE === $class->kind) {
+                $interfaces[$this->declaredName($tokens, $class)] = $class;
+            }
+        }
+
+        foreach ($classes as $class) {
             if (T_CLASS !== $class->kind || null === $class->name) {
                 continue;
             }
@@ -71,7 +80,7 @@ final class PhpdocReadonlyClassCommentToKeywordRule extends AbstractTokenRule im
             $readonly = in_array('readonly', $class->modifiers, true);
             $doc = new DocBlock($tokens->all[$index]->text);
             $tags = $doc->getAnnotationsOfType(['readonly']);
-            if ([] === $tags || !$readonly && !$this->allowsReadonly($tokens, $file, $class)) {
+            if ([] === $tags || !$readonly && !$this->allowsReadonly($tokens, $file, $class, $interfaces)) {
                 continue;
             }
 
@@ -89,19 +98,52 @@ final class PhpdocReadonlyClassCommentToKeywordRule extends AbstractTokenRule im
         }
     }
 
-    private function allowsReadonly(Tokens $tokens, SourceFile $file, ClassLike $class): bool
+    private function declaredName(Tokens $tokens, ClassLike $class): string
+    {
+        $namespace = CurrentFile::declarations($tokens)->namespaceAt($class->keyword);
+
+        return strtolower(ltrim($namespace.'\\'.$class->name, '\\'));
+    }
+
+    /** @param array<string, ClassLike> $interfaces */
+    private function allowsReadonly(Tokens $tokens, SourceFile $file, ClassLike $class, array $interfaces): bool
     {
         if (null !== $class->extends || $class->has(ClassMember::TRAIT_USE)) {
             return false;
         }
 
+        $candidate = $this->declaredName($tokens, $class);
         foreach ($file->getNodes(NodeKind::Extends) as $extends) {
+            if (NodeKind::Interface === $file->getParent($extends)?->kind) {
+                continue;
+            }
+
             $parent = $file->getFirstDescendant($extends, NodeKind::Identifier);
             if (null !== $parent) {
-                $name = $file->getResolvedName($parent)->name ?? $file->getText($parent);
-                if (str_ends_with(strtolower('\\'.$name), strtolower('\\'.$class->name))) {
+                $name = $file->getResolvedName($parent)?->name;
+                if (null !== $name && $candidate === strtolower(ltrim($name, '\\'))) {
                     return false;
                 }
+            }
+        }
+
+        $pending = [$class];
+        while ([] !== $pending && [] !== $interfaces) {
+            $declaration = array_pop($pending);
+            $name = $tokens->all[(int) $tokens->next($declaration->keyword)];
+            $header = new Span($name->pos + strlen($name->text), $tokens->all[$declaration->open]->pos);
+            foreach ($file->getResolvedNames($header) as $reference) {
+                $key = strtolower(ltrim($reference->name, '\\'));
+                if (!isset($interfaces[$key])) {
+                    continue;
+                }
+
+                if ($interfaces[$key]->has(ClassMember::PROPERTY)) {
+                    return false;
+                }
+
+                $pending[] = $interfaces[$key];
+                unset($interfaces[$key]);
             }
         }
 

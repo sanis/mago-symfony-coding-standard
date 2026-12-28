@@ -159,8 +159,22 @@ final class PhpMigrationTest extends TestCase
             <?php
             $a[print 'x'] = $a[print 'x'] ?? 1;
             $x = isset($a[print 'x']) ? $a[print 'x'] : null;
+            $a[(string) $key] = $a[(string) $key] ?? 1;
+            $x = isset($a[(string) $key]) ? $a[(string) $key] : null;
+            $a[__LINE__] =
+                $a[__LINE__] ?? 1;
+            $x = isset($a[__LINE__])
+                ? $a[__LINE__] : null;
+            $a[$key()] = $a[$key()] ?? 1;
+            $x = isset($a[$key()]) ? $a[$key()] : null;
             PHP;
         self::assertSame([0], $mago->report([$source], '8.1', $rules));
+        $pipe = <<<'PHP'
+            <?php
+            $a[$key |> $normalize] = $a[$key |> $normalize] ?? 1;
+            $x = isset($a[$key |> $normalize]) ? $a[$key |> $normalize] : null;
+            PHP;
+        self::assertSame([0], $mago->report([$pipe], '8.5', $rules));
         $hooks = <<<'PHP'
             <?php
             class Cursor {
@@ -214,6 +228,33 @@ final class PhpMigrationTest extends TestCase
         self::assertSame([0, 0], $mago->report([$indirect, $constants], '8.5', $rules));
     }
 
+    public function testNestedSignaturesDoNotIntroduceCaptures(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            $x = 9;
+            $f = function ($cb = static function ($x) { return $x; }) { return $x ?? 2; };
+            $g = function (#[Callback(static function ($x) { return $x; })] $cb) { return $x ?? 2; };
+            $h = function ($cb = static function () { return fn ($x) => $x; }) { return $x ?? 2; };
+            PHP;
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/use_arrow_functions'];
+        self::assertSame([0], $mago->report([$source], '8.5', $rules));
+        self::assertSame([$source], $mago->fix([$source], '8.5', $rules));
+    }
+
+    public function testPipeOperandsRemainClosuresOnEveryWorkerVersion(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            $a = $v |> function ($x) { return $x; };
+            $b = $v |> static function ($x) { return $x; };
+            $c = $v |> #[Pure] static function ($x) { return $x; };
+            PHP;
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        self::assertSame([0], $mago->report([$source], '8.5', ['symfony/use_arrow_functions']));
+    }
+
     public function testReadonlyChecksTheWholeDeclaration(): void
     {
         $mago = new MagoWorkspace(preset: 'php-migration');
@@ -225,6 +266,12 @@ final class PhpMigrationTest extends TestCase
             '<?php /** @readonly */ class A { public int $a, $b = 2; }',
             '<?php class B {} /** @readonly */ class A extends B {}',
             '<?php /** @readonly */ class A {} class B extends A {}',
+            '<?php namespace App; /** @readonly */ class Result {} class View extends \\App\\RESULT {}',
+            '<?php namespace App; /** @readonly */ class Result {} namespace UI; use App\\Result as Base; class View extends Base {}',
+            '<?php interface I { public int $n { set; } } /** @readonly */ class A implements I { public int $n; }',
+            '<?php namespace App; interface Marker {} interface I { public int $n { get; set; } } interface Child extends Marker, I {} /** @readonly */ class A implements Marker, Child { public function __construct(public int $n) {} }',
+            '<?php namespace Lib; interface I { public int $n { set; } } namespace App; use Lib\\I as Writable; /** @readonly */ class A implements Writable { public int $n; }',
+            '<?php namespace Lib; interface I { public int $n { set; } } namespace App; /** @readonly */ class A implements \\Lib\\I { public int $n; }',
             '<?php trait T { public int $n; } /** @readonly */ class A { use T; }',
             '<?php #[AllowDynamicProperties] /** @readonly */ final class A {}',
             '<?php /** @readonly */ #[AllowDynamicProperties] class A {}',
@@ -234,6 +281,18 @@ final class PhpMigrationTest extends TestCase
             ['<?php readonly  class A {}'],
             $mago->fix(['<?php readonly /** @readonly */ class A {}'], '8.4', $rules),
         );
+    }
+
+    public function testUnrelatedNamesDoNotPreventReadonlyConversion(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/phpdoc_readonly_class_comment_to_keyword'];
+        $sources = [
+            '<?php namespace App; /** @readonly */ final class Result {} class View extends \\Vendor\\Result {}',
+            '<?php namespace Lib; interface I { public int $n { set; } } namespace App; interface I {} /** @readonly */ class A implements I { public int $n; }',
+            '<?php namespace App; /** @readonly */ class A implements \\Vendor\\Marker {}',
+        ];
+        self::assertSame([1, 1, 1], $mago->report($sources, '8.4', $rules));
     }
 
     #[RequiresPhp('>= 8.5.0')]
