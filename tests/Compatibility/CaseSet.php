@@ -7,10 +7,10 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 /**
  * The cases of each fixer, for the preset's options.
  *
- * Every input of the upstream tests is used. Where the upstream test ran the
- * fixer with the preset's options, its expected code is taken as written. Where it
- * used other options or whitespace, the expected code is computed by running
- * the pinned PHP-CS-Fixer with the preset's options on the same input.
+ * Start with the upstream expectation when options and whitespace match.
+ * Otherwise run the pinned PHP-CS-Fixer with the preset's options on the same
+ * input. For php_unit_dedicate_assert, compare against the final assertion
+ * names because the extension combines several upstream fixes in one rule.
  */
 final class CaseSet
 {

@@ -110,7 +110,8 @@ requirements, coverage and risks before applying fixes. Review changes to
 
 ### PHPUnit migration
 
-For Symfony's test migrations, extend both files in your project's `mago.toml`.
+The PHPUnit migration rules are off by default. To enable them, extend both
+files in your project's `mago.toml`.
 
 ```toml
 extends = [
@@ -119,17 +120,17 @@ extends = [
 ]
 ```
 
-The [PHPUnit preset](docs/sets/phpunit-migration.md) covers the assertion
-changes from `@PHPUnit9x1Migration:risky`, the static data providers from
+The preset covers the assertion changes from `@PHPUnit9x1Migration:risky`,
+the static data providers from
 `@PHPUnit10x0Migration:risky` and `@PHPUnit11x0Migration:risky`, and Symfony's
-conversion of annotations to attributes. It omits five fixers for APIs already
-removed by PHPUnit 9.1. The preset fixes the target versions and removes
-converted annotations. It has no `target` or `keep_annotations` option.
+conversion of annotations to attributes. The preset fixes the target
+versions and has no `target` or `keep_annotations` option.
 
-Attributes require PHPUnit 10 or later. For coverage, `CoversMethod` requires
-PHPUnit 11.1 and `CoversTrait` requires PHPUnit 11.2. If your oldest supported
+Even plain `mago lint --fix` replaces supported annotations with attributes.
+These require PHPUnit 10 or later. Check the [PHPUnit migration rules](docs/sets/phpunit-migration.md)
+for newer coverage attributes and omitted fixers. If your oldest supported
 runner lacks an attribute the rule would emit, disable the rule or exclude
-the paths that need annotations.
+the paths that need annotations before applying fixes.
 
 ```toml
 [linter.rules]
@@ -138,6 +139,7 @@ the paths that need annotations.
 # "symfony/php_unit_attributes" = { enabled = true, exclude = ["src/Test/"] }
 ```
 
+Assertion changes and static providers require `--potentially-unsafe`.
 Run `mago lint --fix --potentially-unsafe` until it applies no more fixes.
 Symfony's `test` prefix takes precedence over converting `@test` to `#[Test]`.
 Attributes start fully qualified. A second pass shortens them where an
@@ -543,8 +545,9 @@ To port a rule:
    list of known failures with the cause.
 4. Run `composer docs`.
 
-If its fixes overlap with another rule's and the order matters, also give it
-PHP-CS-Fixer's priority in `src/FixerPriority.php`.
+If its fixes overlap with another rule's and the order matters, set its
+priority in [FixerPriority](src/FixerPriority.php). Start with PHP-CS-Fixer's
+priority and check the result across repeated passes.
 
 Rules of different groups can still meet in the generated numbers in this
 README, in that list, in shared code such as `src/Syntax/` and `src/Imports/`,
