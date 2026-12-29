@@ -8,6 +8,7 @@ use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
+use Sanis\MagoSymfony\PhpDoc\EmptyDocBlock;
 use Sanis\MagoSymfony\PhpUnit\TestAnnotation;
 use Sanis\MagoSymfony\PhpUnit\TestAttributes;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
@@ -113,7 +114,11 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
             return;
         }
 
-        $replacement = $block->getContent().$attributes;
+        $content = $block->getContent();
+        $replacement =
+            '' !== $attributes && EmptyDocBlock::enabled($file) && ('' === $content || EmptyDocBlock::matches($content))
+                ? substr($attributes, strlen($space))
+                : $content.$attributes;
         if ($replacement !== $tokens->all[$index]->text) {
             $rewrite = new Rewrite($tokens);
             $rewrite->replace($index, $replacement);

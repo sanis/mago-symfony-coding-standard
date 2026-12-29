@@ -19,7 +19,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\SymfonyRuleSet;
 #[RequiresPhp('>= 8.5.0')]
 final class PhpdocRulesTest extends TestCase
 {
-    public function testThePrioritiesArePhpCsFixers(): void
+    public function testPrioritiesFollowPhpCsFixerExceptForEmptyDocblocks(): void
     {
         $factory = (new FixerFactory())->registerBuiltInFixers();
         $priorities = [];
@@ -28,6 +28,15 @@ final class PhpdocRulesTest extends TestCase
         }
 
         foreach (self::fixers() as $fixer) {
+            if ('no_empty_phpdoc' === $fixer) {
+                // Each tag remover must know if it should clean up the block in its own edit.
+                foreach (['phpdoc_no_access', 'phpdoc_no_package', 'no_superfluous_phpdoc_tags', 'phpdoc_no_useless_inheritdoc', 'phpdoc_readonly_class_comment_to_keyword', 'php_unit_test_annotation', 'php_unit_attributes'] as $rule) {
+                    self::assertGreaterThan(FixerPriority::of('symfony/'.$rule), FixerPriority::of('symfony/'.$fixer), $rule);
+                }
+
+                continue;
+            }
+
             self::assertSame($priorities[$fixer], FixerPriority::of('symfony/'.$fixer), $fixer);
         }
     }

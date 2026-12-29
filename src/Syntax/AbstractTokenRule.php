@@ -42,7 +42,7 @@ abstract class AbstractTokenRule implements Rule
 
             $token = $tokens->all[$index];
             $issue = Issue::new($this->message(), new Span($token->pos, $token->pos + strlen($token->text)));
-            foreach ($rewrite->edits() as $edit) {
+            foreach ($rewrite->edits($context->file) as $edit) {
                 $issue = $issue->withEdit($edit->withSafety($this->safety()));
             }
 

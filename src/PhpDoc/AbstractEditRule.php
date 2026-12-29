@@ -33,7 +33,7 @@ abstract class AbstractEditRule implements Rule
         );
     }
 
-    final public function lint(LintContext $context): void
+    public function lint(LintContext $context): void
     {
         $code = $context->file->contents;
         $tokens = CurrentFile::tokens($code);
@@ -45,6 +45,11 @@ abstract class AbstractEditRule implements Rule
             }
 
             $token = $tokens->all[$index];
+            // Leave complete deletions and their whitespace to the rule that planned them.
+            if ('' !== $replacement && $token->is(T_DOC_COMMENT) && $start === $token->pos && $end === $start + strlen($token->text)) {
+                [$start, $end, $replacement] = EmptyDocBlock::cleanup($context->file, $tokens, $index, $replacement);
+            }
+
             $issue = Issue::new($this->message(), new Span($token->pos, $token->pos + strlen($token->text)));
             foreach ($this->textEdits($token, $start, $end, $replacement) as $edit) {
                 $issue = $issue->withEdit($edit);
