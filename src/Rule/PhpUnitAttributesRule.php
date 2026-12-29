@@ -80,8 +80,10 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
             foreach ($converted as $attribute) {
                 $name = explode('(', $attribute, 2)[0];
                 if (
-                    'TestWithJson' === $name && isset($present['TestWith'])
-                    || isset($present[$name]) && in_array($name, ['RequiresPhp', 'CoversNothing'], true)
+                    'TestWithJson' === $name
+                    && isset($present['TestWith'])
+                    || isset($present[$name])
+                    && in_array($name, ['RequiresPhp', 'CoversNothing'], true)
                 ) {
                     continue;
                 }
@@ -99,9 +101,14 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
 
         $names = array_keys($added);
         if (
-            isset($added['TestWithJson']) && (isset($added['DataProvider']) || isset($added['DataProviderExternal']))
+            isset($added['TestWithJson'])
+            && (
+                isset($added['DataProvider'])
+                || isset($added['DataProviderExternal'])
+            )
             || count(array_intersect($names, ['Small', 'Medium', 'Large'])) > 1
-            || isset($added['CoversNothing']) && [] !== array_intersect($names, ['CoversClass', 'CoversTrait', 'CoversMethod', 'CoversFunction'])
+            || isset($added['CoversNothing'])
+            && [] !== array_intersect($names, ['CoversClass', 'CoversTrait', 'CoversMethod', 'CoversFunction'])
         ) {
             return;
         }
