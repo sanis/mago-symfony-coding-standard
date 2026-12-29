@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -55,18 +56,20 @@ final class HeaderCommentRule extends AbstractTokenRule implements OptInRuleInte
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
-        $open = $tokens->is(0, T_INLINE_HTML) && 1 === preg_match('/^#!.+$/', $tokens->all[0]->text) ? 1 : 0;
-        if (!$tokens->is($open, T_OPEN_TAG)) {
+        $open = $tokens->monolithicPhpOpening();
+        if (null === $open) {
             return;
         }
 
-        foreach ($tokens->all as $index => $token) {
-            if ($index > $open && $token->is([T_INLINE_HTML, T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO])) {
-                return;
+        $newline = "\n";
+        foreach ($tokens->all as $token) {
+            if ($token->is([T_OPEN_TAG, T_WHITESPACE, T_CLOSE_TAG]) && preg_match('/\r?\n/', $token->text, $match)) {
+                $newline = $match[0];
+
+                break;
             }
         }
 
-        $newline = str_contains($file->contents, "\r\n") ? "\r\n" : "\n";
         $header = str_replace("\n", $newline, $this->comment);
         $declare = $this->strictTypesEnd($tokens, $open);
         $target = 'after_open' === $this->location ? $open : $declare;
@@ -132,7 +135,7 @@ final class HeaderCommentRule extends AbstractTokenRule implements OptInRuleInte
 
         $next = $index + 1;
         if ($tokens->is($next, T_WHITESPACE)) {
-            if (1 !== preg_match('/^\h*\R\h*$/D', $tokens->all[$next]->text)) {
+            if (!Preg::match('/^\h*\R\h*$/D', $tokens->all[$next]->text)) {
                 return $index;
             }
 
@@ -153,10 +156,10 @@ final class HeaderCommentRule extends AbstractTokenRule implements OptInRuleInte
             return false;
         }
 
-        $lines = array_slice(explode("\n", str_replace("\r\n", "\n", $comment)), 1, -1);
+        $lines = array_slice(explode("\n", $comment), 1, -1);
         $body = array_map(static fn (string $line): string => ' *' === $line ? '' : (str_starts_with($line, ' * ') ? substr($line, 3) : $line), $lines);
 
-        return 1 === preg_match($this->validator, implode("\n", $body));
+        return Preg::matchOrFail($this->validator, implode("\n", $body));
     }
 
     private function blankBelow(): bool

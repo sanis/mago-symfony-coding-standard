@@ -26,6 +26,7 @@ abstract class AbstractShortOperatorRule extends AbstractTokenRule
         $nodes = CurrentFile::nodes($tokens, $file);
         $binary = null;
         $offsets = null;
+        $classes = null;
         foreach ($nodes->of(NodeKind::Assignment) as $node) {
             $children = $nodes->children($node);
             if (3 !== count($children) || '=' !== $nodes->text($children[1])) {
@@ -56,7 +57,7 @@ abstract class AbstractShortOperatorRule extends AbstractTokenRule
                 || null === $leftLast
                 || null === $rightFirst
                 || null === $rightLast
-                || Operands::hasSideEffects($tokens, $start, $end, '??' === $symbol ? $file->phpVersion : null)
+                || Operands::hasSideEffects($tokens, $start, $end, '??' === $symbol ? $file->phpVersion : null, $classes)
             ) {
                 continue;
             }

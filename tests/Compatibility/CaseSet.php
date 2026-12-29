@@ -73,14 +73,15 @@ final class CaseSet
                 && $this->ruleSet->isSymfonyConfiguration($fixer, $upstream->configuration, $this->options);
 
             try {
-                $expected = $asSymfony ? $upstream->expected : $this->oracle->fix($fixer, $input, $upstream->file, $this->options);
+                $expected = $asSymfony ? $upstream->expected : $this->oracle->fix($fixer, $input, $upstream->file, $this->options, $upstream->whitespaces['lineEnding'] ?? "\n");
                 if ('php_unit_assert_new_names' === $fixer) {
                     // The pinned test misspells both PHPUnit method names.
-                    $expected = strtr($expected, [
+                    $corrected = strtr($expected, [
                         'assertDirectoryIsNotWriteable(' => 'assertDirectoryIsNotWritable(',
                         'assertFileIsNotWriteable(' => 'assertFileIsNotWritable(',
                     ]);
-                    $asSymfony = false;
+                    $asSymfony = $asSymfony && $expected === $corrected;
+                    $expected = $corrected;
                 }
 
                 if ('php_unit_dedicate_assert' === $fixer) {

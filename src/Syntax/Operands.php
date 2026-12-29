@@ -39,7 +39,7 @@ final class Operands
         }
     }
 
-    public static function hasSideEffects(Tokens $tokens, int $first, int $last, ?PHPVersion $coalescing): bool
+    public static function hasSideEffects(Tokens $tokens, int $first, int $last, ?PHPVersion $coalescing, ?ClassElements &$classes = null): bool
     {
         if (null !== $coalescing && !$tokens->parses) {
             return true;
@@ -82,7 +82,7 @@ final class Operands
                 $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
                 && (
                     !$tokens->is($name, T_STRING)
-                    || CurrentFile::classElements($tokens)->hasHooks($tokens->all[$name]->text)
+                    || ($classes ??= CurrentFile::classElements($tokens))->hasHooks($tokens->all[$name]->text)
                 )
             ) {
                 return true;

@@ -266,19 +266,23 @@ final class ClassElements
             [$modifiers, $afterModifiers] = $this->modifiers($current);
             $variable = null;
             $type = null;
+            $closure = false;
             // The parameter ends at the first `,` outside all brackets.
             for ($i = $current; $i < $close; ++$i) {
                 $text = $tokens->all[$i]->text;
-                if (in_array($text, self::OPENINGS, true)) {
-                    if ('{' === $text && null !== $variable && [] !== $modifiers && !$tokens->is($tokens->previous($i), T_DOUBLE_COLON)) {
-                        $this->hooked[substr($tokens->all[$variable]->text, 1)] = true;
-                    }
-
+                if ($tokens->is($i, T_FUNCTION)) {
+                    $closure = true;
+                } elseif (in_array($text, self::OPENINGS, true)) {
                     $end = $tokens->blockEnd($i);
                     if (null === $end) {
                         break;
                     }
 
+                    if (null !== $variable && [] !== $modifiers && $this->isHookOpening($i, $closure)) {
+                        $this->hooked[substr($tokens->all[$variable]->text, 1)] = true;
+                    }
+
+                    $closure = $closure && !$tokens->is($i, ord('{'));
                     $i = $end;
                 } elseif (',' === $text) {
                     break;
@@ -321,7 +325,7 @@ final class ClassElements
                 }
 
                 // A closure's body does not end the statement; property hooks do.
-                if ($tokens->is($i, ord('{')) && !$closure && !$tokens->is($tokens->previous($i), T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
+                if ($this->isHookOpening($i, $closure)) {
                     return $end;
                 }
 
@@ -333,6 +337,11 @@ final class ClassElements
         }
 
         return null;
+    }
+
+    private function isHookOpening(int $index, bool $closure): bool
+    {
+        return $this->tokens->is($index, ord('{')) && !$closure && !$this->tokens->is($this->tokens->previous($index), T_DOUBLE_COLON, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR);
     }
 
     private function useEnd(int $keyword): ?int

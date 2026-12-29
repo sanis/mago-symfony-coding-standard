@@ -118,7 +118,7 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
 
                 // Only a method name, maybe cloned or after the class's own name, is one of this class for certain.
                 return (string) preg_replace_callback(
-                    '/(@depends[ \t]+(?:(?:!?clone|!?shallowClone) +)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
+                    '/(@depends\h+(?:!?(?:clone|shallowClone)\h+)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
                     static function (array $matches) use ($declared, $own, $follows): string {
                         [$match, $tag, $qualifier, $name] = $matches;
                         if ('' !== $qualifier && !isset($own[strtolower($qualifier)])) {

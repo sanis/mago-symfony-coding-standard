@@ -59,6 +59,28 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertStringNotContainsString('#[', $expected);
     }
 
+    public function testStaticCloneDependenciesFollowBothRenamesBeforeConversion(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                /** @test */
+                public function it_works() {}
+                /**
+                 * @depends clone<TAB>it_works
+                 * @depends shallowClone<TAB>FooTest::it_works
+                 */
+                public static function testConsumer() {}
+            }
+            PHP;
+        $rules = ['symfony/php_unit_test_annotation', 'symfony/php_unit_method_casing', 'symfony/php_unit_attributes'];
+        $fixed = $this->workspace->fix([str_replace('<TAB>', "\t", $source)], '8.3', $rules)[0];
+
+        self::assertStringContainsString('function testItWorks()', $fixed);
+        self::assertStringContainsString("DependsUsingDeepClone('testItWorks')", $fixed);
+        self::assertStringContainsString("DependsExternalUsingShallowClone(FooTest::class, 'testItWorks')", $fixed);
+    }
+
     public function testSecondPassUsesAnExistingImport(): void
     {
         $source = <<<'PHP'

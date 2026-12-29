@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony;
 
+use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Rule\HeaderCommentRule;
 use Sanis\MagoSymfony\Rule\NoSuperfluousPhpdocTagsRule;
 
@@ -55,8 +56,12 @@ final class Options
                 throw new \InvalidArgumentException(sprintf('The option "%s" takes one of "%s".', $variable, implode('", "', $type)));
             }
 
-            if ('regex' === $type && false === @preg_match($value, '')) {
-                throw new \InvalidArgumentException(sprintf('The option "%s" requires a valid regular expression.', $variable));
+            if ('regex' === $type) {
+                try {
+                    Preg::matchOrFail($value, '');
+                } catch (\RuntimeException $error) {
+                    throw new \InvalidArgumentException(sprintf('The option "%s" requires a valid regular expression.', $variable), previous: $error);
+                }
             }
 
             if ('text' === $type && str_contains(str_replace("\r", '', $value), '*/')) {

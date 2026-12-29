@@ -6,8 +6,6 @@ namespace Sanis\MagoSymfony;
 
 use Mago\Sdk\Extension;
 use Mago\Sdk\Linter\Rule;
-use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
-use Sanis\MagoSymfony\Rule\BlankLinesBeforeNamespaceRule;
 use Sanis\MagoSymfony\Rule\HeaderCommentRule;
 
 /**
@@ -65,7 +63,7 @@ final class SymfonyExtension
 
         if (isset($header)) {
             foreach ($rules as $index => $rule) {
-                if ($rule instanceof AbstractEditRule || $rule instanceof BlankLinesBeforeNamespaceRule) {
+                if ($rule !== $header) {
                     $rules[$index] = new PreserveHeader($rule, $header);
                 }
             }

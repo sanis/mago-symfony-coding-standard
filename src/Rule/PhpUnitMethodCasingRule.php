@@ -194,7 +194,7 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
 
         return implode('', array_map(
             static fn (Line $line): string => str_contains($line->content, '@depends')
-                ? Preg::replaceCallback('/(@depends\s+(?:!?(?:clone|shallowClone) +)?)(.+)(\b)/', $update, $line->content)
+                ? Preg::replaceCallback('/(@depends\h+(?:!?(?:clone|shallowClone)\h+)?)(.+)(\b)/', $update, $line->content)
                 : $line->content,
             (new DocBlock($docBlock))->getLines(),
         ));
