@@ -58,8 +58,16 @@ return [
 
         The callback list covers constant names like `'trim'` and `'\trim'` and
         first-class callables like `trim( ... )` on PHP 8.1 and later.
-        It accounts for optional and variadic parameters.
+        A [leading backslash](https://github.com/php/php-src/blob/PHP-5.3/Zend/zend_API.c#L2310-L2317)
+        in a callback string requires PHP 5.3. An explicit `null` callback
+        for [`array_filter`](https://www.php.net/manual/en/function.array-filter.php)
+        requires PHP 8. Omitting the callback or passing `null` to `array_map`
+        is also supported on older targets.
+
+        The check accounts for optional and variadic parameters.
         For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
+        Two-argument [`ucwords`](https://durak.org/sean/pubs/software/php-7.4.3/function.ucwords.html)
+        requires PHP 5.4.32 on the 5.4 branch or PHP 5.5.16 and later.
         Closures, methods, unknown callbacks, unpacked arguments and explicit filter
         modes with a callback are skipped. Functions used to trigger a warning or
         exception, such as `json_decode` with `JSON_THROW_ON_ERROR`, are outside the list.
@@ -108,10 +116,12 @@ return [
 
         Mago supplies the class and interface hierarchy. The check reports a
         clause only if earlier catches of the same `try` cover every alternative.
-        An earlier `catch (Throwable)` covers even a marker interface because
-        any thrown object must implement `Throwable`. The check skips a clause
-        with an unknown type or incomplete hierarchy. It does not try to infer
-        what the body can throw.
+        On PHP 7 and later, the built-in `Throwable` covers even a marker
+        interface because every thrown object must implement `Throwable`.
+        Mago can include newer interfaces in older targets' exception hierarchies.
+        The check skips ambiguous matches involving `Throwable` before PHP 7 or
+        `Stringable` before PHP 8, and clauses with an unknown type or incomplete
+        hierarchy. It does not try to infer what the body can throw.
 
         Mago's own `dead-catch` overlaps with this check when both `check-throws`
         and `check-dead-catch` are enabled in the analyzer.
@@ -122,11 +132,13 @@ return [
         PHP normalizes some dates such as `2025-02-30` with only a warning, so
         they are left alone.
 
-        The worker tries the constant text with `DateTimeImmutable`, including
-        relative dates and text such as `'this is not a date'`. If the only
-        problem is an unknown `Area/City` time zone, the check stays silent
-        when replacing that zone with `UTC` clears the error. Installed time
-        zone data can differ. The check skips unpacked calls and values with
+        The check requires the built-in `DateTime` on PHP 5.2 or later or
+        `DateTimeImmutable` on PHP 5.5 or later. The worker tries the constant
+        text with its own `DateTimeImmutable`, including relative dates and text
+        such as `'this is not a date'`. Installed time zone data can differ.
+        If the only error is an unknown `Area/City` time zone, the check stays
+        silent when replacing that zone with `UTC` clears the error, even if
+        normalization warnings remain. It skips unpacked calls and values with
         an unknown or accepted alternative. It does not check `DateTimeZone`,
         `DateInterval` or factory methods.
         MD],

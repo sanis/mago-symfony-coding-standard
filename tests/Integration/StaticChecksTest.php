@@ -340,6 +340,43 @@ final class StaticChecksTest extends TestCase
         ], self::issues($project, $version));
     }
 
+    #[TestWith(['5.2', 0, 0, 0])]
+    #[TestWith(['5.3', 1, 0, 0])]
+    #[TestWith(['5.4.31', 1, 0, 0])]
+    #[TestWith(['5.4.32', 1, 2, 0])]
+    #[TestWith(['5.5.15', 1, 0, 0])]
+    #[TestWith(['5.5.16', 1, 2, 0])]
+    #[TestWith(['7.4', 1, 2, 0])]
+    #[TestWith(['8.0', 1, 2, 1])]
+    public function testCallbackFormsMustBeSupportedByTheTarget(string $version, int $qualified, int $binary, int $nullable): void
+    {
+        $project = new Project([
+            'src/Always.php' => <<<'CODE'
+                <?php
+                array_filter(array('x'));
+                array_map(null, array('x'));
+                array_map('ucwords', array('one two'));
+                CODE,
+            'src/Binary.php' => <<<'CODE'
+                <?php
+                array_map('UCWORDS', array('one-two'), array('-'));
+                array_reduce(array('-'), '\ucwords', 'one-two');
+                CODE,
+            'src/Nullable.php' => '<?php array_filter(array("x"), null);',
+            'src/Qualified.php' => <<<'CODE'
+                <?php
+                array_map('\trim', array(' x '));
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame([
+            ...array_fill(0, 3, 'src/Always.php '.self::UNUSED),
+            ...array_fill(0, $binary, 'src/Binary.php '.self::UNUSED),
+            ...array_fill(0, $nullable, 'src/Nullable.php '.self::UNUSED),
+            ...array_fill(0, $qualified, 'src/Qualified.php '.self::UNUSED),
+        ], self::issues($project, $version));
+    }
+
     public function testEffectiveTypesAndRequiredTemplatesAcrossFiles(): void
     {
         $project = new Project([
@@ -531,6 +568,61 @@ final class StaticChecksTest extends TestCase
         self::assertSame(array_fill(0, 6, 'src/Dead.php '.self::CATCH), self::issues($project));
     }
 
+    public function testProjectClassesDoNotAcquireBuiltinBehaviorOnOlderTargets(): void
+    {
+        $project = new Project([
+            'src/Types.php' => <<<'CODE'
+                <?php
+                interface Throwable {}
+                interface Stringable {}
+                interface Retryable {}
+                class Failure extends RuntimeException implements Retryable {}
+                class DateTimeImmutable {
+                    public function __construct($text) {}
+                }
+                CODE,
+            'src/Live.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use Throwable as Problem;
+                use DateTimeImmutable as Date;
+                try { throw new \Failure(); } catch (Problem $e) {} catch (\Retryable $e) {}
+                try { throw new \Failure(); } catch (\Throwable $e) {} catch (\Failure $e) {}
+                try { throw new \Failure(); } catch (\Stringable $e) {} catch (\Exception $e) {}
+                new Date('this is not a date');
+                CODE,
+            'src/Dead.php' => <<<'CODE'
+                <?php
+                try { throw new Failure(); } catch (Exception $e) {} catch (Failure $e) {}
+                new DateTime('2025-17-90');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(['src/Dead.php '.self::CATCH, 'src/Dead.php '.self::DATE], self::issues($project, '5.4'));
+    }
+
+    /** @param list<string> $expected */
+    #[TestWith(['5.1', []])]
+    #[TestWith(['5.2', [self::DATE]])]
+    #[TestWith(['5.5', [self::DATE, self::DATE]])]
+    #[TestWith(['5.6', [self::DATE, self::DATE]])]
+    #[TestWith(['7.0', [self::CATCH, self::DATE, self::DATE]])]
+    public function testBuiltinClassMetadataCanPredateTargetAvailability(string $version, array $expected): void
+    {
+        $project = new Project([
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                interface Retryable {}
+                class Failure extends Exception implements Retryable {}
+                try { throw new Failure(); } catch (Throwable $e) {} catch (Retryable $e) {}
+                new DateTime('2025-17-90');
+                new DateTimeImmutable('2025-17-90');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_map(static fn (string $code): string => 'src/Calls.php '.$code, $expected), self::issues($project, $version));
+    }
+
     public function testOnlyCertainDateParseErrorsCount(): void
     {
         $project = new Project([
@@ -547,6 +639,7 @@ final class StaticChecksTest extends TestCase
                 new Date('2025-17-90 Europe/Unknown');
                 new Date(' 2025-01-01 99:00:00 Europe/Unknown');
                 new \DateTime('March 4 12:34:56 UnknownZone');
+                new Date('2025-04-05 24:00 UnknownZone');
                 function invalid(bool $flag): void {
                     new Date($flag ? 'this is not a date' : '2025-17-90');
                 }
@@ -565,6 +658,9 @@ final class StaticChecksTest extends TestCase
                     new \DateTimeImmutable('2025-' . $text);
                     new \DateTimeImmutable('next Monday');
                     new \DateTimeImmutable('2025-01-01 Europe/Unknown');
+                    new \DateTimeImmutable('2025-04-05 24:00 Europe/Unknown');
+                    new \DateTime(datetime: '2025-02-30 Europe/Unknown');
+                    new \DateTime($flag ? '2025-17-90' : '2025-04-05 24:00 Europe/Unknown');
                     new \DateTime('Europe/Unknown');
                     new \DateTimeImmutable(' 2025-01-01 Europe/Unknown');
                     new \DateTime(datetime: 'March 4 12:34:56 Europe/Unknown');
@@ -577,7 +673,7 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame(array_fill(0, 10, 'src/Bad.php '.self::DATE), self::issues($project));
+        self::assertSame(array_fill(0, 11, 'src/Bad.php '.self::DATE), self::issues($project));
     }
 
     public function testCertainArgumentFailuresAndTheirBoundaries(): void

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Analysis;
 
 use Mago\Sdk\Analyzer\FileAnalysisRequirement;
+use Mago\Sdk\Analyzer\Metadata\ClassLikeMetadata;
+use Mago\Sdk\Analyzer\Metadata\MetadataFlags;
 use Mago\Sdk\Analyzer\NodeAnalysisContext;
 use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
@@ -64,7 +66,7 @@ final class CoveredCatch implements Plugin, NodeAnalysisHook
             $covered = [] !== $names && count($names) === count($identifiers);
             $current = [];
             foreach ($context->codebase->getMultipleClassLikes($names) as $class) {
-                if (null === $class || $class->hasIncompleteHierarchy()) {
+                if (null === $class || $class->hasIncompleteHierarchy() || !self::available($class, $context->phpVersion->major())) {
                     $covered = false;
 
                     continue;
@@ -83,5 +85,14 @@ final class CoveredCatch implements Plugin, NodeAnalysisHook
             // Alternatives in one union never shadow one another.
             $caught = [...$caught, ...$current];
         }
+    }
+
+    private static function available(ClassLikeMetadata $class, int $major): bool
+    {
+        return match ($class->name) {
+            'throwable' => $major >= 7 && $class->flags->contains(MetadataFlags::BUILTIN),
+            'stringable' => $major >= 8 && $class->flags->contains(MetadataFlags::BUILTIN),
+            default => true,
+        };
     }
 }

@@ -26,10 +26,12 @@ try {
 
 Mago supplies the class and interface hierarchy. The check reports a
 clause only if earlier catches of the same `try` cover every alternative.
-An earlier `catch (Throwable)` covers even a marker interface because
-any thrown object must implement `Throwable`. The check skips a clause
-with an unknown type or incomplete hierarchy. It does not try to infer
-what the body can throw.
+On PHP 7 and later, the built-in `Throwable` covers even a marker
+interface because every thrown object must implement `Throwable`.
+Mago can include newer interfaces in older targets' exception hierarchies.
+The check skips ambiguous matches involving `Throwable` before PHP 7 or
+`Stringable` before PHP 8, and clauses with an unknown type or incomplete
+hierarchy. It does not try to infer what the body can throw.
 
 Mago's own `dead-catch` overlaps with this check when both `check-throws`
 and `check-dead-catch` are enabled in the analyzer.

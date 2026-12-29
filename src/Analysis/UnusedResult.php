@@ -49,7 +49,7 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
         'array_key_last',
     ];
     private const BINARY = ['strcmp', 'strcasecmp', 'str_contains', 'str_starts_with', 'str_ends_with'];
-    private const OPTIONAL_SECOND = ['trim', 'ltrim', 'rtrim', 'ucwords', 'array_reverse', 'array_keys'];
+    private const OPTIONAL_SECOND = ['trim', 'ltrim', 'rtrim', 'array_reverse', 'array_keys'];
     private const VARIADIC = ['min', 'max', 'array_merge'];
 
     public function getDefinition(): PluginDefinition
@@ -119,9 +119,10 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             return false;
         }
 
+        $version = $context->phpVersion;
         $atom = $type->atomicTypes[0];
         if ($atom instanceof SimpleAtomicType && SimpleAtomicTypeKind::Null === $atom->kind) {
-            return in_array($call->name, ['array_map', 'array_filter'], true);
+            return 'array_map' === $call->name || ('array_filter' === $call->name && $version->major() >= 8);
         }
 
         $arity = match ($call->name) {
@@ -140,10 +141,15 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             3 => ['array_keys', ...self::VARIADIC],
             default => self::VARIADIC,
         };
+        $delimitersSince = $version->isAtLeast(PHPVersion::fromParts(5, 5)) ? PHPVersion::fromParts(5, 5, 16) : PHPVersion::fromParts(5, 4, 32);
+        if (1 === $arity || (2 === $arity && $version->isAtLeast($delimitersSince))) {
+            $functions[] = 'ucwords';
+        }
+
         $name = $type->getLiteralString();
         if (null !== $name) {
             // Unlike first-class callables, string callbacks ignore imports.
-            if (str_starts_with($name, '\\')) {
+            if (str_starts_with($name, '\\') && $version->isAtLeast(PHPVersion::fromParts(5, 3))) {
                 $name = substr($name, 1);
             }
 
@@ -154,7 +160,7 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
 
         $source = $context->source;
         $partial = self::unwrap($source, $callback);
-        if (NodeKind::FunctionPartialApplication !== $partial->kind || !$context->phpVersion->isAtLeast(PHPVersion::fromParts(8, 1))) {
+        if (NodeKind::FunctionPartialApplication !== $partial->kind || !$version->isAtLeast(PHPVersion::fromParts(8, 1))) {
             return false;
         }
 

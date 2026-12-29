@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Analysis;
 
 use Mago\Sdk\Analyzer\FileAnalysisRequirement;
+use Mago\Sdk\Analyzer\Metadata\MetadataFlags;
 use Mago\Sdk\Analyzer\NodeAnalysisContext;
 use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
 use Mago\Sdk\Analyzer\Type;
+use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Syntax\NodeKind;
@@ -48,7 +50,16 @@ final class InvalidDate implements Plugin, NodeAnalysisHook
         }
 
         $class = $source->getResolvedName($children[1]);
-        if (null === $class || $class->span->end !== $children[1]->span->end || !in_array(strtolower($class->name), ['datetime', 'datetimeimmutable'], true)) {
+        if (null === $class || $class->span->end !== $children[1]->span->end) {
+            return;
+        }
+
+        $available = match (strtolower($class->name)) {
+            'datetime' => $context->phpVersion->isAtLeast(PHPVersion::fromParts(5, 2)),
+            'datetimeimmutable' => $context->phpVersion->isAtLeast(PHPVersion::fromParts(5, 5)),
+            default => false,
+        };
+        if (!$available || !$context->codebase->getClassLike($class->name)?->flags->contains(MetadataFlags::BUILTIN)) {
             return;
         }
 
@@ -81,7 +92,7 @@ final class InvalidDate implements Plugin, NodeAnalysisHook
             return false;
         } catch (\DateMalformedStringException) {
             $details = \DateTimeImmutable::getLastErrors();
-            if (false === $details || 1 !== $details['error_count'] || 0 !== $details['warning_count'] || ['The timezone could not be found in the database'] !== array_values($details['errors'])) {
+            if (false === $details || 1 !== $details['error_count'] || ['The timezone could not be found in the database'] !== array_values($details['errors'])) {
                 return true;
             }
 

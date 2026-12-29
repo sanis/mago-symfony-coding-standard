@@ -33,8 +33,16 @@ the target PHP version. For example, a project can define its own
 
 The callback list covers constant names like `'trim'` and `'\trim'` and
 first-class callables like `trim( ... )` on PHP 8.1 and later.
-It accounts for optional and variadic parameters.
+A [leading backslash](https://github.com/php/php-src/blob/PHP-5.3/Zend/zend_API.c#L2310-L2317)
+in a callback string requires PHP 5.3. An explicit `null` callback
+for [`array_filter`](https://www.php.net/manual/en/function.array-filter.php)
+requires PHP 8. Omitting the callback or passing `null` to `array_map`
+is also supported on older targets.
+
+The check accounts for optional and variadic parameters.
 For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
+Two-argument [`ucwords`](https://durak.org/sean/pubs/software/php-7.4.3/function.ucwords.html)
+requires PHP 5.4.32 on the 5.4 branch or PHP 5.5.16 and later.
 Closures, methods, unknown callbacks, unpacked arguments and explicit filter
 modes with a callback are skipped. Functions used to trigger a warning or
 exception, such as `json_decode` with `JSON_THROW_ON_ERROR`, are outside the list.
