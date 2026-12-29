@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Analysis;
 use Mago\Sdk\Analyzer\Metadata\FunctionLikeMetadata;
 use Mago\Sdk\Analyzer\Metadata\MetadataFlags;
 use Mago\Sdk\Analyzer\NodeAnalysisContext;
+use Mago\Sdk\Analyzer\Type;
 use Mago\Sdk\PHPVersion;
 
 /** Built-ins suitable both as callbacks and inside a simple callback. */
@@ -38,8 +39,10 @@ final class CallbackBuiltin
         'htmlspecialchars_decode',
         'addslashes',
         'stripslashes',
+        'stripcslashes',
         'bin2hex',
         'base64_encode',
+        'base64_decode',
         'urlencode',
         'urldecode',
         'rawurlencode',
@@ -50,11 +53,14 @@ final class CallbackBuiltin
         'crc32',
         'is_array',
         'is_bool',
+        'is_countable',
         'is_float',
         'is_int',
+        'is_iterable',
         'is_null',
         'is_numeric',
         'is_object',
+        'is_resource',
         'is_scalar',
         'is_string',
         'array_values',
@@ -111,11 +117,21 @@ final class CallbackBuiltin
         return $arity <= count($function->parameters) ? $function : null;
     }
 
+    public static function parameterType(FunctionLikeMetadata $function, int $index): ?Type
+    {
+        $parameter = $function->parameters[min($index, count($function->parameters) - 1)];
+
+        return $parameter->declaredType?->type;
+    }
+
     // Stub parameters describe current PHP even for older targets.
     private static function available(PHPVersion $version, string $name, int $arity): bool
     {
         return match ($name) {
             'array_is_list' => $version->isAtLeast(PHPVersion::fromParts(8, 1)),
+            'is_countable' => $version->isAtLeast(PHPVersion::fromParts(7, 3)),
+            'is_iterable' => $version->isAtLeast(PHPVersion::fromParts(7, 1)),
+            'base64_decode' => 1 === $arity || $version->isAtLeast(PHPVersion::fromParts(5, 2)),
             'array_replace' => $version->isAtLeast(PHPVersion::fromParts(5, 3)),
             'nl2br' => 1 === $arity || $version->isAtLeast(PHPVersion::fromParts(5, 3)),
             'htmlspecialchars', 'htmlentities' => $arity < 4 || $version->isAtLeast(PHPVersion::fromParts(5, 2, 3)),

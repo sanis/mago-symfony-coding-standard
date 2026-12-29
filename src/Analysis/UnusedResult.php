@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Analysis;
 
 use Mago\Sdk\Analyzer\FileAnalysisRequirement;
+use Mago\Sdk\Analyzer\Metadata\FunctionLikeMetadata;
 use Mago\Sdk\Analyzer\NodeAnalysisContext;
 use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
 use Mago\Sdk\Analyzer\Type;
+use Mago\Sdk\Analyzer\Type\CallableSignature;
 use Mago\Sdk\Analyzer\Type\CallableType;
 use Mago\Sdk\Analyzer\Type\KeyedArrayType;
 use Mago\Sdk\Analyzer\Type\ListType;
@@ -128,21 +130,24 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
         } else {
             $callable = self::unwrap($context->source, $callback);
             if (in_array($callable->kind, [NodeKind::ArrowFunction, NodeKind::Closure], true)) {
-                return $atom instanceof CallableType && null !== $atom->signature && SimpleCallback::check($context, $callable, $atom->signature, $arity) && !self::objectInput($context, $call, $callback);
+                if (!$atom instanceof CallableType || null === $atom->signature) {
+                    return false;
+                }
+
+                $result = SimpleCallback::result($context, $callable, $atom->signature, $arity);
+                if (null === $result || ('array_reduce' === $call->name && $context->types->canBeIdentical($result, Type::object()))) {
+                    return false;
+                }
+
+                return self::safeInputs($context, $call, $callback, $atom->signature);
             }
 
             $name = self::firstClassName($context, $callable);
         }
 
         $function = null === $name ? null : CallbackBuiltin::signature($context, $name, $arity);
-        if (null === $function) {
-            return false;
-        }
 
-        // Type predicates such as is_object accept objects without conversion.
-        $first = $function->parameters[0]->declaredType->type->atomicTypes[0] ?? null;
-
-        return (1 === $arity && $first instanceof MixedType) || !self::objectInput($context, $call, $callback);
+        return null !== $function && self::safeInputs($context, $call, $callback, $function);
     }
 
     private static function firstClassName(NodeAnalysisContext $context, Node $callable): ?string
@@ -164,11 +169,23 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
 
     // Even a string parameter can have effects when the array supplies
     // objects: internal calls can invoke __toString() before the body runs.
-    private static function objectInput(NodeAnalysisContext $context, BuiltinCall $call, Node $callback): bool
+    private static function safeInputs(NodeAnalysisContext $context, BuiltinCall $call, Node $callback, CallableSignature|FunctionLikeMetadata $signature): bool
     {
+        $reduce = 'array_reduce' === $call->name;
+        $index = 0;
         foreach ($call->arguments as $key => $argument) {
             if ($callback === $argument) {
                 continue;
+            }
+
+            $initial = $reduce && (2 === $key || 'initial' === $key);
+            $position = $reduce ? ($initial ? 0 : 1) : $index++;
+            if ($signature instanceof CallableSignature) {
+                $expected = $signature->parameters[$position]->type ?? Type::mixed();
+            } elseif ($reduce && in_array($signature->name, ['min', 'max'], true)) {
+                $expected = null;
+            } else {
+                $expected = CallbackBuiltin::parameterType($signature, $position);
             }
 
             $type = $context->analysis->getExpressionType($argument);
@@ -176,9 +193,9 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
                 continue;
             }
 
-            if ('array_reduce' === $call->name && (2 === $key || 'initial' === $key)) {
-                if (self::hasObjectType($type)) {
-                    return true;
+            if ($initial) {
+                if (self::unsafeObject($context, $type, $expected)) {
+                    return false;
                 }
 
                 continue;
@@ -190,25 +207,29 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
                 }
 
                 $values = $array instanceof ListType ? $array->elementType : $array->valueType;
-                if (null !== $values && self::hasObjectType($values)) {
-                    return true;
+                if (null !== $values && self::unsafeObject($context, $values, $expected)) {
+                    return false;
                 }
 
                 foreach (($array instanceof ListType ? $array->knownElements : $array->knownItems) ?? [] as $item) {
-                    if (self::hasObjectType($item->type)) {
-                        return true;
+                    if (self::unsafeObject($context, $item->type, $expected)) {
+                        return false;
                     }
                 }
             }
         }
 
-        return false;
+        return true;
     }
 
-    private static function hasObjectType(Type $type): bool
+    private static function unsafeObject(NodeAnalysisContext $context, Type $type, ?Type $expected): bool
     {
         foreach ($type->atomicTypes as $atom) {
-            if (!$atom instanceof ScalarType && !$atom instanceof SimpleAtomicType && !$atom instanceof ListType && !$atom instanceof KeyedArrayType && !$atom instanceof MixedType) {
+            if ($atom instanceof ScalarType || $atom instanceof SimpleAtomicType || $atom instanceof ListType || $atom instanceof KeyedArrayType || $atom instanceof MixedType) {
+                continue;
+            }
+
+            if (null === $expected || !$context->types->isContainedBy(Type::fromAtomic($atom), $expected)) {
                 return true;
             }
         }

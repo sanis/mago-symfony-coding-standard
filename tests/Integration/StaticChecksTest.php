@@ -414,6 +414,68 @@ final class StaticChecksTest extends TestCase
         self::assertSame(array_fill(0, 13, 'src/Discarded.php '.self::UNUSED), self::issues($project));
     }
 
+    public function testCallbackObjectConversionsDependOnTheReceivingParameter(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                /** @param list<object> $objects */
+                function discard(array $objects, object $item, array $unknown): void {
+                    array_filter([null, new stdClass()], static fn (?object $v): bool => $v !== null);
+                    array_map(fn (string $s, object $v) => $s, ['x'], $objects);
+                    array_map(function (object $v, string $s) { return $s; }, ['k' => $item], ['x']);
+                    array_map(fn ($v) => $v, [$item]);
+                    array_reduce($objects, fn (int $n, object $v) => $n + 1, 0);
+                    array_reduce(initial: $item, callback: fn (object|int $carry, int $v) => $v, array: [1, 2]);
+                    array_any($objects, fn (object $v, int $key) => $v !== null);
+                    array_filter($objects, is_countable(...));
+                    array_map('htmlspecialchars', $unknown);
+                }
+                CODE,
+            'src/Conversions.php' => <<<'CODE'
+                <?php
+                /** @param array<string, Stringable> $items */
+                function convert(array $items, Stringable $item): void {
+                    array_map(fn (object $v, string $s) => $s, [$item], $items);
+                    array_map('trim', ['x'], ['k' => $item]);
+                    array_map(htmlspecialchars(...), [$item]);
+                    array_reduce([1], fn (string $carry, int $v) => $carry, $item);
+                    array_reduce([$item], fn (int $carry, string $v) => $carry, 0);
+                    array_reduce([1, 2], fn (string $carry, int $v) => $item, '');
+                    array_reduce([1, 2], function ($carry, $v) use ($item) { return $item; });
+                    array_reduce([$item], 'max', 0);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 9, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testNestedVariadicCallsCheckEveryArgument(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                array_map(fn (int $n) => max(0, $n), [1]);
+                array_map(function (float $n) { return min(0, $n, 1.5); }, [2.0]);
+                array_map(fn (array $a) => array_merge($a, [42]), [[1]]);
+                array_map(function (array $a) { return array_replace($a, [2], [3]); }, [[1]]);
+                CODE,
+            'src/Skipped.php' => <<<'CODE'
+                <?php
+                array_map(fn (int $n) => max($n), [1]);
+                array_map(fn (int $n) => min(0, $n, '1'), [1]);
+                array_map(fn (array $a) => array_merge($a, [2], 3), [[1]]);
+                array_map(fn (array $a) => array_replace($a, [2], [print 1]), [[1]]);
+                array_map(fn (string $s) => trim(string: $s), ['x']);
+                array_map(fn (int $n = 0) => $n, [1]);
+                array_map(fn (array $a) => array_keys($a, 1, true), [[1]]);
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 4, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
     public function testCallbacksWithEffectsOrUncertainOperandsAreSkipped(): void
     {
         $project = new Project([
@@ -487,6 +549,11 @@ final class StaticChecksTest extends TestCase
                 array_map(html_entity_decode(...), ['x'], [3], ['UTF-8']);
                 array_map('htmlspecialchars_decode', ['x'], [3]);
                 array_map('urlencode', ['x']);
+                array_map('base64_decode', ['YQ==']);
+                array_map(stripcslashes(...), ['x']);
+                array_filter(['x'], 'is_resource');
+                array_filter([[1]], fn ($v) => is_iterable($v));
+                array_filter([[1]], 'is_countable');
                 array_map('substr', ['abc'], [1]);
                 array_map('array_slice', [[1]], [0], [1], [true]);
                 array_filter([[1]], 'array_is_list');
@@ -507,17 +574,22 @@ final class StaticChecksTest extends TestCase
                 array_map('array_shift', [[1]]);
                 array_map('explode', [''], ['x']);
                 array_map('intdiv', [1], [0]);
+                array_map('str_shuffle', ['x']);
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame(array_fill(0, 10, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+        self::assertSame(array_fill(0, 15, 'src/Discarded.php '.self::UNUSED), self::issues($project));
     }
 
-    #[TestWith(['5.2.2', 0])]
-    #[TestWith(['5.2.3', 1])]
-    #[TestWith(['5.3', 2])]
-    #[TestWith(['8.0', 2])]
-    #[TestWith(['8.1', 3])]
+    #[TestWith(['5.1', 0])]
+    #[TestWith(['5.2.2', 1])]
+    #[TestWith(['5.2.3', 2])]
+    #[TestWith(['5.3', 3])]
+    #[TestWith(['7.0', 3])]
+    #[TestWith(['7.1', 4])]
+    #[TestWith(['7.3', 5])]
+    #[TestWith(['8.0', 5])]
+    #[TestWith(['8.1', 6])]
     public function testBuiltinCallbackVersions(string $version, int $expected): void
     {
         $project = new Project([
@@ -526,6 +598,9 @@ final class StaticChecksTest extends TestCase
                 array_map('htmlspecialchars', array('x'), array(3), array('UTF-8'), array(true));
                 array_map('nl2br', array('x'), array(true));
                 array_map('array_is_list', array(array(1)));
+                array_map('base64_decode', array('YQ=='), array(true));
+                array_filter(array(1), 'is_iterable');
+                array_filter(array(1), 'is_countable');
                 CODE,
         ], self::PRESETS);
 
@@ -543,16 +618,6 @@ final class StaticChecksTest extends TestCase
             'CachingIterator',
             'CallbackFilterIterator',
             'DOMNodeList',
-            'Ds\Collection',
-            'Ds\Deque',
-            'Ds\Map',
-            'Ds\Pair',
-            'Ds\PriorityQueue',
-            'Ds\Queue',
-            'Ds\Sequence',
-            'Ds\Set',
-            'Ds\Stack',
-            'Ds\Vector',
             'Fiber',
             'FilterIterator',
             'InfiniteIterator',
@@ -560,12 +625,13 @@ final class StaticChecksTest extends TestCase
             'LimitIterator',
             'NoRewindIterator',
             'OuterIterator',
-            'Parle\Stack',
             'RecursiveArrayIterator',
             'RecursiveCallbackFilterIterator',
             'RecursiveIterator',
             'RecursiveIteratorIterator',
             'ReflectionAttribute',
+            'ReflectionClass',
+            'ReflectionEnum',
             'RegexIterator',
             'SeekableIterator',
             'SplDoublyLinkedList',
@@ -606,9 +672,6 @@ final class StaticChecksTest extends TestCase
             'ReflectionObject',
             'ReflectionProperty',
             'SensitiveParameterValue',
-            // Mago supplies defaults for these even though PHPStan requires arguments.
-            'ReflectionClass',
-            'ReflectionEnum',
         ];
 
         $files = $expected = [];
@@ -623,16 +686,20 @@ final class StaticChecksTest extends TestCase
         self::assertEqualsCanonicalizing($expected, self::issues(new Project($files, self::PRESETS)));
     }
 
-    #[TestWith(['7.3', 0])]
-    #[TestWith(['7.4', 1])]
-    #[TestWith(['8.0', 3])]
-    #[TestWith(['8.1', 4])]
+    #[TestWith(['5.2', 0])]
+    #[TestWith(['5.3', 3])]
+    #[TestWith(['5.4', 4])]
+    #[TestWith(['7.3', 4])]
+    #[TestWith(['7.4', 5])]
+    #[TestWith(['8.0', 7])]
+    #[TestWith(['8.1', 9])]
     public function testBuiltinTemplatesRequireTheClassOnTheTarget(string $version, int $expected): void
     {
         $project = new Project([
             'src/Types.php' => <<<'CODE'
                 <?php
-                function take(WeakReference $ref, WeakMap $map, ReflectionAttribute $attribute, Fiber $fiber): void {}
+                function take(ArrayObject $items, RegexIterator $regex, ReflectionClass $class, CallbackFilterIterator $filter) {}
+                function later(WeakReference $ref, WeakMap $map, ReflectionAttribute $attribute, Fiber $fiber, ReflectionEnum $enum) {}
                 CODE,
         ], self::PRESETS);
 
@@ -683,6 +750,11 @@ final class StaticChecksTest extends TestCase
                     abstract public function read(\ArrayIterator $items): \SplObjectStorage;
                 }
                 function take(Names $names, Entries $entries): void {}
+                /**
+                 * @param \ReflectionClass<object> $class
+                 * @param \ReflectionEnum<\UnitEnum> $enum
+                 */
+                function inspect(\ReflectionClass $class, \ReflectionEnum $enum): void {}
                 CODE,
         ], self::PRESETS);
 

@@ -45,9 +45,13 @@ It skips unresolved types and anonymous declarations.
 
 Selected built-ins also need arguments, for example
 `ArrayObject<int, string>`, `ArrayIterator<int, string>` and
-`SplObjectStorage<object, string>`. The check skips `Iterator`,
-`IteratorAggregate`, `Traversable`, `Generator` and built-ins for
-which Mago supplies all defaults, including `ReflectionClass`.
+`SplObjectStorage<object, string>`. Like PHPStan, the check requires
+arguments for `ReflectionClass` and `ReflectionEnum` even though Mago
+supplies defaults for them.
+
+The check covers built-ins from PHP 5.3 onwards when available on the
+target version. It skips `Iterator`, `IteratorAggregate`, `Traversable`,
+`Generator` and classes from separately installed extensions.
 Mago checks the length and bounds of supplied argument lists.
 
 See also PHPStan’s [`missingType.generics`](https://phpstan.org/error-identifiers/missingType.generics).

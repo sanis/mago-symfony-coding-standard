@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Analysis;
 
 use Mago\Sdk\Analyzer\NodeAnalysisContext;
+use Mago\Sdk\Analyzer\Type;
 use Mago\Sdk\Analyzer\Type\CallableSignature;
 use Mago\Sdk\Analyzer\Type\ScalarType;
 use Mago\Sdk\Analyzer\Type\ScalarTypeKind;
@@ -27,17 +28,17 @@ final readonly class SimpleCallback
     ) {
     }
 
-    public static function check(NodeAnalysisContext $context, Node $callback, CallableSignature $signature, int $arity): bool
+    public static function result(NodeAnalysisContext $context, Node $callback, CallableSignature $signature, int $arity): ?Type
     {
         $arrow = NodeKind::ArrowFunction === $callback->kind;
         if (!$signature->pureBody || !$context->phpVersion->isAtLeast(PHPVersion::fromParts(5, 3)) || ($arrow && !$context->phpVersion->isAtLeast(PHPVersion::fromParts(7, 4)))) {
-            return false;
+            return null;
         }
 
         $variables = [];
         foreach ($signature->parameters as $index => $parameter) {
             if ($parameter->byReference || $parameter->hasDefault || $parameter->variadic || null === $parameter->name || $index >= $arity) {
-                return false;
+                return null;
             }
 
             $variables[] = $parameter->name;
@@ -48,13 +49,13 @@ final readonly class SimpleCallback
         // The reference marker before the parameter list has no syntax node.
         $parameters = $source->getFirstDescendant($callback, NodeKind::FunctionLikeParameterList);
         if (null === $parameters || str_contains($source->getText(new Span($callback->span->start, $parameters->span->start)), '&')) {
-            return false;
+            return null;
         }
 
         foreach ($source->getDescendants($callback, NodeKind::ClosureUseClauseVariable) as $capture) {
             $name = $source->getText($capture);
             if (!str_starts_with($name, '$') || VariableDefinedness::Defined !== $context->getVariableDefinedness($name)) {
-                return false;
+                return null;
             }
 
             $variables[] = $name;
@@ -63,31 +64,34 @@ final readonly class SimpleCallback
         $children = $source->getChildren($callback);
         $body = array_pop($children);
         if (null === $body) {
-            return false;
+            return null;
         }
 
         if (!$arrow) {
             $statements = $source->getChildren($body);
             if (1 !== count($statements)) {
-                return false;
+                return null;
             }
 
             $return = $source->getChildren($statements[0])[0];
             if (NodeKind::Return !== $return->kind) {
-                return false;
+                return null;
             }
 
             $body = $source->getChildren($return)[1];
         }
 
         if (NodeKind::Expression !== $body->kind || !(new self($context, $variables, $arrow))->expression($body)) {
-            return false;
+            return null;
         }
 
         // An implicit return conversion can itself call __toString().
         $result = $context->analysis->getExpressionType($body);
+        if (null === $result || (null !== $signature->returnType && !$context->types->isContainedBy($result, $signature->returnType))) {
+            return null;
+        }
 
-        return null !== $result && (null === $signature->returnType || $context->types->isContainedBy($result, $signature->returnType));
+        return $result;
     }
 
     private function expression(Node $node): bool
@@ -187,15 +191,21 @@ final readonly class SimpleCallback
             return false;
         }
 
-        $function = CallbackBuiltin::signature($this->context, $call->name, count($call->arguments));
-        if (null === $function || in_array($call->name, ['min', 'max'], true) || ('array_keys' === $call->name && count($call->arguments) > 1)) {
+        $arity = count($call->arguments);
+        $function = CallbackBuiltin::signature($this->context, $call->name, $arity);
+        $numeric = in_array($call->name, ['min', 'max'], true);
+        if (null === $function || ($numeric && $arity < 2) || ('array_keys' === $call->name && $arity > 1)) {
             return false;
         }
 
         foreach ($call->arguments as $index => $argument) {
+            if (($numeric && !$this->number($argument)) || !$this->expression($argument)) {
+                return false;
+            }
+
             $type = $this->context->analysis->getExpressionType($argument);
-            $expected = $function->parameters[$index]->declaredType->type ?? null;
-            if (null === $type || null === $expected || !$this->context->types->isContainedBy($type, $expected) || !$this->expression($argument)) {
+            $expected = CallbackBuiltin::parameterType($function, $index);
+            if (null === $type || null === $expected || !$this->context->types->isContainedBy($type, $expected)) {
                 return false;
             }
         }

@@ -45,11 +45,18 @@ requires PHP 5.4.32 on the 5.4 branch or PHP 5.5.16 and later.
 The check uses Mago's purity and parameter data for selected built-ins
 such as `htmlspecialchars`, `array_slice` and `abs`. It skips `sprintf`,
 methods, unknown callbacks, unpacked calls and explicit filter modes.
+Pure built-ins outside the list are skipped too.
+An untyped array or one with mixed values can hide an object whose
+`__toString()` has side effects, so the check may still report the call.
 
 Arrow functions and closures with one `return` can qualify. For example,
 `array_map(static fn (string $s) => trim($s), $lines);` discards the result.
 The check accepts simple expressions on parameters and captured values.
 It skips uncertain operations, property and offset access, references,
 and division or modulo without a known nonzero integer divisor.
+Inside a closure, `min` and `max` need at least two arguments, all
+integers or floats. The check skips closures with defaulted parameters,
+named arguments or `array_keys` searches, even strict searches.
+It skips reducers that can return an object as the next carry.
 
 See also PHPStan’s [`function.resultUnused`](https://phpstan.org/error-identifiers/function.resultUnused).

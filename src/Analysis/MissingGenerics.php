@@ -35,16 +35,6 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
         'cachingiterator',
         'callbackfilteriterator',
         'domnodelist',
-        'ds\collection',
-        'ds\deque',
-        'ds\map',
-        'ds\pair',
-        'ds\priorityqueue',
-        'ds\queue',
-        'ds\sequence',
-        'ds\set',
-        'ds\stack',
-        'ds\vector',
         'fiber',
         'filteriterator',
         'infiniteiterator',
@@ -52,12 +42,13 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
         'limititerator',
         'norewinditerator',
         'outeriterator',
-        'parle\stack',
         'recursivearrayiterator',
         'recursivecallbackfilteriterator',
         'recursiveiterator',
         'recursiveiteratoriterator',
         'reflectionattribute',
+        'reflectionclass',
+        'reflectionenum',
         'regexiterator',
         'seekableiterator',
         'spldoublylinkedlist',
@@ -160,9 +151,10 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
                 continue;
             }
 
+            $reflection = $class->flags->contains(MetadataFlags::BUILTIN) && in_array($class->name, ['reflectionclass', 'reflectionenum'], true);
             $required = [];
             foreach ($class->templates as $template) {
-                if (null === $template->default) {
+                if ($reflection || null === $template->default) {
                     $required[] = $template->name;
                 }
             }
@@ -181,12 +173,11 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
         }
 
         return match ($name) {
-            'fiber' => $version->isAtLeast(PHPVersion::fromParts(8, 1)),
+            'fiber', 'reflectionenum' => $version->isAtLeast(PHPVersion::fromParts(8, 1)),
             'weakmap', 'reflectionattribute' => $version->major() >= 8,
             'weakreference' => $version->isAtLeast(PHPVersion::fromParts(7, 4)),
             'callbackfilteriterator', 'recursivecallbackfilteriterator' => $version->isAtLeast(PHPVersion::fromParts(5, 4)),
-            'spldoublylinkedlist', 'splfixedarray', 'splheap', 'splmaxheap', 'splminheap', 'splpriorityqueue', 'splqueue', 'splstack' => $version->isAtLeast(PHPVersion::fromParts(5, 3)),
-            default => true,
+            default => $version->isAtLeast(PHPVersion::fromParts(5, 3)),
         };
     }
 

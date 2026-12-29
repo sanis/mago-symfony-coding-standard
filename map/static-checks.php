@@ -70,12 +70,19 @@ return [
         The check uses Mago's purity and parameter data for selected built-ins
         such as `htmlspecialchars`, `array_slice` and `abs`. It skips `sprintf`,
         methods, unknown callbacks, unpacked calls and explicit filter modes.
+        Pure built-ins outside the list are skipped too.
+        An untyped array or one with mixed values can hide an object whose
+        `__toString()` has side effects, so the check may still report the call.
 
         Arrow functions and closures with one `return` can qualify. For example,
         `array_map(static fn (string $s) => trim($s), $lines);` discards the result.
         The check accepts simple expressions on parameters and captured values.
         It skips uncertain operations, property and offset access, references,
         and division or modulo without a known nonzero integer divisor.
+        Inside a closure, `min` and `max` need at least two arguments, all
+        integers or floats. The check skips closures with defaulted parameters,
+        named arguments or `array_keys` searches, even strict searches.
+        It skips reducers that can return an object as the next carry.
         MD],
     'symfony-generics' => [MissingGenerics::CODE, 'missingType.generics', <<<'MD'
         A bare `Collection` leaves its key and value types unspecified. Give the
@@ -113,9 +120,13 @@ return [
 
         Selected built-ins also need arguments, for example
         `ArrayObject<int, string>`, `ArrayIterator<int, string>` and
-        `SplObjectStorage<object, string>`. The check skips `Iterator`,
-        `IteratorAggregate`, `Traversable`, `Generator` and built-ins for
-        which Mago supplies all defaults, including `ReflectionClass`.
+        `SplObjectStorage<object, string>`. Like PHPStan, the check requires
+        arguments for `ReflectionClass` and `ReflectionEnum` even though Mago
+        supplies defaults for them.
+
+        The check covers built-ins from PHP 5.3 onwards when available on the
+        target version. It skips `Iterator`, `IteratorAggregate`, `Traversable`,
+        `Generator` and classes from separately installed extensions.
         Mago checks the length and bounds of supplied argument lists.
         MD],
     'symfony-catches' => [CoveredCatch::CODE, 'catch.alreadyCaught', <<<'MD'
