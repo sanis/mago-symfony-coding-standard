@@ -23,21 +23,22 @@ comparing sample calls with PHPStan and Mago 1.74.0. Mago's own
 - `str_replace` and `str_ireplace` are checked only without the by-reference
   replacement count.
 - `array_map`, `array_filter`, `array_reduce`, `array_any`, `array_all`,
-  `array_find` and `array_find_key` are checked when no callback runs or
-  the callback is a known side-effect-free built-in of the right arity.
+  `array_find` and `array_find_key` are checked when the callback is a
+  known side-effect-free built-in of the right arity.
+- The check also covers `array_filter($lines)` and `array_map(null, $lines)`
+  even on older targets. An explicit `null` callback for
+  [`array_filter`](https://www.php.net/manual/en/function.array-filter.php)
+  requires PHP 8 or later.
 
 Only direct calls standing alone are checked. Grouping parentheses around
-the call or callback are allowed. Both functions must be built-ins on
-the target PHP version. For example, a project can define its own
+the call or callback are allowed. The function and any callback must be
+built-ins on the target PHP version. For example, a project can define its own
 `str_contains` on PHP 7.4, so that callback is skipped there.
 
 The callback list covers constant names like `'trim'` and `'\trim'` and
 first-class callables like `trim( ... )` on PHP 8.1 and later.
 A [leading backslash](https://github.com/php/php-src/blob/PHP-5.3/Zend/zend_API.c#L2310-L2317)
-in a callback string requires PHP 5.3. An explicit `null` callback
-for [`array_filter`](https://www.php.net/manual/en/function.array-filter.php)
-requires PHP 8. Omitting the callback or passing `null` to `array_map`
-is also supported on older targets.
+in a callback string requires PHP 5.3.
 
 The check accounts for optional and variadic parameters.
 For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.

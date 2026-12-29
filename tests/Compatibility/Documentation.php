@@ -7,9 +7,9 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 use Sanis\MagoSymfony\SymfonyExtension;
 
 /**
- * Writes the rule map and the coverage numbers as Markdown: `docs/rules/`, one
- * file per group, `docs/sets/`, one per preset, `docs/symfony-page.md`, and the block between
- * the coverage markers of the README.
+ * Generates one page per rule group in `docs/rules/`, per fixer preset in
+ * `docs/sets/` and per analyzer plugin in `docs/analysis/`, along with
+ * `docs/symfony-page.md` and the README coverage block.
  */
 final class Documentation
 {

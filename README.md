@@ -1,8 +1,9 @@
 # Mago Symfony coding standard
 
-The [Symfony coding standard](https://symfony.com/doc/current/contributing/code/standards.html)
-for [Mago](https://mago.carthage.software): a formatter and linter configuration,
-and an extension with the rules Mago does not have.
+This package configures [Mago](https://mago.carthage.software)'s formatter
+and linter for the [Symfony coding standard](https://symfony.com/doc/current/contributing/code/standards.html).
+The extension adds lint rules and
+[optional static checks](#optional-static-checks).
 
 **It does not replace PHP-CS-Fixer yet.** Some of the rules in Symfony's set are
 still covered only in part or not at all; the numbers are under
@@ -248,8 +249,12 @@ vendor/bin/mago format --check
 vendor/bin/mago lint --minimum-fail-level note
 ```
 
-The `--minimum-fail-level note` flag is what makes CI fail on everything the
-preset reports; without it, only issues of level `error` do.
+The `--minimum-fail-level note` flag makes CI fail on every lint finding.
+By default, only errors fail the command.
+
+If you enable the [optional static checks](#optional-static-checks), add
+`vendor/bin/mago analyze --minimum-fail-level warning` to CI so analyzer
+warnings also fail the build.
 
 ## Coverage
 
