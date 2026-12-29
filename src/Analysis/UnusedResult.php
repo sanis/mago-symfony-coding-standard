@@ -173,11 +173,13 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
     private static function safeInputs(NodeAnalysisContext $context, BuiltinCall $call, Node $callback, CallableSignature|FunctionLikeMetadata $signature): bool
     {
         $reduce = 'array_reduce' === $call->name;
-        $compares = $signature instanceof FunctionLikeMetadata && match ($signature->name) {
-            'min', 'max' => true,
-            'array_keys' => self::looseSearch($context, $call),
-            default => false,
-        };
+        $compares =
+            $signature instanceof FunctionLikeMetadata
+            && match ($signature->name) {
+                'min', 'max' => true,
+                'array_keys' => self::looseSearch($context, $call),
+                default => false,
+            };
         $index = 0;
         foreach ($call->arguments as $key => $argument) {
             if ($callback === $argument) {
