@@ -1,13 +1,15 @@
 {
     "altered": {
-        "The formatter indents comments in front of `elseif`, `else` and closing braces differently.": [
+        "The formatter puts a ternary nested in another in parentheses and indents each level.": [
+            "testFix:2a36135bc3"
+        ]
+    },
+    "missed": {
+        "Before `} else` or `} elseif`, the formatter can leave comments indented with the preceding statement. PHP-CS-Fixer aligns them with the closing brace.": [
             "testFix:23ce4e2e07",
             "testFix:620369f96a",
             "testFix:678885c7c8",
             "testFix:db7e98f0b6"
-        ],
-        "The formatter puts a ternary nested in another in parentheses and indents each level.": [
-            "testFix:2a36135bc3"
         ]
     }
 }

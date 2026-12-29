@@ -26,10 +26,9 @@ final class RealCodeTest extends TestCase
         // The formatter puts parentheses around a `return` that spans lines.
         'no_trailing_whitespace',
         'no_unneeded_control_parentheses',
-        // The formatter moves comments between imports, in `else` chains and in signatures.
+        // The formatter moves comments between imports and in signatures.
         'blank_line_between_import_groups',
         'no_extra_blank_lines',
-        'statement_indentation',
         'phpdoc_trim_consecutive_blank_line_separation',
     ];
 
