@@ -39,25 +39,22 @@ return [
         write `$lines = array_map('trim', $lines);`. A callback can also do useful
         work, so `array_map('var_dump', $lines);` is left alone.
 
-        The list was selected by hand from the PHP manual's
-        [array functions](https://www.php.net/manual/en/ref.array.php) and
-        [string functions](https://www.php.net/manual/en/ref.strings.php),
-        comparing sample calls with PHPStan and Mago 1.74.0. Mago's own
-        `unused-statement` already covers calls like `strlen($value);`.
+        Mago's own `unused-statement` already covers calls like `strlen($value);`.
+        This check covers the following cases.
 
         - `str_replace` and `str_ireplace` are checked only without the by-reference
           replacement count.
         - `array_map`, `array_filter`, `array_reduce`, `array_any`, `array_all`,
           `array_find` and `array_find_key` are checked when the callback is a
-          known side-effect-free built-in of the right arity.
+          known side-effect-free built-in of the right arity or a simple closure.
         - The check also covers `array_filter($lines)` and `array_map(null, $lines)`
           even on older targets. An explicit `null` callback for
           [`array_filter`](https://www.php.net/manual/en/function.array-filter.php)
           requires PHP 8 or later.
 
         Only direct calls standing alone are checked. Grouping parentheses around
-        the call or callback are allowed. The function and any callback must be
-        built-ins on the target PHP version. For example, a project can define its own
+        the call or callback are allowed. Built-ins must exist on the target
+        PHP version. For example, a project can define its own
         `str_contains` on PHP 7.4, so that callback is skipped there.
 
         The callback list covers constant names like `'trim'` and `'\trim'` and
@@ -69,9 +66,16 @@ return [
         For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
         Two-argument [`ucwords`](https://durak.org/sean/pubs/software/php-7.4.3/function.ucwords.html)
         requires PHP 5.4.32 on the 5.4 branch or PHP 5.5.16 and later.
-        Closures, methods, unknown callbacks, unpacked arguments and explicit filter
-        modes with a callback are skipped. Functions used to trigger a warning or
-        exception, such as `json_decode` with `JSON_THROW_ON_ERROR`, are outside the list.
+
+        The check uses Mago's purity and parameter data for selected built-ins
+        such as `htmlspecialchars`, `array_slice` and `abs`. It skips `sprintf`,
+        methods, unknown callbacks, unpacked calls and explicit filter modes.
+
+        Arrow functions and closures with one `return` can qualify. For example,
+        `array_map(static fn (string $s) => trim($s), $lines);` discards the result.
+        The check accepts simple expressions on parameters and captured values.
+        It skips uncertain operations, property and offset access, references,
+        and division or modulo without a known nonzero integer divisor.
         MD],
     'symfony-generics' => [MissingGenerics::CODE, 'missingType.generics', <<<'MD'
         A bare `Collection` leaves its key and value types unspecified. Give the
@@ -105,7 +109,13 @@ return [
         For functions and methods, the check skips types declared in
         `@param-out` and `@param-closure-this`. For properties, it checks the
         property type but skips the type of an explicit `set` hook parameter.
-        It also skips PHP built-ins, unresolved types and anonymous declarations.
+        It skips unresolved types and anonymous declarations.
+
+        Selected built-ins also need arguments, for example
+        `ArrayObject<int, string>`, `ArrayIterator<int, string>` and
+        `SplObjectStorage<object, string>`. The check skips `Iterator`,
+        `IteratorAggregate`, `Traversable`, `Generator` and built-ins for
+        which Mago supplies all defaults, including `ReflectionClass`.
         Mago checks the length and bounds of supplied argument lists.
         MD],
     'symfony-catches' => [CoveredCatch::CODE, 'catch.alreadyCaught', <<<'MD'

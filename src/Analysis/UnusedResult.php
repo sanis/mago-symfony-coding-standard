@@ -10,6 +10,12 @@ use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
+use Mago\Sdk\Analyzer\Type;
+use Mago\Sdk\Analyzer\Type\CallableType;
+use Mago\Sdk\Analyzer\Type\KeyedArrayType;
+use Mago\Sdk\Analyzer\Type\ListType;
+use Mago\Sdk\Analyzer\Type\MixedType;
+use Mago\Sdk\Analyzer\Type\ScalarType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicTypeKind;
 use Mago\Sdk\PHPVersion;
@@ -28,30 +34,6 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
     private const REPLACEMENTS = ['str_replace', 'str_ireplace'];
     private const ARRAYS = ['array_map', 'array_filter', 'array_reduce', 'array_any', 'array_all', 'array_find', 'array_find_key'];
 
-    private const UNARY = [
-        'strtolower',
-        'strtoupper',
-        'ucfirst',
-        'lcfirst',
-        'strlen',
-        'strrev',
-        'is_array',
-        'is_bool',
-        'is_float',
-        'is_int',
-        'is_null',
-        'is_numeric',
-        'is_object',
-        'is_scalar',
-        'is_string',
-        'array_values',
-        'array_key_first',
-        'array_key_last',
-    ];
-    private const BINARY = ['strcmp', 'strcasecmp', 'str_contains', 'str_starts_with', 'str_ends_with'];
-    private const OPTIONAL_SECOND = ['trim', 'ltrim', 'rtrim', 'array_reverse', 'array_keys'];
-    private const VARIADIC = ['min', 'max', 'array_merge'];
-
     public function getDefinition(): PluginDefinition
     {
         return new PluginDefinition('symfony-functions', 'Unused function result', 'Report discarded results of side-effect-free built-in calls.', defaultEnabled: false);
@@ -69,7 +51,7 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
 
     public function getRequirements(): array
     {
-        return [FileAnalysisRequirement::TargetSubtree, FileAnalysisRequirement::SourceText];
+        return [FileAnalysisRequirement::TargetSubtree, FileAnalysisRequirement::SourceText, FileAnalysisRequirement::VariableDefinedness];
     }
 
     public function analyze(NodeAnalysisContext $context): void
@@ -135,17 +117,6 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             return false;
         }
 
-        $functions = match ($arity) {
-            1 => [...self::UNARY, ...self::OPTIONAL_SECOND, ...self::VARIADIC],
-            2 => [...self::BINARY, ...self::OPTIONAL_SECOND, ...self::VARIADIC],
-            3 => ['array_keys', ...self::VARIADIC],
-            default => self::VARIADIC,
-        };
-        $delimitersSince = $version->isAtLeast(PHPVersion::fromParts(5, 5)) ? PHPVersion::fromParts(5, 5, 16) : PHPVersion::fromParts(5, 4, 32);
-        if (1 === $arity || (2 === $arity && $version->isAtLeast($delimitersSince))) {
-            $functions[] = 'ucwords';
-        }
-
         $name = $type->getLiteralString();
         if (null !== $name) {
             // Unlike first-class callables, string callbacks ignore imports.
@@ -154,19 +125,94 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             }
 
             $name = strtolower($name);
+        } else {
+            $callable = self::unwrap($context->source, $callback);
+            if (in_array($callable->kind, [NodeKind::ArrowFunction, NodeKind::Closure], true)) {
+                return $atom instanceof CallableType && null !== $atom->signature && SimpleCallback::check($context, $callable, $atom->signature, $arity) && !self::objectInput($context, $call, $callback);
+            }
 
-            return in_array($name, $functions, true) && BuiltinCall::isBuiltin($context, $name);
+            $name = self::firstClassName($context, $callable);
         }
 
-        $source = $context->source;
-        $partial = self::unwrap($source, $callback);
-        if (NodeKind::FunctionPartialApplication !== $partial->kind || !$version->isAtLeast(PHPVersion::fromParts(8, 1))) {
+        $function = null === $name ? null : CallbackBuiltin::signature($context, $name, $arity);
+        if (null === $function) {
             return false;
         }
 
-        [$callee, $list] = $source->getChildren($partial);
+        // Type predicates such as is_object accept objects without conversion.
+        $first = $function->parameters[0]->declaredType->type->atomicTypes[0] ?? null;
+
+        return (1 === $arity && $first instanceof MixedType) || !self::objectInput($context, $call, $callback);
+    }
+
+    private static function firstClassName(NodeAnalysisContext $context, Node $callable): ?string
+    {
+        if (NodeKind::FunctionPartialApplication !== $callable->kind || !$context->phpVersion->isAtLeast(PHPVersion::fromParts(8, 1))) {
+            return null;
+        }
+
+        $source = $context->source;
+        [$callee, $list] = $source->getChildren($callable);
         $parts = $source->getChildren($list);
 
-        return 1 === count($parts) && NodeKind::VariadicPlaceholderArgument === $source->getChildren($parts[0])[0]->kind && null !== BuiltinCall::name($context, $callee, $functions);
+        if (1 !== count($parts) || NodeKind::VariadicPlaceholderArgument !== $source->getChildren($parts[0])[0]->kind) {
+            return null;
+        }
+
+        return BuiltinCall::name($context, $callee, CallbackBuiltin::NAMES);
+    }
+
+    // Even a string parameter can have effects when the array supplies
+    // objects: internal calls can invoke __toString() before the body runs.
+    private static function objectInput(NodeAnalysisContext $context, BuiltinCall $call, Node $callback): bool
+    {
+        foreach ($call->arguments as $key => $argument) {
+            if ($callback === $argument) {
+                continue;
+            }
+
+            $type = $context->analysis->getExpressionType($argument);
+            if (null === $type) {
+                continue;
+            }
+
+            if ('array_reduce' === $call->name && (2 === $key || 'initial' === $key)) {
+                if (self::hasObjectType($type)) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            foreach ($type->atomicTypes as $array) {
+                if (!$array instanceof ListType && !$array instanceof KeyedArrayType) {
+                    continue;
+                }
+
+                $values = $array instanceof ListType ? $array->elementType : $array->valueType;
+                if (null !== $values && self::hasObjectType($values)) {
+                    return true;
+                }
+
+                foreach (($array instanceof ListType ? $array->knownElements : $array->knownItems) ?? [] as $item) {
+                    if (self::hasObjectType($item->type)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static function hasObjectType(Type $type): bool
+    {
+        foreach ($type->atomicTypes as $atom) {
+            if (!$atom instanceof ScalarType && !$atom instanceof SimpleAtomicType && !$atom instanceof ListType && !$atom instanceof KeyedArrayType && !$atom instanceof MixedType) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

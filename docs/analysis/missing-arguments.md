@@ -41,7 +41,13 @@ check still visits parameters and intersections of receiver types.
 For functions and methods, the check skips types declared in
 `@param-out` and `@param-closure-this`. For properties, it checks the
 property type but skips the type of an explicit `set` hook parameter.
-It also skips PHP built-ins, unresolved types and anonymous declarations.
+It skips unresolved types and anonymous declarations.
+
+Selected built-ins also need arguments, for example
+`ArrayObject<int, string>`, `ArrayIterator<int, string>` and
+`SplObjectStorage<object, string>`. The check skips `Iterator`,
+`IteratorAggregate`, `Traversable`, `Generator` and built-ins for
+which Mago supplies all defaults, including `ReflectionClass`.
 Mago checks the length and bounds of supplied argument lists.
 
 See also PHPStan’s [`missingType.generics`](https://phpstan.org/error-identifiers/missingType.generics).
