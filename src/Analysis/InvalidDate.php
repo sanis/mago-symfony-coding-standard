@@ -92,7 +92,7 @@ final class InvalidDate implements Plugin, NodeAnalysisHook
             return false;
         } catch (\DateMalformedStringException) {
             $details = \DateTimeImmutable::getLastErrors();
-            if (false === $details || 1 !== $details['error_count'] || ['The timezone could not be found in the database'] !== array_values($details['errors'])) {
+            if (false === $details || 1 !== $details['error_count'] || 'The timezone could not be found in the database' !== reset($details['errors'])) {
                 return true;
             }
 
