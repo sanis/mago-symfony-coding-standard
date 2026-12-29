@@ -202,9 +202,14 @@ final class TestMethods
         return 'test'.ucfirst($name);
     }
 
+    /** The name `php_unit_method_casing` gives a method, or a `Class::method`. */
     public static function camelCase(string $name): string
     {
-        return lcfirst(str_replace('_', '', ucwords($name, '_')));
+        $parts = explode('::', $name);
+        $last = array_pop($parts);
+        $parts[] = lcfirst(str_replace('_', '', ucwords($last, '_')));
+
+        return implode('::', $parts);
     }
 
     /** @param \Closure(string, string): string $rename */

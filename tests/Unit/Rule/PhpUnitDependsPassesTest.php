@@ -6,11 +6,17 @@ namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Sanis\MagoSymfony\PhpUnit\TestMethods;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
 /** Renames whose `@depends` tags share a docblock take a pass each. */
 final class PhpUnitDependsPassesTest extends TestCase
 {
+    public function testCamelCasePreservesTheDependencyClassName(): void
+    {
+        self::assertSame('Foo_Bar_Test::testMyApp', TestMethods::camelCase('Foo_Bar_Test::test_my_app'));
+    }
+
     /** @param list<string> $rules */
     #[DataProvider('renames')]
     public function testEveryPassLeavesEachTagNamingItsMethod(array $rules, string $expected, string $input): void
