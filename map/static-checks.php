@@ -71,6 +71,10 @@ return [
         such as `htmlspecialchars`, `array_slice` and `abs`. It skips `sprintf`,
         methods, unknown callbacks, unpacked calls and explicit filter modes.
         Pure built-ins outside the list are skipped too.
+
+        The check follows template bounds when checking array values. It skips
+        calls where a known object could trigger `__toString()` through parameter
+        conversion or comparison by `min`, `max` or a loose `array_keys` search.
         An untyped array or one with mixed values can hide an object whose
         `__toString()` has side effects, so the check may still report the call.
 

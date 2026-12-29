@@ -14,6 +14,7 @@ use Mago\Sdk\Analyzer\PluginRegistry;
 use Mago\Sdk\Analyzer\Type;
 use Mago\Sdk\Analyzer\Type\CallableSignature;
 use Mago\Sdk\Analyzer\Type\CallableType;
+use Mago\Sdk\Analyzer\Type\GenericParameterType;
 use Mago\Sdk\Analyzer\Type\KeyedArrayType;
 use Mago\Sdk\Analyzer\Type\ListType;
 use Mago\Sdk\Analyzer\Type\MixedType;
@@ -172,6 +173,11 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
     private static function safeInputs(NodeAnalysisContext $context, BuiltinCall $call, Node $callback, CallableSignature|FunctionLikeMetadata $signature): bool
     {
         $reduce = 'array_reduce' === $call->name;
+        $compares = $signature instanceof FunctionLikeMetadata && match ($signature->name) {
+            'min', 'max' => true,
+            'array_keys' => self::looseSearch($context, $call),
+            default => false,
+        };
         $index = 0;
         foreach ($call->arguments as $key => $argument) {
             if ($callback === $argument) {
@@ -182,55 +188,100 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             $position = $reduce ? ($initial ? 0 : 1) : $index++;
             if ($signature instanceof CallableSignature) {
                 $expected = $signature->parameters[$position]->type ?? Type::mixed();
-            } elseif ($reduce && in_array($signature->name, ['min', 'max'], true)) {
+            } elseif ($compares) {
                 $expected = null;
             } else {
                 $expected = CallbackBuiltin::parameterType($signature, $position);
             }
 
             $type = $context->analysis->getExpressionType($argument);
-            if (null === $type) {
-                continue;
-            }
-
-            if ($initial) {
-                if (self::unsafeObject($context, $type, $expected)) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            foreach ($type->atomicTypes as $array) {
-                if (!$array instanceof ListType && !$array instanceof KeyedArrayType) {
-                    continue;
-                }
-
-                $values = $array instanceof ListType ? $array->elementType : $array->valueType;
-                if (null !== $values && self::unsafeObject($context, $values, $expected)) {
-                    return false;
-                }
-
-                foreach (($array instanceof ListType ? $array->knownElements : $array->knownItems) ?? [] as $item) {
-                    if (self::unsafeObject($context, $item->type, $expected)) {
-                        return false;
-                    }
-                }
+            if (null !== $type && self::unsafeObject($context, $type, $expected, !$initial)) {
+                return false;
             }
         }
 
         return true;
     }
 
-    private static function unsafeObject(NodeAnalysisContext $context, Type $type, ?Type $expected): bool
+    private static function looseSearch(NodeAnalysisContext $context, BuiltinCall $call): bool
     {
-        foreach ($type->atomicTypes as $atom) {
-            if ($atom instanceof ScalarType || $atom instanceof SimpleAtomicType || $atom instanceof ListType || $atom instanceof KeyedArrayType || $atom instanceof MixedType) {
-                continue;
-            }
+        if ('array_map' !== $call->name) {
+            return 'array_filter' !== $call->name;
+        }
 
-            if (null === $expected || !$context->types->isContainedBy(Type::fromAtomic($atom), $expected)) {
-                return true;
+        if (count($call->arguments) < 3) {
+            return false;
+        }
+
+        if (!isset($call->arguments[1], $call->arguments[3])) {
+            return true;
+        }
+
+        $strict = $context->analysis->getExpressionType($call->arguments[3]);
+        if (null === $strict || !$context->types->isContainedBy($strict, Type::array(Type::union(Type::int(), Type::string()), Type::true()))) {
+            return true;
+        }
+
+        $arrays = self::arraySize($context->analysis->getExpressionType($call->arguments[1]));
+
+        return null === $arrays || (self::arraySize($strict) ?? 0) < $arrays;
+    }
+
+    private static function arraySize(?Type $type): ?int
+    {
+        if (null === $type || 1 !== count($type->atomicTypes)) {
+            return null;
+        }
+
+        $array = $type->atomicTypes[0];
+        if ($array instanceof ListType) {
+            return $array->knownCount;
+        }
+
+        if (!$array instanceof KeyedArrayType || null !== $array->valueType || null === $array->knownItems) {
+            return null;
+        }
+
+        foreach ($array->knownItems as $item) {
+            if ($item->optional) {
+                return null;
+            }
+        }
+
+        return count($array->knownItems);
+    }
+
+    private static function unsafeObject(NodeAnalysisContext $context, Type $type, ?Type $expected, bool $elements, Type ...$parents): bool
+    {
+        if (in_array($type, $parents, true)) {
+            return false;
+        }
+
+        $parents[] = $type;
+        foreach ($type->atomicTypes as $atom) {
+            if ($atom instanceof GenericParameterType) {
+                if (self::unsafeObject($context, $atom->constraint, $expected, $elements, ...$parents)) {
+                    return true;
+                }
+            } elseif ($atom instanceof ListType || $atom instanceof KeyedArrayType) {
+                if (!$elements && null !== $expected) {
+                    continue;
+                }
+
+                $values = $atom instanceof ListType ? $atom->elementType : $atom->valueType;
+                if (null !== $values && self::unsafeObject($context, $values, $expected, false, ...$parents)) {
+                    return true;
+                }
+
+                foreach (($atom instanceof ListType ? $atom->knownElements : $atom->knownItems) ?? [] as $item) {
+                    if (self::unsafeObject($context, $item->type, $expected, false, ...$parents)) {
+                        return true;
+                    }
+                }
+            } elseif (!$elements && !$atom instanceof ScalarType && !$atom instanceof SimpleAtomicType && !$atom instanceof MixedType) {
+                if (null === $expected || !$context->types->isContainedBy(Type::fromAtomic($atom), $expected)) {
+                    return true;
+                }
             }
         }
 

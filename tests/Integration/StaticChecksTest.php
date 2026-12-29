@@ -451,6 +451,84 @@ final class StaticChecksTest extends TestCase
         self::assertSame(array_fill(0, 9, 'src/Discarded.php '.self::UNUSED), self::issues($project));
     }
 
+    public function testTemplateBoundsExposeCallbackObjectConversions(): void
+    {
+        $project = new Project([
+            'src/Conversions.php' => <<<'CODE'
+                <?php
+                /**
+                 * @template T of list<Stringable>
+                 * @template U of array<string, Stringable>
+                 * @param T $items
+                 * @param U $named
+                 */
+                function convert(array $items, array $named): void {
+                    array_map('htmlspecialchars', $items);
+                    array_map(trim(...), $named);
+                    array_filter($items, fn (string $s) => $s !== '');
+                    array_reduce($named, function (int $n, string $s) { return $n; }, 0);
+                    array_map('max', ['x'], $items);
+                }
+                CODE,
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                /**
+                 * @template T of list<Stringable>
+                 * @template U of list<mixed>
+                 * @param T $objects
+                 * @param U $unknown
+                 */
+                function discard(array $objects, array $unknown): void {
+                    array_filter($objects, 'is_object');
+                    array_map(fn (Stringable $item) => $item, $objects);
+                    array_map('htmlspecialchars', $unknown);
+                    array_reduce($unknown, 'min', 0);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 4, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testLooseCallbackComparisonsCanInvokeStringConversion(): void
+    {
+        $project = new Project([
+            'src/Comparisons.php' => <<<'CODE'
+                <?php
+                function compare(Stringable $item): void {
+                    array_map('max', [$item], ['x']);
+                    array_map(min(...), ['x'], ['y'], [$item]);
+                    array_map('min', [[$item, 'x']]);
+                    array_filter([['x', $item]], max(...));
+                    array_any(['x' => $item], 'max');
+                    array_all(['x' => $item], min(...));
+                    array_find(['x' => $item], 'min');
+                    array_find_key(['x' => $item], max(...));
+                    array_reduce(['x'], min(...), $item);
+                    array_map('array_keys', [['x']], [$item]);
+                    array_map(array_keys(...), [['k' => $item]], ['x'], [false]);
+                    array_map('array_keys', [['x'], ['y']], [$item, $item], [true]);
+                    array_reduce([$item], 'array_keys', ['x']);
+                    array_reduce(initial: [$item], callback: array_keys(...), array: ['x']);
+                    array_find(['x' => [$item]], 'array_keys');
+                }
+                CODE,
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                function discard(Stringable $item): void {
+                    array_map('array_keys', [[$item]]);
+                    array_map(array_keys(...), [[$item]], [$item], [true]);
+                    array_map('array_keys', ['a' => [$item]], ['b' => $item], ['c' => true]);
+                    array_map('array_keys', [['x']], ['x']);
+                    array_map('max', ['x'], ['y']);
+                    array_map('array_values', [[$item]]);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
     public function testNestedVariadicCallsCheckEveryArgument(): void
     {
         $project = new Project([
