@@ -132,7 +132,7 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
      */
     private static function rawNames(object|array $type): \Generator
     {
-        if ($type instanceof NamedObjectType && null === $type->parameters) {
+        if ($type instanceof NamedObjectType && !$type->static && !$type->isThis && null === $type->parameters) {
             yield strtolower($type->name) => $type->name;
         }
 

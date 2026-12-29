@@ -33,6 +33,10 @@ in `[source].includes` so Mago can read their templates.
 The check follows unions, intersections and nested types such as
 `list<Collection>` and `Countable&Collection`. It reports each missing
 argument list once per generic type and parameter, return type or property.
+Receiver types such as `$this` and `static` carry their type arguments.
+In a generic `Box`, `Wrapper<$this>` therefore needs no further arguments,
+while `Wrapper<Box>` leaves the arguments of `Box` unspecified. The
+check still visits parameters and intersections of receiver types.
 It skips PHP built-ins, unresolved types and anonymous declarations.
 Mago checks the length and bounds of supplied argument lists.
 

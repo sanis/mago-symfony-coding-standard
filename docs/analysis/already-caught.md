@@ -28,10 +28,14 @@ Mago supplies the class and interface hierarchy. The check reports a
 clause only if earlier catches of the same `try` cover every alternative.
 On PHP 7 and later, the built-in `Throwable` covers even a marker
 interface because every thrown object must implement `Throwable`.
-Mago can include newer interfaces in older targets' exception hierarchies.
-The check skips ambiguous matches involving `Throwable` before PHP 7 or
-`Stringable` before PHP 8, and clauses with an unknown type or incomplete
-hierarchy. It does not try to infer what the body can throw.
+The check skips unknown types, incomplete hierarchies and built-ins
+that Mago marks as unavailable on the target PHP version. Mago can
+also include newer parents on older targets. For example,
+[`ParseError`](https://www.php.net/manual/en/class.parseerror.php)
+extends `CompileError` only from PHP 7.3 onwards. On PHP 7.0 through
+7.2, `Error` still covers `ParseError`. The check skips ambiguous
+matches involving `Throwable` before PHP 7 or `Stringable` before PHP 8.
+It does not try to infer what the body can throw.
 
 Mago's own `dead-catch` overlaps with this check when both `check-throws`
 and `check-dead-catch` are enabled in the analyzer.

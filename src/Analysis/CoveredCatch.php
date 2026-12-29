@@ -12,6 +12,7 @@ use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
+use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Syntax\NodeKind;
@@ -66,7 +67,7 @@ final class CoveredCatch implements Plugin, NodeAnalysisHook
             $covered = [] !== $names && count($names) === count($identifiers);
             $current = [];
             foreach ($context->codebase->getMultipleClassLikes($names) as $class) {
-                if (null === $class || $class->hasIncompleteHierarchy() || !self::available($class, $context->phpVersion->major())) {
+                if (null === $class || $class->hasIncompleteHierarchy() || !self::available($class, $context->phpVersion)) {
                     $covered = false;
 
                     continue;
@@ -87,11 +88,31 @@ final class CoveredCatch implements Plugin, NodeAnalysisHook
         }
     }
 
-    private static function available(ClassLikeMetadata $class, int $major): bool
+    private static function available(ClassLikeMetadata $class, PHPVersion $version): bool
     {
+        if (!$class->flags->contains(MetadataFlags::BUILTIN)) {
+            return !in_array($class->name, ['throwable', 'stringable', 'compileerror'], true);
+        }
+
+        if ($version->major() < 7 && ('error' === $class->name || in_array('error', $class->parentClasses, true))) {
+            return false;
+        }
+
+        if ([] !== $class->availableVersions) {
+            foreach ($class->availableVersions as $range) {
+                if ((null === $range->minimum || $version->isAtLeast($range->minimum)) && (null === $range->maximum || $range->maximum->isAtLeast($version))) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         return match ($class->name) {
-            'throwable' => $major >= 7 && $class->flags->contains(MetadataFlags::BUILTIN),
-            'stringable' => $major >= 8 && $class->flags->contains(MetadataFlags::BUILTIN),
+            'throwable' => $version->major() >= 7,
+            'argumentcounterror' => $version->isAtLeast(PHPVersion::fromParts(7, 1)),
+            'compileerror', 'jsonexception' => $version->isAtLeast(PHPVersion::fromParts(7, 3)),
+            'stringable' => $version->major() >= 8,
             default => true,
         };
     }

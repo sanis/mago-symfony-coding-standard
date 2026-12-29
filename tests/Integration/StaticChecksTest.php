@@ -527,6 +527,44 @@ final class StaticChecksTest extends TestCase
         ], self::issues($project));
     }
 
+    public function testReceiverTypesKeepTheirArgumentsWithoutHidingRawChildren(): void
+    {
+        $project = new Project([
+            'src/Box.php' => <<<'CODE'
+                <?php
+                /** @template T */
+                interface Wrapper {}
+                /** @template U */
+                interface Related {}
+                /** @template T */
+                abstract class Box {
+                    /** @var Wrapper<$this> */
+                    public Wrapper $wrapped;
+                    /** @param Wrapper<$this> $input */
+                    abstract public function accept(Wrapper $input): void;
+                    /** @return Wrapper<$this> */
+                    abstract public function wrap(): Wrapper;
+                    /** @return Wrapper<list<static>> */
+                    abstract public function batch(): Wrapper;
+                    abstract public function fluent(): static;
+
+                    /** @return Wrapper<$this&Related> */
+                    abstract public function intersect(): Wrapper;
+                    /** @return Wrapper<static<Related>> */
+                    abstract public function nested(): Wrapper;
+                    /** @param Wrapper<Box> $raw */
+                    abstract public function consume(Wrapper $raw): void;
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertEqualsCanonicalizing([
+            'Return type uses Related without specifying U.',
+            'Return type uses Related without specifying U.',
+            'Parameter $raw uses Box without specifying T.',
+        ], self::messages($project, self::GENERICS, 'analyze'));
+    }
+
     public function testEveryAlternativeMustBeCaughtByAnEarlierClauseOfTheSameTry(): void
     {
         $project = new Project([
@@ -566,6 +604,58 @@ final class StaticChecksTest extends TestCase
         ], self::PRESETS);
 
         self::assertSame(array_fill(0, 6, 'src/Dead.php '.self::CATCH), self::issues($project));
+    }
+
+    #[TestWith(['7.2', 0])]
+    #[TestWith(['7.3', 4])]
+    public function testCompileErrorCoversParseErrorFromPhp73(string $version, int $covered): void
+    {
+        $project = new Project([
+            'src/Changed.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use CompileError as Compilation;
+                class Failure extends \ParseError {}
+                try { work(); } catch (Compilation $e) {} catch (\ParseError $e) {}
+                try { work(); } catch (\CompileError $e) {} catch (Failure $e) {}
+                try { work(); } catch (Compilation|\LogicException $e) {} catch (\ParseError|\InvalidArgumentException $e) {}
+                try { work(); } catch (\Throwable $e) {} catch (Compilation|\Exception $e) {}
+                CODE,
+            'src/Stable.php' => <<<'CODE'
+                <?php
+                try { work(); } catch (Error $e) {} catch (ParseError $e) {}
+                try { work(); } catch (CompileError|LogicException $e) {} catch (InvalidArgumentException $e) {}
+                CODE,
+            'src/Live.php' => <<<'CODE'
+                <?php
+                try { work(); } catch (ParseError $e) {} catch (CompileError $e) {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame([
+            ...array_fill(0, $covered, 'src/Changed.php '.self::CATCH),
+            ...array_fill(0, 2, 'src/Stable.php '.self::CATCH),
+        ], self::issues($project, $version));
+    }
+
+    #[TestWith(['5.6', 0])]
+    #[TestWith(['7.0', 1])]
+    #[TestWith(['7.1', 2])]
+    #[TestWith(['7.3', 3])]
+    #[TestWith(['8.0', 4])]
+    public function testUnavailableBuiltinCatchAlternativesAreSkipped(string $version, int $covered): void
+    {
+        $project = new Project([
+            'src/Errors.php' => <<<'CODE'
+                <?php
+                try { work(); } catch (Error $e) {} catch (ParseError $e) {}
+                try { work(); } catch (TypeError $e) {} catch (ArgumentCountError $e) {}
+                try { work(); } catch (Exception $e) {} catch (JsonException $e) {}
+                try { work(); } catch (Error $e) {} catch (ValueError $e) {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, $covered, 'src/Errors.php '.self::CATCH), self::issues($project, $version));
     }
 
     public function testProjectClassesDoNotAcquireBuiltinBehaviorOnOlderTargets(): void
