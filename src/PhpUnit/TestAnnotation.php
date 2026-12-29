@@ -134,7 +134,7 @@ final class TestAnnotation
             $method = substr($method, 0, -2);
         }
 
-        if (!preg_match('/^'.TypeExpression::REGEX_IDENTIFIER.'$/D', $method) || 'depends' === $tag && TestMethods::camelCase($method) !== $method) {
+        if (!preg_match('/^'.TypeExpression::REGEX_IDENTIFIER.'$/D', $method)) {
             return null;
         }
 

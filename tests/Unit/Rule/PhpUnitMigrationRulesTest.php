@@ -92,15 +92,24 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertSame([str_replace('public function rows', 'public static function rows', $source)], $passes);
     }
 
-    public function testExistingDataSourcesTakePrecedenceOverAnnotations(): void
+    public function testExistingPhpUnitAttributesKeepIgnoredMetadataInactive(): void
     {
-        $sources = [];
+        $sources = [
+            '<?php /** @coversNothing */ #[\PHPUnit\Framework\Attributes\CoversClass(Example::class)] class FooTest extends TestCase {}',
+            '<?php class FooTest extends TestCase { /** @requires PHP < 8 */ #[\PHPUnit\Framework\Attributes\Test] public function testFoo() {} }',
+            <<<'PHP'
+                <?php
+                use PHPUnit\Framework\Attributes\Group as Category;
+                class FooTest extends TestCase {
+                    /** @dataProvider legacy */
+                    #[Custom, Category('fast')]
+                    public function testFoo() {}
+                    public function legacy() {}
+                }
+                PHP,
+        ];
         foreach (["DataProvider('active')", "DataProviderExternal(Other::class, 'active')", 'TestWith([1])', "TestWithJson('[1]')"] as $attribute) {
             foreach (['@dataProvider legacy', '@dataProvider Other::legacy', '@testWith [2]'] as $annotation) {
-                if ('TestWith([1])' === $attribute && '@testWith [2]' === $annotation) {
-                    continue;
-                }
-
                 $sources[] = <<<PHP
                     <?php
                     use PHPUnit\Framework\Attributes as A;
@@ -118,6 +127,31 @@ final class PhpUnitMigrationRulesTest extends TestCase
         }
 
         self::assertSame(array_fill_keys(array_keys($sources), 0), $this->workspace->report($sources, '8.3', ['symfony/php_unit_attributes', 'symfony/php_unit_data_provider_static']));
+    }
+
+    public function testContradictoryAnnotationsPreserveTheWholeBlockInEitherOrder(): void
+    {
+        $sources = [];
+        foreach ([
+            ['@dataProvider rows', '@testWith [1]'],
+            ['@dataProvider Other::rows', '@testWith [1]'],
+            ['@small', '@medium'],
+            ['@small', '@large'],
+            ['@medium', '@large'],
+            ['@coversNothing', '@covers Example'],
+            ['@coversNothing', '@covers ExampleTrait'],
+            ['@coversNothing', '@covers Example::run'],
+            ['@coversNothing', '@covers ::run'],
+        ] as [$first, $second]) {
+            foreach ([[$first, $second], [$second, $first]] as [$a, $b]) {
+                $block = "/**\n * @group example\n * {$a}\n * {$b}\n */";
+                $sources[] = str_starts_with($first, '@dataProvider')
+                    ? "<?php class FooTest extends TestCase { {$block} public function testFoo() {} }"
+                    : "<?php {$block} class FooTest extends TestCase {}";
+            }
+        }
+
+        self::assertSame(array_fill_keys(array_keys($sources), 0), $this->workspace->report($sources, '8.3', ['symfony/php_unit_attributes']));
     }
 
     public function testOnlyActiveAndCompleteLocalProviderReferencesBecomeStatic(): void
@@ -165,6 +199,28 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertStringContainsString("Depends('testOneA')", $passes[1]);
         self::assertStringContainsString("DependsExternalUsingDeepClone(FooTest::class, 'testOneA')", $passes[1]);
         self::assertStringContainsString("DependsUsingShallowClone('testOneA')", $passes[1]);
+
+        $withoutCasing = $this->workspace->passes($source, '8.3', ['symfony/php_unit_attributes']);
+        self::assertCount(1, $withoutCasing);
+        self::assertStringContainsString("Depends('test_one_a')", $withoutCasing[0]);
+        self::assertStringContainsString("DependsExternalUsingDeepClone(FooTest::class, 'test_one_a')", $withoutCasing[0]);
+        self::assertStringContainsString("DependsUsingShallowClone('test_one_a')", $withoutCasing[0]);
+    }
+
+    public function testDependenciesConvertWhenTheCamelCaseNameIsTaken(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                public function test_source() {}
+                public function testSource() {}
+                /** @depends test_source */
+                public function testConsumer() {}
+            }
+            PHP;
+        $passes = $this->workspace->passes($source, '8.3', ['symfony/php_unit_method_casing', 'symfony/php_unit_attributes']);
+        self::assertCount(1, $passes);
+        self::assertStringContainsString("Depends('test_source')", $passes[0]);
     }
 
     public function testAssertionsReachTheirFinalNames(): void

@@ -32,6 +32,7 @@ final class FixerPriority
         'phpdoc_no_access' => 10,
         'phpdoc_no_package' => 10,
         'phpdoc_return_self_reference' => 10,
+        'php_unit_method_casing' => 9,
         'php_unit_attributes' => 8,
         'fully_qualified_strict_types' => 7,
         'no_superfluous_phpdoc_tags' => 6,

@@ -79,8 +79,12 @@ final class PhpUnitDataProviderStaticRule extends AbstractTokenRule implements O
             }
         }
 
+        if ([] !== $attributes) {
+            return;
+        }
+
         $doc = TestClasses::docBlock($tokens, $method->first);
-        if (null === $doc || [] !== array_intersect($attributes, TestAttributes::DATA_SOURCES)) {
+        if (null === $doc) {
             return;
         }
 

@@ -61,8 +61,7 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
         $block = new DocBlock($tokens->all[$index]->text);
         $class = $tokens->is($keyword, T_CLASS);
         $converter = new TestAnnotation($declarations, $index);
-        $present = iterator_to_array(TestAttributes::between($tokens, $file, $index + 1, $keyword));
-        $sources = array_intersect($present, TestAttributes::DATA_SOURCES);
+        $present = array_fill_keys(iterator_to_array(TestAttributes::between($tokens, $file, $index + 1, $keyword)), true);
         $space = $tokens->is($index + 1, T_WHITESPACE) ? $tokens->all[$index + 1]->text : ' ';
         $attributes = '';
         $added = [];
@@ -80,19 +79,14 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
 
             foreach ($converted as $attribute) {
                 $name = explode('(', $attribute, 2)[0];
-                if ('TestWithJson' === $name && in_array('TestWith', $sources, true)) {
+                if (
+                    'TestWithJson' === $name && isset($present['TestWith'])
+                    || isset($present[$name]) && in_array($name, ['RequiresPhp', 'CoversNothing'], true)
+                ) {
                     continue;
                 }
 
-                if ([] !== $sources && in_array($name, TestAttributes::DATA_SOURCES, true)) {
-                    return;
-                }
-
-                if (in_array($name, $present, true)) {
-                    continue;
-                }
-
-                if (isset($added[$name]) && !self::repeatable($name)) {
+                if ([] !== $present || isset($added[$name]) && !self::repeatable($name)) {
                     return;
                 }
 
@@ -101,6 +95,15 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
             }
 
             $annotation->remove();
+        }
+
+        $names = array_keys($added);
+        if (
+            isset($added['TestWithJson']) && (isset($added['DataProvider']) || isset($added['DataProviderExternal']))
+            || count(array_intersect($names, ['Small', 'Medium', 'Large'])) > 1
+            || isset($added['CoversNothing']) && [] !== array_intersect($names, ['CoversClass', 'CoversTrait', 'CoversMethod', 'CoversFunction'])
+        ) {
+            return;
         }
 
         $replacement = $block->getContent().$attributes;
