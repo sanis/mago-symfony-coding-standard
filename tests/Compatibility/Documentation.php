@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Compatibility;
 
+use Sanis\MagoSymfony\SymfonyExtension;
+
 /**
- * Writes the rule map and the coverage numbers as Markdown: `docs/rules/`, one
- * file per group, `docs/sets/`, one per preset, `docs/symfony-page.md`, and the block between
- * the coverage markers of the README.
+ * Generates one page per rule group in `docs/rules/`, per fixer preset in
+ * `docs/sets/` and per analyzer plugin in `docs/analysis/`, along with
+ * `docs/symfony-page.md` and the README coverage block.
  */
 final class Documentation
 {
@@ -57,6 +59,32 @@ final class Documentation
         }
 
         $files['docs/symfony-page.md'] = $this->page();
+
+        // Analyzer plugins have no fixer cases and do not enter the coverage totals.
+        $checks = require $this->root.'/map/static-checks.php';
+        foreach (SymfonyExtension::create()->analyzerPlugins as $plugin) {
+            $definition = $plugin->getDefinition();
+            $id = $definition->identifier;
+            [$code, $reference, $notes] = $checks[$id];
+            $files['docs/analysis/'.$code.'.md'] = implode("\n", [
+                '# '.$definition->name,
+                '',
+                'Written by `composer docs` from `map/static-checks.php`.',
+                '',
+                'Enable `'.$id.'/'.$code.'` with the [static checks preset](../../README.md#optional-static-checks)',
+                'or add this plugin to your analyzer configuration.',
+                '',
+                '```toml',
+                '[analyzer]',
+                'plugins = ["'.$id.'"]',
+                '```',
+                '',
+                $notes,
+                '',
+                'See also PHPStan’s [`'.$reference.'`](https://phpstan.org/error-identifiers/'.$reference.').',
+                '',
+            ]);
+        }
 
         $readme = (string) file_get_contents($this->root.'/README.md');
         $pattern = sprintf('~%s.*?%s~s', preg_quote(self::START, '~'), preg_quote(self::END, '~'));

@@ -1,0 +1,871 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sanis\MagoSymfony\Tests\Integration;
+
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Sanis\MagoSymfony\Tests\Application\Project;
+
+/** The analyzer checks have no corresponding fixer or changes to apply. */
+final class StaticChecksTest extends TestCase
+{
+    private const PRESETS = ['mago.toml', 'static-checks.toml'];
+    private const ARGUMENT = 'symfony-arguments/invalid-argument';
+    private const CATCH = 'symfony-catches/already-caught';
+    private const DATE = 'symfony-dates/invalid-date';
+    private const REGEX = 'symfony-regex/invalid-pattern';
+    private const UNUSED = 'symfony-functions/unused-result';
+    private const GENERICS = 'symfony-generics/missing-arguments';
+
+    /** @param list<string> $expected */
+    #[TestWith([null, []])]
+    #[TestWith(['symfony-regex', [self::REGEX]])]
+    #[TestWith(['symfony-functions', [self::UNUSED]])]
+    #[TestWith(['symfony-generics', [self::GENERICS]])]
+    #[TestWith(['symfony-arguments', [self::ARGUMENT]])]
+    #[TestWith(['symfony-catches', [self::CATCH]])]
+    #[TestWith(['symfony-dates', [self::DATE]])]
+    #[TestWith(['preset', [self::ARGUMENT, self::CATCH, self::DATE, self::UNUSED, self::GENERICS, self::REGEX]])]
+    public function testOnlyTheRequestedChecksRun(?string $plugin, array $expected): void
+    {
+        $code = <<<'CODE'
+            <?php
+            /**
+             * @template K
+             * @template V
+             */
+            interface Collection {}
+            function run(Collection $items, array $lines, string $value): void {
+                preg_match('/[/u', $value);
+                array_map('trim', $lines);
+                try { throw new Exception(); } catch (Throwable $e) {} catch (RuntimeException $e) {}
+                new DateTimeImmutable('2025-17-90');
+                explode('', $value);
+            }
+            CODE;
+        $presets = 'preset' === $plugin ? self::PRESETS : ['mago.toml'];
+        $extra = null === $plugin || 'preset' === $plugin ? '' : sprintf('[analyzer]'."\n".'plugins = ["%s"]', $plugin);
+        $project = new Project(['src/Run.php' => $code], $presets, $extra);
+
+        self::assertSame(array_map(static fn (string $code): string => 'src/Run.php '.$code, $expected), self::issues($project));
+    }
+
+    public function testOnlyCertainPatternsAreCompiled(): void
+    {
+        $project = new Project([
+            'src/Bad.php' => <<<'CODE'
+                <?php
+                namespace Example;
+                use function preg_match as matches;
+                const START = '/[';
+                function bad(string $s, callable $callback): void {
+                    matches(subject: $s, pattern: START . '/u');
+                    \PREG_MATCH_ALL('/(/', $s);
+                    preg_grep('/[/', []);
+                    preg_split('/[/', $s);
+                    preg_replace(['/(/', '/ok/', $s, '/[/'], '', $s);
+                    preg_filter(['x' => '/[/'], '', $s);
+                    preg_replace_callback(pattern: ['/[/'], subject: $s, callback: $callback);
+                    preg_replace_callback_array(['/ok/' => $callback, '/[/' => $callback], $s);
+                }
+                CODE,
+            'src/Good.php' => <<<'CODE'
+                <?php
+                function good(string $s, callable $callback, bool $flag): void {
+                    preg_match('/['.$s.']/', $s);
+                    preg_match($flag ? '/ok/' : '/[/', $s);
+                    preg_match(subject: '/[/', pattern: '/ok/');
+                    preg_match('/(?R)/', $s);
+                    preg_replace(['/[/' => '/ok/'], '/[/', $s);
+                    preg_replace_callback_array([$s => $callback], $s);
+                    preg_quote('/[/');
+                    $callable = preg_match(...);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 9, 'src/Bad.php '.self::REGEX), self::issues($project));
+    }
+
+    public function testNamespacedFunctionsDoNotFallBackToBuiltins(): void
+    {
+        $project = new Project([
+            'src/Local.php' => <<<'CODE'
+                <?php
+                namespace Local;
+                function preg_match(string $pattern, string $subject): void {}
+                function array_map(string $callback, array $array): void {}
+                CODE,
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                namespace Local;
+                preg_match('/[/', '');
+                array_map('trim', []);
+                namespace\preg_match('/[/', '');
+                \Local\array_map('trim', []);
+                namespace Other;
+                use function Local\preg_match;
+                use function Local\array_map as map;
+                preg_match('/[/', '');
+                map('trim', []);
+                CODE,
+            'src/Global.php' => <<<'CODE'
+                <?php
+                namespace Local;
+                use function array_map as transform;
+                transform(array: ['a'], callback: 'trim');
+                \preg_match('/[/', '');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(['src/Global.php '.self::UNUSED, 'src/Global.php '.self::REGEX], self::issues($project));
+    }
+
+    public function testOnlyFailingAlternativesAreReportedWithKnownListPositions(): void
+    {
+        $project = new Project([
+            'src/Patterns.php' => <<<'CODE'
+                <?php
+                function patterns(bool $flag, string $s, callable $callback): void {
+                    preg_match($flag ? '/[/' : '/(/', $s);
+                    preg_replace([9 => '/ok/', 2 => '/[/'], '', $s);
+                    preg_filter(['/ok/', $flag ? '/[/' : '/(/'], '', $s);
+                    preg_replace_callback(['pattern' => $flag ? '/[/' : '/(/'], $callback, $s);
+                    preg_replace_callback_array(['/ok/' => $callback, '/[/' => $callback], $s);
+                    preg_split($flag ? '/[/' : '/ok/', $s);
+                    preg_replace([$flag ? '/ok/' : '/[/'], '', $s);
+                    preg_filter(['key' => $flag ? '/[/' : '/ok/'], '', $s);
+                    preg_replace_callback([$flag ? $s : '/[/'], $callback, $s);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertEqualsCanonicalizing(
+            [
+                'The pattern passed to preg_match() does not compile.',
+                'The pattern passed to preg_replace() does not compile.',
+                'The pattern at array entry 2 passed to preg_filter() does not compile.',
+                'The pattern passed to preg_replace_callback() does not compile.',
+                'The pattern passed to preg_replace_callback_array() does not compile.',
+            ],
+            self::messages($project, self::REGEX, 'analyze'),
+        );
+    }
+
+    public function testDiscardedCallsRequireKnownCallbackEffectsAndNoOutputArgument(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                function discard(array $lines): void {
+                    array_map('trim', $lines);
+                    array_map(strtolower(...), $lines);
+                    array_filter($lines);
+                    array_filter(callback: 'is_string', array: $lines);
+                    array_reduce($lines, 'max', 0);
+                    str_replace('a', 'b', $lines);
+                }
+                CODE,
+            'src/Used.php' => <<<'CODE'
+                <?php
+                function useResults(array $lines, callable $callback): array {
+                    array_map('var_dump', $lines);
+                    array_map($callback, $lines);
+                    array_map(fn ($line) => print $line, $lines);
+                    array_map('strlen', $lines, $lines);
+                    array_map(trim(...), $lines, $lines, $lines);
+                    array_map('\\\\trim', $lines);
+                    array_filter($lines, 'strcmp');
+                    array_filter($lines, $callback);
+                    array_reduce($lines, $callback);
+                    array_filter(...$lines);
+                    str_replace('a', 'b', $lines, $count);
+                    str_ireplace(subject: $lines, count: $count, replace: 'b', search: 'a');
+                    sort($lines);
+                    json_decode('null', flags: JSON_THROW_ON_ERROR);
+                    trigger_error('warning');
+                    $trimmed = array_map('trim', $lines);
+                    print_r(array_filter($trimmed));
+                    return array_map('trim', $trimmed);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testOptionalAndVariadicCallbackParametersAndGlobalNames(): void
+    {
+        $project = new Project([
+            'src/Callbacks.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use function trim as strip;
+                function trim(string $value): string { echo $value; return $value; }
+                function discard(array $lines): void {
+                    array_map('trim', ['!x!'], ['!']);
+                    array_map('\TRIM', $lines);
+                    array_map(\trim( ... ), $lines);
+                    array_map(strip( /* first class */ ... ), ['!x!'], ['!']);
+                    array_map('array_keys', [[1]], [1], [true]);
+                    array_map('min', [[1, 2]]);
+                    array_map(max(...), [1], [2], [3]);
+                    array_map('array_merge', [[1]], [[2]], [[3]], [[4]]);
+                    array_filter($lines, '\ltrim');
+                    array_reduce($lines, \rtrim( ... ), 'text');
+                }
+                CODE,
+            'src/Local.php' => <<<'CODE'
+                <?php
+                namespace App;
+                array_map(trim(...), ['x']);
+                array_map('App\trim', ['x']);
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 10, 'src/Callbacks.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testGroupingPreservesDirectCallsAndFirstClassCallbacks(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use function trim as strip;
+                function discard(array $lines): void {
+                    (array_map('trim', $lines));
+                    array_map(((strip( ... ))), $lines);
+                    ((array_filter(callback: (\is_string(...)), array: $lines)));
+                    (array_reduce($lines, (max(...)), 0));
+                    ((str_replace('a', 'b', $lines)));
+                    (str_ireplace('a', 'b', $lines));
+                }
+                CODE,
+            'src/Used.php' => <<<'CODE'
+                <?php
+                function consume(array $lines, callable $factory): array {
+                    ($mapped = (array_map('trim', $lines)));
+                    print_r((array_filter($mapped)));
+                    (str_replace('a', 'b', $lines, $count));
+                    (array_map((strlen(...)), $lines, $lines));
+                    (array_map(($factory(trim(...))), $lines));
+                    (array_map((var_dump(...)), $lines));
+                    return (str_ireplace('a', 'b', $mapped));
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testStringCallbacksCanBeEffectfulGlobalFunctionsOnOlderTargets(): void
+    {
+        $project = new Project([
+            'src/Functions.php' => <<<'CODE'
+                <?php
+                function str_contains(string $text, string $needle): bool { echo $text; return true; }
+                function array_key_first(array $items): int { print_r($items); return 0; }
+                CODE,
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                namespace App;
+                array_map('str_contains', ['ab'], ['a']);
+                array_map('\STR_CONTAINS', ['ab'], ['a']);
+                array_map('array_key_first', [[1]]);
+                array_map('\array_key_first', [[1]]);
+                array_filter(['a'], 'is_string');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(['The return value of array_filter() is discarded.'], self::messages($project, self::UNUSED, '--allow-unsupported-php-version', '--php-version', '7.2', 'analyze'));
+    }
+
+    /** @param list<string> $expected */
+    #[TestWith(['5.2', []])]
+    #[TestWith(['5.6', [self::UNUSED, self::REGEX]])]
+    #[TestWith(['7.0', [self::UNUSED, self::REGEX, self::REGEX]])]
+    public function testDirectFunctionsAndCallbacksShareTargetAvailability(string $version, array $expected): void
+    {
+        $project = new Project([
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                array_map('lcfirst', array('Word'));
+                preg_filter('/[/', '', 'word');
+                preg_replace_callback_array(array('/[/' => 'implode'), 'word');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_map(static fn (string $code): string => 'src/Calls.php '.$code, $expected), self::issues($project, $version));
+    }
+
+    #[TestWith(['7.2', 0, 0, 0, 0])]
+    #[TestWith(['7.3', 2, 0, 0, 0])]
+    #[TestWith(['7.4', 2, 0, 0, 0])]
+    #[TestWith(['8.0', 2, 3, 0, 0])]
+    #[TestWith(['8.1', 2, 3, 1, 0])]
+    #[TestWith(['8.3', 2, 3, 1, 0])]
+    #[TestWith(['8.4', 2, 3, 1, 4])]
+    public function testOnlyBuiltinsAvailableOnTheTargetArePure(string $version, int $keys, int $strings, int $firstClass, int $predicates): void
+    {
+        $project = new Project([
+            'src/Keys.php' => <<<'CODE'
+                <?php
+                array_map('array_key_first', [[1]]);
+                array_map('\array_key_last', [[1]]);
+                CODE,
+            'src/Strings.php' => <<<'CODE'
+                <?php
+                array_map('str_contains', ['ab'], ['a']);
+                array_map('\STR_STARTS_WITH', ['ab'], ['a']);
+                array_map('str_ends_with', ['ab'], ['b']);
+                CODE,
+            'src/FirstClass.php' => <<<'CODE'
+                <?php
+                array_map((str_contains(...)), ['ab'], ['a']);
+                CODE,
+            'src/Predicates.php' => <<<'CODE'
+                <?php
+                (array_any(['a' => 'ab'], 'str_contains'));
+                (array_all(['a' => 'ab'], '\str_starts_with'));
+                (array_find(['b' => 'ab'], (str_ends_with(...))));
+                (array_find_key(['b' => 'ab'], 'str_contains'));
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(
+            [
+                ...array_fill(0, $firstClass, 'src/FirstClass.php '.self::UNUSED),
+                ...array_fill(0, $keys, 'src/Keys.php '.self::UNUSED),
+                ...array_fill(0, $predicates, 'src/Predicates.php '.self::UNUSED),
+                ...array_fill(0, $strings, 'src/Strings.php '.self::UNUSED),
+            ],
+            self::issues($project, $version),
+        );
+    }
+
+    #[TestWith(['5.2', 0, 0, 0])]
+    #[TestWith(['5.3', 1, 0, 0])]
+    #[TestWith(['5.4.31', 1, 0, 0])]
+    #[TestWith(['5.4.32', 1, 2, 0])]
+    #[TestWith(['5.5.15', 1, 0, 0])]
+    #[TestWith(['5.5.16', 1, 2, 0])]
+    #[TestWith(['7.4', 1, 2, 0])]
+    #[TestWith(['8.0', 1, 2, 1])]
+    public function testCallbackFormsMustBeSupportedByTheTarget(string $version, int $qualified, int $binary, int $nullable): void
+    {
+        $project = new Project([
+            'src/Always.php' => <<<'CODE'
+                <?php
+                array_filter(array('x'));
+                array_map(null, array('x'));
+                array_map('ucwords', array('one two'));
+                CODE,
+            'src/Binary.php' => <<<'CODE'
+                <?php
+                array_map('UCWORDS', array('one-two'), array('-'));
+                array_reduce(array('-'), '\ucwords', 'one-two');
+                CODE,
+            'src/Nullable.php' => '<?php array_filter(array("x"), null);',
+            'src/Qualified.php' => <<<'CODE'
+                <?php
+                array_map('\trim', array(' x '));
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(
+            [
+                ...array_fill(0, 3, 'src/Always.php '.self::UNUSED),
+                ...array_fill(0, $binary, 'src/Binary.php '.self::UNUSED),
+                ...array_fill(0, $nullable, 'src/Nullable.php '.self::UNUSED),
+                ...array_fill(0, $qualified, 'src/Qualified.php '.self::UNUSED),
+            ],
+            self::issues($project, $version),
+        );
+    }
+
+    public function testEffectiveTypesAndRequiredTemplatesAcrossFiles(): void
+    {
+        $project = new Project([
+            'src/Types.php' => <<<'CODE'
+                <?php
+                namespace Types;
+                /** @template T */
+                interface Box {}
+                /** @template T = int */
+                class Defaulted {}
+                /** @implements Box<int> */
+                class IntBox implements Box {}
+                /** @extends Box<int> */
+                interface Integers extends Box {}
+                interface Reader {
+                    /**
+                     * @param Box<int> $input
+                     * @return Box<int>
+                     */
+                    public function read(Box $input): Box;
+                }
+                CODE,
+            'src/Raw.php' => <<<'CODE'
+                <?php
+                use Types\Box as Container;
+                class Raw {
+                    public Container $items;
+                    public function __construct(public Container $promoted) {}
+                    public function read(?Container $box): Container { return $this->items; }
+                }
+                function take(Container $box): void {}
+                CODE,
+            'src/Typed.php' => <<<'CODE'
+                <?php
+                use Types\Box;
+                class Typed implements Types\Reader {
+                    /** @var Box<int> */
+                    public Box $items;
+                    public function read(Box $input): Box { return $input; }
+                }
+                function typed(Types\IntBox $box, Types\Integers $numbers, Types\Defaulted $d): void {}
+                /** @param Box<string> $box */
+                function consume(Box $box): void {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 5, 'src/Raw.php '.self::GENERICS), self::issues($project));
+    }
+
+    public function testGenericDependenciesAndInheritedSignatures(): void
+    {
+        $project = new Project(
+            [
+                'lib/Store.php' => <<<'CODE'
+                    <?php
+                    namespace Library;
+                    /**
+                     * @template K
+                     * @template V = string
+                     */
+                    interface Collection {}
+                    /** @template T */
+                    abstract class Store {
+                        /**
+                         * @param Collection<int, T> $items
+                         * @return Collection<int, T>
+                         */
+                        abstract public function save(Collection $items): Collection;
+                    }
+                    CODE,
+                'src/Store.php' => <<<'CODE'
+                    <?php
+                    use Library\Collection;
+                    /** @extends Library\Store<string> */
+                    final class Store extends Library\Store {
+                        public function save(Collection $items): Collection { return $items; }
+                    }
+                    CODE,
+                'src/Doc.php' => <<<'CODE'
+                    <?php
+                    /** @param Library\Collection $items */
+                    function doc($items): void {}
+                    CODE,
+                'src/Native.php' => <<<'CODE'
+                    <?php
+                    function consume(Library\Collection $items): void {}
+                    CODE,
+            ],
+            self::PRESETS,
+            'includes = ["lib"]',
+        );
+
+        self::assertSame(['src/Doc.php '.self::GENERICS, 'src/Native.php '.self::GENERICS], self::issues($project));
+    }
+
+    public function testRawTypesAreReportedOncePerTypeAndPosition(): void
+    {
+        $project = new Project([
+            'src/Types.php' => <<<'CODE'
+                <?php
+                /** @template T */
+                interface Box {}
+                /** @template T */
+                class Wrapper {}
+                CODE,
+            'src/Parameters.php' => <<<'CODE'
+                <?php
+                /**
+                 * @param Countable&Box $both
+                 * @param list<Box> $items
+                 * @param Wrapper<Box> $nested
+                 */
+                function consume($both, $items, $nested): void {}
+                CODE,
+            'src/Returns.php' => <<<'CODE'
+                <?php
+                interface Factory {
+                    /** @return array{a: Box, b: Box, c: Wrapper} */
+                    public function create(): array;
+                }
+                CODE,
+            'src/Property.php' => <<<'CODE'
+                <?php
+                class Store {
+                    /** @var callable(Box): Box */
+                    public $callback;
+                }
+                CODE,
+            'src/Typed.php' => <<<'CODE'
+                <?php
+                /**
+                 * @param Countable&Box<int> $both
+                 * @param list<Box<int>> $items
+                 * @param Wrapper<Box<string>> $nested
+                 */
+                function typed($both, $items, $nested): void {}
+                class Typed {
+                    /** @var callable(Box<int>): Box<string> */
+                    public $callback;
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(
+            [
+                ...array_fill(0, 3, 'src/Parameters.php '.self::GENERICS),
+                'src/Property.php '.self::GENERICS,
+                ...array_fill(0, 2, 'src/Returns.php '.self::GENERICS),
+            ],
+            self::issues($project),
+        );
+    }
+
+    public function testReceiverTypesKeepTheirArgumentsWithoutHidingRawChildren(): void
+    {
+        $project = new Project([
+            'src/Box.php' => <<<'CODE'
+                <?php
+                /** @template T */
+                interface Wrapper {}
+                /** @template U */
+                interface Related {}
+                /** @template T */
+                abstract class Box {
+                    /** @var Wrapper<$this> */
+                    public Wrapper $wrapped;
+                    /** @param Wrapper<$this> $input */
+                    abstract public function accept(Wrapper $input): void;
+                    /** @return Wrapper<$this> */
+                    abstract public function wrap(): Wrapper;
+                    /** @return Wrapper<list<static>> */
+                    abstract public function batch(): Wrapper;
+                    abstract public function fluent(): static;
+
+                    /** @return Wrapper<$this&Related> */
+                    abstract public function intersect(): Wrapper;
+                    /** @return Wrapper<static<Related>> */
+                    abstract public function nested(): Wrapper;
+                    /** @param Wrapper<Box> $raw */
+                    abstract public function consume(Wrapper $raw): void;
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertEqualsCanonicalizing(
+            [
+                'Return type uses Related without specifying U.',
+                'Return type uses Related without specifying U.',
+                'Parameter $raw uses Box without specifying T.',
+            ],
+            self::messages($project, self::GENERICS, 'analyze'),
+        );
+    }
+
+    public function testEveryAlternativeMustBeCaughtByAnEarlierClauseOfTheSameTry(): void
+    {
+        $project = new Project([
+            'src/Failure.php' => <<<'CODE'
+                <?php
+                namespace App;
+                interface Retryable {}
+                interface Unresolved extends Unknown {}
+                class Failure extends \RuntimeException implements Retryable {}
+                CODE,
+            'src/Dead.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use RuntimeException as ParentFailure;
+                try { work(); } catch (\Throwable) {} catch (Failure) {}
+                try { work(); } catch (ParentFailure|\LogicException) {} catch (Failure $e) {}
+                try { work(); } catch (ParentFailure) {} catch (\LogicException) {} catch (Failure|\InvalidArgumentException) {}
+                try { work(); } catch (Failure) {} catch (Failure) {}
+                try { work(); } catch (\Throwable) {} catch (Retryable) {}
+                try { work(); } catch (\Throwable) {} catch (Retryable|\LogicException) {}
+                CODE,
+            'src/Live.php' => <<<'CODE'
+                <?php
+                namespace App;
+                try { work(); } catch (Failure) {} catch (\Throwable) {}
+                try { work(); } catch (\RuntimeException) {} catch (Failure|\LogicException) {}
+                try { work(); } catch (\Throwable) {} catch (Unknown|Failure) {}
+                try { work(); } catch (\Throwable) {} catch (Unknown) {}
+                try { work(); } catch (\Throwable) {} catch (Unresolved|Failure) {}
+                try { work(); } catch (\Exception) {} catch (Retryable) {}
+                try { work(); } catch (\Exception|Failure) {}
+                try { work(); } catch (\Throwable) {
+                    try { work(); } catch (Failure) {}
+                }
+                try { work(); } catch (Failure) {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Dead.php '.self::CATCH), self::issues($project));
+    }
+
+    #[TestWith(['7.2', 0])]
+    #[TestWith(['7.3', 4])]
+    public function testCompileErrorCoversParseErrorFromPhp73(string $version, int $covered): void
+    {
+        $project = new Project([
+            'src/Changed.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use CompileError as Compilation;
+                class Failure extends \ParseError {}
+                try { work(); } catch (Compilation $e) {} catch (\ParseError $e) {}
+                try { work(); } catch (\CompileError $e) {} catch (Failure $e) {}
+                try { work(); } catch (Compilation|\LogicException $e) {} catch (\ParseError|\InvalidArgumentException $e) {}
+                try { work(); } catch (\Throwable $e) {} catch (Compilation|\Exception $e) {}
+                CODE,
+            'src/Stable.php' => <<<'CODE'
+                <?php
+                try { work(); } catch (Error $e) {} catch (ParseError $e) {}
+                try { work(); } catch (CompileError|LogicException $e) {} catch (InvalidArgumentException $e) {}
+                CODE,
+            'src/Live.php' => <<<'CODE'
+                <?php
+                try { work(); } catch (ParseError $e) {} catch (CompileError $e) {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(
+            [
+                ...array_fill(0, $covered, 'src/Changed.php '.self::CATCH),
+                ...array_fill(0, 2, 'src/Stable.php '.self::CATCH),
+            ],
+            self::issues($project, $version),
+        );
+    }
+
+    #[TestWith(['5.6', 0])]
+    #[TestWith(['7.0', 1])]
+    #[TestWith(['7.1', 2])]
+    #[TestWith(['7.3', 3])]
+    #[TestWith(['8.0', 4])]
+    public function testUnavailableBuiltinCatchAlternativesAreSkipped(string $version, int $covered): void
+    {
+        $project = new Project([
+            'src/Errors.php' => <<<'CODE'
+                <?php
+                try { work(); } catch (Error $e) {} catch (ParseError $e) {}
+                try { work(); } catch (TypeError $e) {} catch (ArgumentCountError $e) {}
+                try { work(); } catch (Exception $e) {} catch (JsonException $e) {}
+                try { work(); } catch (Error $e) {} catch (ValueError $e) {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, $covered, 'src/Errors.php '.self::CATCH), self::issues($project, $version));
+    }
+
+    public function testProjectClassesDoNotAcquireBuiltinBehaviorOnOlderTargets(): void
+    {
+        $project = new Project([
+            'src/Types.php' => <<<'CODE'
+                <?php
+                interface Throwable {}
+                interface Stringable {}
+                interface Retryable {}
+                class Failure extends RuntimeException implements Retryable {}
+                class DateTimeImmutable {
+                    public function __construct($text) {}
+                }
+                CODE,
+            'src/Live.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use Throwable as Problem;
+                use DateTimeImmutable as Date;
+                try { throw new \Failure(); } catch (Problem $e) {} catch (\Retryable $e) {}
+                try { throw new \Failure(); } catch (\Throwable $e) {} catch (\Failure $e) {}
+                try { throw new \Failure(); } catch (\Stringable $e) {} catch (\Exception $e) {}
+                new Date('this is not a date');
+                CODE,
+            'src/Dead.php' => <<<'CODE'
+                <?php
+                try { throw new Failure(); } catch (Exception $e) {} catch (Failure $e) {}
+                new DateTime('2025-17-90');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(['src/Dead.php '.self::CATCH, 'src/Dead.php '.self::DATE], self::issues($project, '5.4'));
+    }
+
+    /** @param list<string> $expected */
+    #[TestWith(['5.1', []])]
+    #[TestWith(['5.2', [self::DATE]])]
+    #[TestWith(['5.5', [self::DATE, self::DATE]])]
+    #[TestWith(['5.6', [self::DATE, self::DATE]])]
+    #[TestWith(['7.0', [self::CATCH, self::DATE, self::DATE]])]
+    public function testBuiltinClassMetadataCanPredateTargetAvailability(string $version, array $expected): void
+    {
+        $project = new Project([
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                interface Retryable {}
+                class Failure extends Exception implements Retryable {}
+                try { throw new Failure(); } catch (Throwable $e) {} catch (Retryable $e) {}
+                new DateTime('2025-17-90');
+                new DateTimeImmutable('2025-17-90');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_map(static fn (string $code): string => 'src/Calls.php '.$code, $expected), self::issues($project, $version));
+    }
+
+    public function testOnlyCertainDateParseErrorsCount(): void
+    {
+        $project = new Project([
+            'src/Bad.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use DateTimeImmutable as Date;
+                new Date('2025-17-90');
+                new \DateTime(timezone: null, datetime: '2025-' . '17-90');
+                new \DateTimeImmutable('2025-01-01 77:88:99');
+                new Date('this is not a date');
+                new \DateTime(datetime: 'this is ' . 'not a date');
+                new Date('2025-01-01 UnknownZone');
+                new Date('2025-17-90 Europe/Unknown');
+                new Date(' 2025-01-01 99:00:00 Europe/Unknown');
+                new \DateTime('March 4 12:34:56 UnknownZone');
+                new Date('2025-04-05 24:00 UnknownZone');
+                function invalid(bool $flag): void {
+                    new Date($flag ? 'this is not a date' : '2025-17-90');
+                }
+                CODE,
+            'src/Good.php' => <<<'CODE'
+                <?php
+                namespace App;
+                class DateTime {}
+                function dates(string $text, bool $flag): void {
+                    new DateTime('2025-17-90');
+                    new \DateTime();
+                    new \DateTime('');
+                    new \DateTimeImmutable('2025-02-30');
+                    new \DateTime('2025-01-01T18:00:00');
+                    new \DateTime($text);
+                    new \DateTimeImmutable('2025-' . $text);
+                    new \DateTimeImmutable('next Monday');
+                    new \DateTimeImmutable('2025-01-01 Europe/Unknown');
+                    new \DateTimeImmutable('2025-04-05 24:00 Europe/Unknown');
+                    new \DateTime(datetime: '2025-02-30 Europe/Unknown');
+                    new \DateTime($flag ? '2025-17-90' : '2025-04-05 24:00 Europe/Unknown');
+                    new \DateTime('Europe/Unknown');
+                    new \DateTimeImmutable(' 2025-01-01 Europe/Unknown');
+                    new \DateTime(datetime: 'March 4 12:34:56 Europe/Unknown');
+                    new \DateTimeImmutable('  America/Argentina/' . 'Unknown 12:34:56');
+                    new \DateTime($flag ? '2025-17-90' : ' 2025-01-01 Europe/Unknown');
+                    new \DateTime('now Europe/Vilnius');
+                    new \DateTimeZone('2025-17-90');
+                    new \DateInterval('2025-17-90');
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 11, 'src/Bad.php '.self::DATE), self::issues($project));
+    }
+
+    public function testCertainArgumentFailuresAndTheirBoundaries(): void
+    {
+        $project = new Project([
+            'src/Bad.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use function explode as splitText;
+                function bad(string $value): void {
+                    splitText(string: $value, separator: '');
+                    chunk_split($value, 0);
+                    \chunk_split(length: -1, string: $value);
+                    random_int(max: 1, min: 10);
+                    random_bytes(0);
+                }
+                CODE,
+            'src/Good.php' => <<<'CODE'
+                <?php
+                namespace Other;
+                function explode(string $a, string $b): void {}
+                function good(string $value, int $max): void {
+                    explode('', $value);
+                    \explode('0', $value);
+                    \explode($value, '');
+                    chunk_split($value);
+                    chunk_split($value, 1);
+                    random_int(1, 1);
+                    random_int(2, $max);
+                    random_bytes(1);
+                    str_split($value, 0);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 5, 'src/Bad.php '.self::ARGUMENT), self::issues($project));
+    }
+
+    public function testOnlyRandomFunctionsAlreadyThrowOnPhpSeven(): void
+    {
+        $project = new Project([
+            'src/Old.php' => <<<'CODE'
+                <?php
+                explode('', 'abc');
+                chunk_split('abc', 0);
+                random_int(10, 1);
+                random_bytes(0);
+                random_int(1, 1);
+                random_bytes(1);
+                CODE,
+        ], self::PRESETS);
+
+        self::assertEqualsCanonicalizing(
+            [
+                'random_int() throws Error because the minimum exceeds the maximum.',
+                'random_bytes() throws Error because the length is less than one.',
+            ],
+            self::messages($project, self::ARGUMENT, '--allow-unsupported-php-version', '--php-version', '7.4', 'analyze'),
+        );
+        self::assertEqualsCanonicalizing(
+            [
+                'explode() throws ValueError because the separator is empty.',
+                'chunk_split() throws ValueError because the length is less than one.',
+                'random_int() throws ValueError because the minimum exceeds the maximum.',
+                'random_bytes() throws ValueError because the length is less than one.',
+            ],
+            self::messages($project, self::ARGUMENT, 'analyze'),
+        );
+    }
+
+    /** @return list<string> */
+    private static function messages(Project $project, string $code, string ...$command): array
+    {
+        $output = implode('', $project->mago(...[...$command, '--reporting-format', 'emacs']));
+        preg_match_all('~ - '.preg_quote($code, '~').': (.*)$~m', $output, $matches);
+
+        return $matches[1];
+    }
+
+    /** @return list<string> */
+    private static function issues(Project $project, ?string $version = null): array
+    {
+        $issues = null === $version ? $project->issues('analyze') : $project->issues('--allow-unsupported-php-version', '--php-version', $version, 'analyze');
+
+        return array_values(array_filter($issues, static fn (string $issue): bool => str_contains($issue, ' symfony-')));
+    }
+}

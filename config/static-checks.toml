@@ -1,0 +1,11 @@
+# Extend after config/mago.toml. For individual checks, copy just the
+# identifiers you want into your project's analyzer.plugins list.
+[analyzer]
+plugins = [
+    "symfony-regex",
+    "symfony-functions",
+    "symfony-generics",
+    "symfony-catches",
+    "symfony-dates",
+    "symfony-arguments",
+]
