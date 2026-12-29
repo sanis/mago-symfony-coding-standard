@@ -6,10 +6,16 @@ namespace Sanis\MagoSymfony;
 
 use Mago\Sdk\Extension;
 use Mago\Sdk\Linter\Rule;
+use Sanis\MagoSymfony\Analysis\CoveredCatch;
+use Sanis\MagoSymfony\Analysis\InvalidArgument;
+use Sanis\MagoSymfony\Analysis\InvalidDate;
+use Sanis\MagoSymfony\Analysis\InvalidRegex;
+use Sanis\MagoSymfony\Analysis\MissingGenerics;
+use Sanis\MagoSymfony\Analysis\UnusedResult;
 use Sanis\MagoSymfony\Rule\HeaderCommentRule;
 
 /**
- * The Symfony coding standard rules Mago does not have itself.
+ * The Symfony coding standard rules and optional analyzer plugins.
  */
 final class SymfonyExtension
 {
@@ -27,6 +33,7 @@ final class SymfonyExtension
             name: 'Symfony coding standard',
             version: self::VERSION,
             linterRules: self::rules($options),
+            analyzerPlugins: [new InvalidRegex(), new UnusedResult(), new MissingGenerics(), new CoveredCatch(), new InvalidDate(), new InvalidArgument()],
         );
     }
 
