@@ -386,6 +386,482 @@ final class StaticChecksTest extends TestCase
         );
     }
 
+    public function testDiscardedCallbacksWithSimpleReturnExpressions(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                namespace Example;
+                use function trim as strip;
+                function discard(string $header, string $prefix, ?string $suffix): void {
+                    array_map(static fn (string $line): string => trim($line), [$header]);
+                    array_filter([$header], static fn (string $line): bool => '' !== $line);
+                    array_map(function (string $line) use ($prefix) { return $prefix.strip($line); }, [$header]);
+                    array_map(fn (string $s) => [$s, 'suffix' => $suffix ?? ''], [$header]);
+                    array_map((fn (int $i) => $i > 0 && !($i % 2) ? (string) ($i / 2) : ''), [4]);
+                    array_reduce([1, 2], static fn (int $sum, int $n): int => $sum + $n * 2, 0);
+                    array_map(fn ($value) => $value, [$header]);
+                    array_map(fn (string $s) => htmlspecialchars(strtolower($s)), [$header]);
+                    array_map(fn (int $i) => abs(-$i), [1]);
+                    array_filter([$header], function ($line) { return true; });
+                    array_filter([new \stdClass()], 'is_object');
+                    array_map(fn ($n) => $n + 1, [1]);
+                    array_map(fn ($x) => $x !== null, [$suffix]);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 13, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testCallbackObjectConversionsDependOnTheReceivingParameter(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                /** @param list<object> $objects */
+                function discard(array $objects, object $item, array $unknown): void {
+                    array_filter([null, new stdClass()], static fn (?object $v): bool => $v !== null);
+                    array_map(fn (string $s, object $v) => $s, ['x'], $objects);
+                    array_map(function (object $v, string $s) { return $s; }, ['k' => $item], ['x']);
+                    array_map(fn ($v) => $v, [$item]);
+                    array_reduce($objects, fn (int $n, object $v) => $n + 1, 0);
+                    array_reduce(initial: $item, callback: fn (object|int $carry, int $v) => $v, array: [1, 2]);
+                    array_any($objects, fn (object $v, int $key) => $v !== null);
+                    array_filter($objects, is_countable(...));
+                    array_map('htmlspecialchars', $unknown);
+                }
+                CODE,
+            'src/Conversions.php' => <<<'CODE'
+                <?php
+                /** @param array<string, Stringable> $items */
+                function convert(array $items, Stringable $item): void {
+                    array_map(fn (object $v, string $s) => $s, [$item], $items);
+                    array_map('trim', ['x'], ['k' => $item]);
+                    array_map(htmlspecialchars(...), [$item]);
+                    array_reduce([1], fn (string $carry, int $v) => $carry, $item);
+                    array_reduce([$item], fn (int $carry, string $v) => $carry, 0);
+                    array_reduce([1, 2], fn (string $carry, int $v) => $item, '');
+                    array_reduce([1, 2], function ($carry, $v) use ($item) { return $item; });
+                    array_reduce([$item], 'max', 0);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 9, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testTemplateBoundsExposeCallbackObjectConversions(): void
+    {
+        $project = new Project([
+            'src/Conversions.php' => <<<'CODE'
+                <?php
+                /**
+                 * @template T of list<Stringable>
+                 * @template U of array<string, Stringable>
+                 * @param T $items
+                 * @param U $named
+                 */
+                function convert(array $items, array $named): void {
+                    array_map('htmlspecialchars', $items);
+                    array_map(trim(...), $named);
+                    array_filter($items, fn (string $s) => $s !== '');
+                    array_reduce($named, function (int $n, string $s) { return $n; }, 0);
+                    array_map('max', ['x'], $items);
+                }
+                CODE,
+            'src/Intersections.php' => <<<'CODE'
+                <?php
+                /**
+                 * @template T
+                 * @param list<T&Stringable> $items
+                 * @param array<string, T&Stringable> $named
+                 * @param T&Stringable $initial
+                 */
+                function convertIntersections(array $items, array $named, $initial): void {
+                    array_map('htmlspecialchars', $items);
+                    array_map(trim(...), $named);
+                    array_filter($items, fn (string $s) => $s !== '');
+                    array_reduce($named, function (int $n, string $s) { return $n; }, 0);
+                    array_reduce(['x'], fn (string $carry, string $s) => $s, $initial);
+                    array_map('max', ['x'], $items);
+                    array_any($named, min(...));
+                    array_map('array_keys', [['x']], [$initial]);
+                }
+                CODE,
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                /**
+                 * @template T of list<Stringable>
+                 * @template U of list<mixed>
+                 * @template V
+                 * @param T $objects
+                 * @param U $unknown
+                 * @param list<V&Stringable> $intersected
+                 */
+                function discard(array $objects, array $unknown, array $intersected): void {
+                    array_filter($objects, 'is_object');
+                    array_map(fn (Stringable $item) => $item, $objects);
+                    array_map('htmlspecialchars', $unknown);
+                    array_reduce($unknown, 'min', 0);
+                    array_filter($intersected, 'is_object');
+                    array_map(fn (Stringable $item) => $item, $intersected);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testLooseCallbackComparisonsCanInvokeStringConversion(): void
+    {
+        $project = new Project([
+            'src/Comparisons.php' => <<<'CODE'
+                <?php
+                function compare(Stringable $item): void {
+                    array_map('max', [$item], ['x']);
+                    array_map(min(...), ['x'], ['y'], [$item]);
+                    array_map('min', [[$item, 'x']]);
+                    array_filter([['x', $item]], max(...));
+                    array_any(['x' => $item], 'max');
+                    array_all(['x' => $item], min(...));
+                    array_find(['x' => $item], 'min');
+                    array_find_key(['x' => $item], max(...));
+                    array_reduce(['x'], min(...), $item);
+                    array_map('array_keys', [['x']], [$item]);
+                    array_map(array_keys(...), [['k' => $item]], ['x'], [false]);
+                    array_map('array_keys', [['x'], ['y']], [$item, $item], [true]);
+                    array_reduce([$item], 'array_keys', ['x']);
+                    array_reduce(initial: [$item], callback: array_keys(...), array: ['x']);
+                    array_find(['x' => [$item]], 'array_keys');
+                }
+                CODE,
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                function discard(Stringable $item): void {
+                    array_map('array_keys', [[$item]]);
+                    array_map(array_keys(...), [[$item]], [$item], [true]);
+                    array_map('array_keys', ['a' => [$item]], ['b' => $item], ['c' => true]);
+                    array_map('array_keys', [['x']], ['x']);
+                    array_map('max', ['x'], ['y']);
+                    array_map('array_values', [[$item]]);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testNestedVariadicCallsCheckEveryArgument(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                array_map(fn (int $n) => max(0, $n), [1]);
+                array_map(function (float $n) { return min(0, $n, 1.5); }, [2.0]);
+                array_map(fn (array $a) => array_merge($a, [42]), [[1]]);
+                array_map(function (array $a) { return array_replace($a, [2], [3]); }, [[1]]);
+                CODE,
+            'src/Skipped.php' => <<<'CODE'
+                <?php
+                array_map(fn (int $n) => max($n), [1]);
+                array_map(fn (int $n) => min(0, $n, '1'), [1]);
+                array_map(fn (array $a) => array_merge($a, [2], 3), [[1]]);
+                array_map(fn (array $a) => array_replace($a, [2], [print 1]), [[1]]);
+                array_map(fn (string $s) => trim(string: $s), ['x']);
+                array_map(fn (int $n = 0) => $n, [1]);
+                array_map(fn (array $a) => array_keys($a, 1, true), [[1]]);
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 4, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testCallbacksWithEffectsOrUncertainOperandsAreSkipped(): void
+    {
+        $project = new Project([
+            'src/Effects.php' => <<<'CODE'
+                <?php
+                namespace Example;
+                function trim(string $s): string { echo $s; return $s; }
+                function run(array $items, object $object, int $n, callable $f): void {
+                    array_map(fn (string $s) => trim($s), ['x']);
+                    array_map(fn ($x) => $f($x), $items);
+                    array_map(fn ($x) => $object->read($x), $items);
+                    array_map(fn ($x) => Reader::read($x), $items);
+                    array_map(fn ($x) => new Reader($x), $items);
+                    array_map(fn ($x) => $object->value, $items);
+                    array_map(fn ($x) => $x[0], $items);
+                    array_map(fn ($x) => $x = 1, $items);
+                    array_map(fn ($x) => ++$x, $items);
+                    array_map(fn ($x) => $x++, $items);
+                    array_map(fn (&$x) => $x, $items);
+                    array_map(fn &($x) => 42, $items);
+                    array_map(function ($x) use (&$n) { return $n; }, $items);
+                    array_map(function ($x) { return; }, $items);
+                    array_map(fn (string $s) => $s, [$object]);
+                    array_map('htmlspecialchars', [$object]);
+                    array_map(fn ($x): string => $object, $items);
+                    array_map(function (&$x) { return $x; }, $items);
+                    array_map(function ($x) { echo $x; return $x; }, $items);
+                    array_map(fn ($x) => yield $x, $items);
+                    array_map(fn ($x) => throw new \Exception(), $items);
+                    array_map(fn ($x) => include $x, $items);
+                    array_map(fn ($x) => print $x, $items);
+                    array_map(fn ($x) => exit($x), $items);
+                    array_map(fn ($x) => (string) $object, $items);
+                    array_map(fn ($x) => ''.$object, $items);
+                    array_map(fn ($x) => (string) $x, $items);
+                    array_map(fn ($x) => $x + 1, $items);
+                    array_map(fn ($x) => $x < 0, $items);
+                    array_map(fn ($x) => [print $x], $items);
+                    array_map(fn ($x) => [$object => $x], $items);
+                    array_map(fn ($x) => $x ? 1 : print $x, $items);
+                    array_map(fn ($x) => $x ?? print $n, $items);
+                    array_map(fn (int $x) => $x / $n, [1]);
+                    array_map(fn (int $x) => $x % $n, [1]);
+                    array_map(fn (int $x) => $x / 0, [1]);
+                    array_map(fn (int $x) => $x % 0, [1]);
+                    array_map(fn ($x) => \trim($object), $items);
+                    array_map(fn ($x) => strlen('a', 'b'), $items);
+                    array_map(fn ($x) => strlen(print $x), $items);
+                    array_map(fn ($x) => array_push($items, $x), $items);
+                    array_map(fn ($x) => explode('', 'x'), $items);
+                    array_map(fn ($x) => sprintf($x), $items);
+                    array_map(fn ($a, $b) => $a, $items);
+                    array_map(fn ($x) => $undefined, $items);
+                    array_map(fn ($x) => $x, ...$items);
+                    array_filter($items, fn ($x) => true, ARRAY_FILTER_USE_KEY);
+                    $result = array_map(fn ($x) => $x, $items);
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame([], self::messages($project, self::UNUSED, 'analyze'));
+    }
+
+    public function testBuiltinCallbacksRequireSafeSignatures(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                array_map('htmlspecialchars', ['x']);
+                array_map('\HTMLENTITIES', ['x'], [3], ['UTF-8'], [true]);
+                array_map(html_entity_decode(...), ['x'], [3], ['UTF-8']);
+                array_map('htmlspecialchars_decode', ['x'], [3]);
+                array_map('urlencode', ['x']);
+                array_map('base64_decode', ['YQ==']);
+                array_map(stripcslashes(...), ['x']);
+                array_filter(['x'], 'is_resource');
+                array_filter([[1]], fn ($v) => is_iterable($v));
+                array_filter([[1]], 'is_countable');
+                array_map('substr', ['abc'], [1]);
+                array_map('array_slice', [[1]], [0], [1], [true]);
+                array_filter([[1]], 'array_is_list');
+                array_map('abs', [-1]);
+                array_map(sqrt(...), [1]);
+                CODE,
+            'src/Skipped.php' => <<<'CODE'
+                <?php
+                array_map('htmlspecialchars', ['x'], [3], ['UTF-8'], [true], [1]);
+                array_map('html_entity_decode', ['x'], [3], ['UTF-8'], [true]);
+                array_map('htmlspecialchars_decode', ['x'], [3], [1]);
+                array_map('substr', ['x']);
+                array_map('array_slice', [[1]]);
+                array_map('abs', [1], [1]);
+                array_map('sprintf', ['%s'], ['x']);
+                array_map('vsprintf', ['%s'], [['x']]);
+                array_map('array_push', [[1]], [1]);
+                array_map('array_shift', [[1]]);
+                array_map('explode', [''], ['x']);
+                array_map('intdiv', [1], [0]);
+                array_map('str_shuffle', ['x']);
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 15, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    #[TestWith(['5.1', 0])]
+    #[TestWith(['5.2.2', 1])]
+    #[TestWith(['5.2.3', 2])]
+    #[TestWith(['5.3', 3])]
+    #[TestWith(['7.0', 3])]
+    #[TestWith(['7.1', 4])]
+    #[TestWith(['7.3', 5])]
+    #[TestWith(['8.0', 5])]
+    #[TestWith(['8.1', 6])]
+    public function testBuiltinCallbackVersions(string $version, int $expected): void
+    {
+        $project = new Project([
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                array_map('htmlspecialchars', array('x'), array(3), array('UTF-8'), array(true));
+                array_map('nl2br', array('x'), array(true));
+                array_map('array_is_list', array(array(1)));
+                array_map('base64_decode', array('YQ=='), array(true));
+                array_filter(array(1), 'is_iterable');
+                array_filter(array(1), 'is_countable');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, $expected, 'src/Calls.php '.self::UNUSED), self::issues($project, $version));
+    }
+
+    public function testBuiltinTemplatesAgainstPhpStanLevelSix(): void
+    {
+        // Mago 1.74 built-ins by PHPStan identifier for raw parameters, returns and properties.
+        $reported = [
+            'AppendIterator',
+            'ArrayAccess',
+            'ArrayIterator',
+            'ArrayObject',
+            'CachingIterator',
+            'CallbackFilterIterator',
+            'DOMNodeList',
+            'Fiber',
+            'FilterIterator',
+            'InfiniteIterator',
+            'IteratorIterator',
+            'LimitIterator',
+            'NoRewindIterator',
+            'OuterIterator',
+            'RecursiveArrayIterator',
+            'RecursiveCallbackFilterIterator',
+            'RecursiveIterator',
+            'RecursiveIteratorIterator',
+            'ReflectionAttribute',
+            'ReflectionClass',
+            'ReflectionEnum',
+            'RegexIterator',
+            'SeekableIterator',
+            'SplDoublyLinkedList',
+            'SplFixedArray',
+            'SplHeap',
+            'SplMaxHeap',
+            'SplMinHeap',
+            'SplObjectStorage',
+            'SplPriorityQueue',
+            'SplQueue',
+            'SplStack',
+            'WeakMap',
+            'WeakReference',
+        ];
+        $skipped = [
+            // No missingType.generics (Traversable has missingType.iterableValue).
+            'Generator',
+            'Iterator',
+            'IteratorAggregate',
+            'Traversable',
+            'DOMNamedNodeMap',
+            'Dom\NodeList',
+            'MongoDB\BSON\Document',
+            'MongoDB\BSON\Iterator',
+            'MongoDB\BSON\PackedArray',
+            'MongoDB\Driver\Cursor',
+            'MongoDB\Driver\CursorInterface',
+            'ParentIterator',
+            'PDOStatement',
+            'RdKafka\Metadata\Collection',
+            'RecursiveCachingIterator',
+            'RecursiveFilterIterator',
+            'RecursiveRegexIterator',
+            'RecursiveTreeIterator',
+            'ReflectionClassConstant',
+            'ReflectionFiber',
+            'ReflectionMethod',
+            'ReflectionObject',
+            'ReflectionProperty',
+            'SensitiveParameterValue',
+        ];
+
+        $files = $expected = [];
+        foreach ([...$reported, ...$skipped] as $index => $name) {
+            $path = 'src/Type'.$index.'.php';
+            $files[$path] = sprintf('<?php interface Contract%d { public function take(\%s $item): \%s; } class Store%d { public \%s $items; }', $index, $name, $name, $index, $name);
+            if (in_array($name, $reported, true)) {
+                array_push($expected, ...array_fill(0, 3, $path.' '.self::GENERICS));
+            }
+        }
+
+        self::assertEqualsCanonicalizing($expected, self::issues(new Project($files, self::PRESETS)));
+    }
+
+    #[TestWith(['5.2', 0])]
+    #[TestWith(['5.3', 3])]
+    #[TestWith(['5.4', 4])]
+    #[TestWith(['7.3', 4])]
+    #[TestWith(['7.4', 5])]
+    #[TestWith(['8.0', 7])]
+    #[TestWith(['8.1', 9])]
+    public function testBuiltinTemplatesRequireTheClassOnTheTarget(string $version, int $expected): void
+    {
+        $project = new Project([
+            'src/Types.php' => <<<'CODE'
+                <?php
+                function take(ArrayObject $items, RegexIterator $regex, ReflectionClass $class, CallbackFilterIterator $filter) {}
+                function later(WeakReference $ref, WeakMap $map, ReflectionAttribute $attribute, Fiber $fiber, ReflectionEnum $enum) {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, $expected, 'src/Types.php '.self::GENERICS), self::issues($project, $version));
+    }
+
+    public function testRawBuiltinTypesInFunctionSignatures(): void
+    {
+        $project = new Project([
+            'src/Functions.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use ArrayObject as Collection;
+                function convert(Collection $items, \ArrayIterator $iterator): \SplObjectStorage { return new \SplObjectStorage(); }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertEqualsCanonicalizing(
+            [
+                'Parameter $items uses ArrayObject without specifying K, V.',
+                'Parameter $iterator uses ArrayIterator without specifying K, V.',
+                'Return type uses SplObjectStorage without specifying O, V.',
+            ],
+            self::messages($project, self::GENERICS, 'analyze'),
+        );
+    }
+
+    public function testBuiltinArgumentsCanComeFromInheritedDocumentation(): void
+    {
+        $project = new Project([
+            'src/Typed.php' => <<<'CODE'
+                <?php
+                namespace App;
+                /** @extends \ArrayObject<int, string> */
+                class Names extends \ArrayObject {}
+                /** @implements \ArrayAccess<int, string> */
+                abstract class Entries implements \ArrayAccess {}
+                interface Reader {
+                    /**
+                     * @param \ArrayIterator<int, string> $items
+                     * @return \SplObjectStorage<object, string>
+                     */
+                    public function read(\ArrayIterator $items): \SplObjectStorage;
+                }
+                abstract class Implementation implements Reader {
+                    /** @var \ArrayObject<int, string> */
+                    public \ArrayObject $items;
+                    abstract public function read(\ArrayIterator $items): \SplObjectStorage;
+                }
+                function take(Names $names, Entries $entries): void {}
+                /**
+                 * @param \ReflectionClass<object> $class
+                 * @param \ReflectionEnum<\UnitEnum> $enum
+                 */
+                function inspect(\ReflectionClass $class, \ReflectionEnum $enum): void {}
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame([], self::issues($project));
+    }
+
     public function testEffectiveTypesAndRequiredTemplatesAcrossFiles(): void
     {
         $project = new Project([

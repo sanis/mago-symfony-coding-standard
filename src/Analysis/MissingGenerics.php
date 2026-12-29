@@ -16,6 +16,7 @@ use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
 use Mago\Sdk\Analyzer\Type\GenericParameterType;
 use Mago\Sdk\Analyzer\Type\NamedObjectType;
+use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Syntax\NodeKind;
@@ -23,6 +24,45 @@ use Mago\Sdk\Syntax\NodeKind;
 final class MissingGenerics implements Plugin, NodeAnalysisHook
 {
     public const CODE = 'missing-arguments';
+
+    // Only stubs also checked as missingType.generics by PHPStan. In
+    // particular, bare Traversable is an iterable-value issue instead.
+    private const BUILTINS = [
+        'appenditerator',
+        'arrayaccess',
+        'arrayiterator',
+        'arrayobject',
+        'cachingiterator',
+        'callbackfilteriterator',
+        'domnodelist',
+        'fiber',
+        'filteriterator',
+        'infiniteiterator',
+        'iteratoriterator',
+        'limititerator',
+        'norewinditerator',
+        'outeriterator',
+        'recursivearrayiterator',
+        'recursivecallbackfilteriterator',
+        'recursiveiterator',
+        'recursiveiteratoriterator',
+        'reflectionattribute',
+        'reflectionclass',
+        'reflectionenum',
+        'regexiterator',
+        'seekableiterator',
+        'spldoublylinkedlist',
+        'splfixedarray',
+        'splheap',
+        'splmaxheap',
+        'splminheap',
+        'splobjectstorage',
+        'splpriorityqueue',
+        'splqueue',
+        'splstack',
+        'weakmap',
+        'weakreference',
+    ];
 
     public function getDefinition(): PluginDefinition
     {
@@ -107,13 +147,14 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
 
         $names = iterator_to_array(self::rawNames($type->type));
         foreach ($context->codebase->getMultipleClassLikes(array_values($names)) as $class) {
-            if (null === $class || [] === $class->templates || $class->flags->contains(MetadataFlags::BUILTIN)) {
+            if (null === $class || [] === $class->templates || ($class->flags->contains(MetadataFlags::BUILTIN) && !self::builtin($class->name, $context->phpVersion))) {
                 continue;
             }
 
+            $reflection = $class->flags->contains(MetadataFlags::BUILTIN) && in_array($class->name, ['reflectionclass', 'reflectionenum'], true);
             $required = [];
             foreach ($class->templates as $template) {
-                if (null === $template->default) {
+                if ($reflection || null === $template->default) {
                     $required[] = $template->name;
                 }
             }
@@ -123,6 +164,21 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
                 $context->report(Level::Warning, self::CODE, Issue::new($message, $type->location->span));
             }
         }
+    }
+
+    private static function builtin(string $name, PHPVersion $version): bool
+    {
+        if (!in_array($name, self::BUILTINS, true)) {
+            return false;
+        }
+
+        return match ($name) {
+            'fiber', 'reflectionenum' => $version->isAtLeast(PHPVersion::fromParts(8, 1)),
+            'weakmap', 'reflectionattribute' => $version->major() >= 8,
+            'weakreference' => $version->isAtLeast(PHPVersion::fromParts(7, 4)),
+            'callbackfilteriterator', 'recursivecallbackfilteriterator' => $version->isAtLeast(PHPVersion::fromParts(5, 4)),
+            default => $version->isAtLeast(PHPVersion::fromParts(5, 3)),
+        };
     }
 
     /**
