@@ -12,6 +12,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
 final class TestAttributes
 {
     public const PREFIX = 'PHPUnit\Framework\Attributes\\';
+    public const DATA_SOURCES = ['DataProvider', 'DataProviderExternal', 'TestWith', 'TestWithJson'];
 
     private function __construct()
     {

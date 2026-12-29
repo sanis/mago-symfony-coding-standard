@@ -115,19 +115,29 @@ final class GlobalFunctionCalls
 
     public function declaresInNamespace(int $index, string ...$functions): bool
     {
-        $names = CurrentFile::declarations($this->tokens);
-        $namespace = $names->namespaceAt($index);
+        $namespace = $this->namespaceAt($index);
         if (null === $namespace) {
             return false;
         }
 
         foreach ($this->declarations as [$at, $declared]) {
-            if (in_array($declared, $functions, true) && 0 === strcasecmp($namespace, (string) $names->namespaceAt($at))) {
+            if (in_array($declared, $functions, true) && 0 === strcasecmp($namespace, (string) $this->namespaceAt($at))) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function namespaceAt(int $index): ?string
+    {
+        foreach ($this->namespaces as [$start, $end, $global]) {
+            if (!$global && $index >= $start && $index <= $end) {
+                return $this->tokens->all[(int) $this->tokens->next($start)]->text;
+            }
+        }
+
+        return null;
     }
 
     private function analyse(): void

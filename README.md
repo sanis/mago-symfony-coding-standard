@@ -126,9 +126,10 @@ conversion of annotations to attributes. It omits five fixers for APIs already
 removed by PHPUnit 9.1. The preset fixes the target versions and removes
 converted annotations. It has no `target` or `keep_annotations` option.
 
-Attributes require PHPUnit 10 or later. For a suite still on PHPUnit 9.1–9.6,
-disable that rule. For a shared library, you can instead exclude just the
-paths that need annotations.
+Attributes require PHPUnit 10 or later. For coverage, `CoversMethod` requires
+PHPUnit 11.1 and `CoversTrait` requires PHPUnit 11.2. If your oldest supported
+runner lacks an attribute the rule would emit, disable the rule or exclude
+the paths that need annotations.
 
 ```toml
 [linter.rules]

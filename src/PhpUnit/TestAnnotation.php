@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\PhpUnit;
 
 use Sanis\MagoSymfony\PhpDoc\Annotation;
+use Sanis\MagoSymfony\PhpDoc\TypeExpression;
 use Sanis\MagoSymfony\Syntax\Declarations;
 
 /**
@@ -15,7 +16,8 @@ final class TestAnnotation
 {
     private const METHOD_ONLY = ['after', 'afterClass', 'before', 'beforeClass', 'dataProvider', 'depends', 'postCondition', 'preCondition', 'runInSeparateProcess', 'test', 'testWith'];
     private const CLASS_ONLY = ['covers', 'large', 'medium', 'runTestsInSeparateProcesses', 'small', 'uses'];
-    private const IDENTIFIER = '[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*';
+    private const BOTH = ['backupGlobals', 'backupStaticAttributes', 'coversNothing', 'doesNotPerformAssertions', 'group', 'preserveGlobalState', 'requires', 'testDox', 'ticket'];
+    private const UNSUPPORTED = ['backupStaticProperties', 'coversDefaultClass', 'excludeGlobalVariableFromBackup', 'excludeStaticPropertyFromBackup', 'runClassInSeparateProcess', 'testdox', 'testWithJson', 'usesDefaultClass'];
 
     public function __construct(
         private readonly Declarations $declarations,
@@ -30,21 +32,16 @@ final class TestAnnotation
     public function convert(Annotation $annotation, bool $class): ?array
     {
         $tag = $annotation->getTagName();
-        if (in_array($tag, $class ? self::METHOD_ONLY : self::CLASS_ONLY, true)) {
+        if (in_array($tag, self::UNSUPPORTED, true) || in_array($tag, $class ? self::METHOD_ONLY : self::CLASS_ONLY, true)) {
             return null;
         }
 
-        $content = trim($annotation->getContent());
-        if (!preg_match('~^(?:/\*\*|\*)\h*@'.preg_quote($tag, '~').'(?=\s|$)\h*(.*)$~sD', $content, $matches)) {
+        if (!in_array($tag, self::BOTH, true) && !in_array($tag, $class ? self::CLASS_ONLY : self::METHOD_ONLY, true)) {
             return [];
         }
 
-        $value = trim($matches[1]);
-        if (str_ends_with($value, '*/')) {
-            $value = rtrim(substr($value, 0, -2));
-        }
-
-        if (in_array($tag, ['coversDefaultClass', 'testdox', 'testWithJson', 'runClassInSeparateProcess'], true)) {
+        $value = self::value($annotation);
+        if (null === $value) {
             return null;
         }
 
@@ -52,24 +49,31 @@ final class TestAnnotation
             return self::testWith((string) preg_replace('/^\*\h*/', '', $value));
         }
 
-        if (preg_match('/\R|\h@[\w-]+/', $value)) {
+        if (preg_match('/\R|\h@[\w-]+/', $value) || 'group' === $tag && in_array(strtolower($value), ['small', 'medium', 'large'], true)) {
             return null;
         }
 
         $attribute = match ($tag) {
-            'after', 'afterClass', 'before', 'beforeClass', 'coversNothing', 'doesNotPerformAssertions', 'large', 'medium', 'runInSeparateProcess', 'runTestsInSeparateProcesses', 'small', 'test', 'preCondition', 'postCondition' => '' === $value ? ucfirst($tag) : null,
             'group', 'ticket', 'testDox' => '' === $value ? null : ucfirst($tag).'('.self::quote($value).')',
             'backupGlobals', 'backupStaticAttributes', 'preserveGlobalState' => self::toggle($tag, $value),
             'covers', 'uses', 'dataProvider', 'depends' => $this->reference($tag, $value),
             'requires' => $this->requires($value),
-            default => '',
+            default => '' === $value ? ucfirst($tag) : null,
         };
 
-        if (null === $attribute) {
+        return null === $attribute ? null : [$attribute];
+    }
+
+    public static function value(Annotation $annotation): ?string
+    {
+        $content = trim($annotation->getContent());
+        if (!preg_match('~^(?:/\*\*|\*)\h*@'.preg_quote($annotation->getTagName(), '~').'(?=\s|$)\h*(.*)$~sD', $content, $matches)) {
             return null;
         }
 
-        return '' === $attribute ? [] : [$attribute];
+        $value = trim($matches[1]);
+
+        return str_ends_with($value, '*/') ? rtrim(substr($value, 0, -2)) : $value;
     }
 
     private static function quote(string $value): string
@@ -130,7 +134,7 @@ final class TestAnnotation
             $method = substr($method, 0, -2);
         }
 
-        if (!preg_match('/^'.self::IDENTIFIER.'$/D', $method)) {
+        if (!preg_match('/^'.TypeExpression::REGEX_IDENTIFIER.'$/D', $method) || 'depends' === $tag && TestMethods::camelCase($method) !== $method) {
             return null;
         }
 
@@ -162,7 +166,7 @@ final class TestAnnotation
     {
         $parts = explode('\\', str_starts_with($name, '\\') ? substr($name, 1) : $name);
         foreach ($parts as $part) {
-            if (!preg_match('/^'.self::IDENTIFIER.'$/D', $part)) {
+            if (!preg_match('/^'.TypeExpression::REGEX_IDENTIFIER.'$/D', $part)) {
                 return null;
             }
         }
@@ -202,6 +206,10 @@ final class TestAnnotation
             return ('PHP' === $kind ? 'RequiresPhp' : 'RequiresPhpunit').'('.self::quote($version).')';
         }
 
+        if (in_array($kind, ['extension', 'function'], true) && preg_match('/[<>=!~^]/', $name)) {
+            return null;
+        }
+
         $arg = self::quote($name);
         if ('extension' === $kind) {
             if (null === $extra) {
@@ -226,7 +234,7 @@ final class TestAnnotation
             [$class, $method] = explode('::', $name, 2);
             $constant = $this->classConstant($class);
 
-            return null === $constant || !preg_match('/^'.self::IDENTIFIER.'$/D', $method)
+            return null === $constant || !preg_match('/^'.TypeExpression::REGEX_IDENTIFIER.'$/D', $method)
                 ? null
                 : 'RequiresMethod('.$constant.', '.self::quote($method).')';
         }

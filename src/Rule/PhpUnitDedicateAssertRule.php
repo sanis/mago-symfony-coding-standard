@@ -39,13 +39,13 @@ final class PhpUnitDedicateAssertRule extends AbstractTokenRule implements OptIn
 
     private const ASSERTIONS = [
         'array_key_exists' => ['assertArrayHasKey', 'assertArrayNotHasKey'],
-        'file_exists' => ['assertFileExists', 'assertFileNotExists'],
-        'is_dir' => ['assertDirectoryExists', 'assertDirectoryNotExists'],
+        'file_exists' => ['assertFileExists', 'assertFileDoesNotExist'],
+        'is_dir' => ['assertDirectoryExists', 'assertDirectoryDoesNotExist'],
         'is_infinite' => ['assertInfinite', 'assertFinite'],
         'is_nan' => ['assertNan', null],
         'is_null' => ['assertNull', 'assertNotNull'],
-        'is_readable' => ['assertIsReadable', 'assertNotIsReadable'],
-        'is_writable' => ['assertIsWritable', 'assertNotIsWritable'],
+        'is_readable' => ['assertIsReadable', 'assertIsNotReadable'],
+        'is_writable' => ['assertIsWritable', 'assertIsNotWritable'],
         'str_ends_with' => ['assertStringEndsWith', 'assertStringEndsNotWith'],
         'str_starts_with' => ['assertStringStartsWith', 'assertStringStartsNotWith'],
     ];
@@ -80,7 +80,7 @@ final class PhpUnitDedicateAssertRule extends AbstractTokenRule implements OptIn
                 continue;
             }
 
-            $calls ??= array_column(GlobalFunctionCalls::of($file->contents)->all(), null, 'name');
+            $calls ??= self::builtins(GlobalFunctionCalls::of($file->contents));
             $rewrite = match ($name) {
                 'asserttrue', 'assertfalse' => $this->predicate($tokens, $index, $first, 'asserttrue' === $name, $calls[$first] ?? null),
                 'assertsame', 'assertequals', 'assertnotsame', 'assertnotequals' => $this->countAssertion($tokens, $index, $first, str_contains($name, 'not'), $calls),
@@ -90,6 +90,21 @@ final class PhpUnitDedicateAssertRule extends AbstractTokenRule implements OptIn
                 yield $index => $rewrite;
             }
         }
+    }
+
+    /** @return array<int, FunctionCall> */
+    private static function builtins(GlobalFunctionCalls $calls): array
+    {
+        $builtins = [];
+        foreach ($calls->named('count', 'sizeof', ...array_keys(self::TYPES), ...array_keys(self::ASSERTIONS)) as $call) {
+            if ($calls->declaresGlobally($call->function) || !$call->qualified && $calls->declaresInNamespace($call->name, $call->function)) {
+                continue;
+            }
+
+            $builtins[$call->name] = $call;
+        }
+
+        return $builtins;
     }
 
     /** @param array<int, FunctionCall> $calls */

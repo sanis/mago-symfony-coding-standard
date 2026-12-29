@@ -5,7 +5,8 @@
 #     "vendor/sanis/mago-symfony-coding-standard/config/phpunit-migration.toml",
 # ]
 #
-# Attributes require PHPUnit 10 or later. Below that, override in [linter.rules]:
+# Attributes require PHPUnit 10 or later. CoversMethod requires PHPUnit 11.1
+# and CoversTrait requires PHPUnit 11.2. If needed, disable in [linter.rules]:
 # "symfony/php_unit_attributes" = { enabled = false }
 #
 # Five fixers target APIs already removed by PHPUnit 9.1 and are omitted:

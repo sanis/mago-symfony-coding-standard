@@ -82,6 +82,7 @@ final class CaseSet
                     }
 
                     $expected = $this->oracle->fix('php_unit_dedicate_assert_internal_type', $expected, $upstream->file);
+                    $expected = $this->oracle->fix('php_unit_assert_new_names', $expected, $upstream->file);
                     $asSymfony = false;
                 }
             } catch (\Throwable) {

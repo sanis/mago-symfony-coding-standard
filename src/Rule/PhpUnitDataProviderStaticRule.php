@@ -7,7 +7,9 @@ namespace Sanis\MagoSymfony\Rule;
 use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
+use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\PhpDoc\TypeExpression;
+use Sanis\MagoSymfony\PhpUnit\TestAnnotation;
 use Sanis\MagoSymfony\PhpUnit\TestAttributes;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\PhpUnit\TestMethods;
@@ -64,14 +66,8 @@ final class PhpUnitDataProviderStaticRule extends AbstractTokenRule implements O
     /** @return iterable<string> */
     private function providers(Tokens $tokens, SourceFile $file, ClassMember $method): iterable
     {
-        $doc = TestClasses::docBlock($tokens, $method->first);
-        if (null !== $doc) {
-            preg_match_all('/@dataProvider\h+('.TypeExpression::REGEX_IDENTIFIER.')(?:\(\))?(?=\s|\*\/|$)/', $tokens->all[$doc]->text, $matches);
-
-            yield from $matches[1];
-        }
-
-        foreach (TestAttributes::between($tokens, $file, $method->first, $method->keyword) as $index => $attribute) {
+        $attributes = iterator_to_array(TestAttributes::between($tokens, $file, $method->first, $method->keyword));
+        foreach ($attributes as $index => $attribute) {
             $open = $tokens->next($index);
             if ('DataProvider' !== $attribute || !$tokens->is($open, '(')) {
                 continue;
@@ -80,6 +76,18 @@ final class PhpUnitDataProviderStaticRule extends AbstractTokenRule implements O
             $argument = (int) $tokens->next((int) $open);
             if ($tokens->is($argument, T_CONSTANT_ENCAPSED_STRING) && $tokens->is($tokens->next($argument), ')')) {
                 yield substr($tokens->all[$argument]->text, 1, -1);
+            }
+        }
+
+        $doc = TestClasses::docBlock($tokens, $method->first);
+        if (null === $doc || [] !== array_intersect($attributes, TestAttributes::DATA_SOURCES)) {
+            return;
+        }
+
+        $block = new DocBlock($tokens->all[$doc]->text);
+        foreach ($block->getAnnotationsOfType(['dataProvider']) as $annotation) {
+            if (preg_match('/^('.TypeExpression::REGEX_IDENTIFIER.')(?:\(\))?$/D', (string) TestAnnotation::value($annotation), $matches)) {
+                yield $matches[1];
             }
         }
     }

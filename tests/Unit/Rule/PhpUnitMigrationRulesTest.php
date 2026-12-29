@@ -80,8 +80,9 @@ final class PhpUnitMigrationRulesTest extends TestCase
                  * @dataProvider rows
                  * @dataProvider Other::more
                  */
-                #[\PHPUnit\Framework\Attributes\DataProviderExternal(Other::class, 'extra')]
                 public function testFoo() {}
+                #[\PHPUnit\Framework\Attributes\DataProviderExternal(Other::class, 'extra')]
+                public function testBar() {}
                 public function rows() { return $this->data; }
                 public function more() {}
                 public function extra() {}
@@ -89,6 +90,81 @@ final class PhpUnitMigrationRulesTest extends TestCase
             PHP;
         $passes = $this->workspace->passes($source, '8.3', ['symfony/php_unit_data_provider_static']);
         self::assertSame([str_replace('public function rows', 'public static function rows', $source)], $passes);
+    }
+
+    public function testExistingDataSourcesTakePrecedenceOverAnnotations(): void
+    {
+        $sources = [];
+        foreach (["DataProvider('active')", "DataProviderExternal(Other::class, 'active')", 'TestWith([1])', "TestWithJson('[1]')"] as $attribute) {
+            foreach (['@dataProvider legacy', '@dataProvider Other::legacy', '@testWith [2]'] as $annotation) {
+                if ('TestWith([1])' === $attribute && '@testWith [2]' === $annotation) {
+                    continue;
+                }
+
+                $sources[] = <<<PHP
+                    <?php
+                    use PHPUnit\Framework\Attributes as A;
+                    class FooTest extends TestCase {
+                        /**
+                         * @group example
+                         * {$annotation}
+                         */
+                        #[A\\{$attribute}]
+                        public function testFoo() {}
+                        public function legacy() {}
+                    }
+                    PHP;
+            }
+        }
+
+        self::assertSame(array_fill_keys(array_keys($sources), 0), $this->workspace->report($sources, '8.3', ['symfony/php_unit_attributes', 'symfony/php_unit_data_provider_static']));
+    }
+
+    public function testOnlyActiveAndCompleteLocalProviderReferencesBecomeStatic(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                /** @testWith ["@dataProvider rows in text"] */
+                public function testJson() {}
+                /** Example @dataProvider rows */
+                public function testDescription() {}
+                /** @dataProvider rows extra */
+                public function testIncomplete() {}
+                /** @dataProvider rows */
+                #[\PHPUnit\Framework\Attributes\DataProvider('active')]
+                public function testAttribute() {}
+                /** @dataProvider values() */
+                public function testLocal() {}
+                public function rows() { return $this->data; }
+                public function active() {}
+                public function values() {}
+            }
+            PHP;
+        $expected = str_replace(['function active', 'function values'], ['static function active', 'static function values'], $source);
+        self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_data_provider_static']));
+    }
+
+    public function testDependenciesFollowMethodCasingBeforeConversion(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                public function test_one_a() {}
+                /** @depends test_one_a */
+                public function testConsumer() {}
+                /** @depends clone FooTest::test_one_a */
+                public function testClone() {}
+                /** @depends shallowClone test_one_a */
+                public function testShallowClone() {}
+            }
+            PHP;
+        $passes = $this->workspace->passes($source, '8.3', ['symfony/php_unit_method_casing', 'symfony/php_unit_attributes']);
+        self::assertCount(2, $passes);
+        self::assertSame(str_replace('test_one_a', 'testOneA', $source), $passes[0]);
+        self::assertStringContainsString("Depends('testOneA')", $passes[1]);
+        self::assertStringContainsString("DependsExternalUsingDeepClone(FooTest::class, 'testOneA')", $passes[1]);
+        self::assertStringContainsString("DependsUsingShallowClone('testOneA')", $passes[1]);
     }
 
     public function testAssertionsReachTheirFinalNames(): void
@@ -99,17 +175,53 @@ final class PhpUnitMigrationRulesTest extends TestCase
                 public function testFoo() {
                     $this->assertSame(true, is_null($a));
                     static::assertFalse(file_exists($file));
+                    self::assertFalse(is_dir($dir));
+                    self::assertFalse(is_readable($file));
+                    self::assertFalse(is_writable($file));
                     self::assertFalse(is_long($n));
                     self::assertSame(1, \count($items));
                 }
             }
             PHP;
-        $passes = $this->workspace->passes($source, '8.3', ['symfony/php_unit_construct', 'symfony/php_unit_dedicate_assert', 'symfony/php_unit_assert_new_names']);
+        $passes = $this->workspace->passes($source, '8.3', ['symfony/php_unit_construct', 'symfony/php_unit_dedicate_assert']);
         self::assertCount(2, $passes);
+        self::assertStringContainsString('static::assertFileDoesNotExist($file)', $passes[0]);
+        self::assertStringContainsString('self::assertDirectoryDoesNotExist($dir)', $passes[0]);
+        self::assertStringContainsString('self::assertIsNotReadable($file)', $passes[0]);
+        self::assertStringContainsString('self::assertIsNotWritable($file)', $passes[0]);
         self::assertStringContainsString('self::assertIsNotInt($n)', $passes[0]);
         self::assertStringContainsString('self::assertCount(1, $items)', $passes[0]);
         self::assertStringContainsString('$this->assertNull($a)', $passes[1]);
-        self::assertStringContainsString('static::assertFileDoesNotExist($file)', $passes[1]);
+    }
+
+    public function testDedicatedAssertionsSkipUserFunctionsAcrossNamespaceBlocks(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            namespace {
+                function is_real($value) { return is_int($value); }
+                function is_boolean($value) { return $value === 1; }
+            }
+            namespace App {
+                function file_exists($value) { return false; }
+                function count($items) { return 1; }
+                function sizeof($items) { return 2; }
+            }
+            namespace App {
+                class FooTest extends TestCase {
+                    public function testFoo() {
+                        self::assertTrue(is_real(1));
+                        self::assertTrue(\is_boolean(1));
+                        self::assertFalse(file_exists($path));
+                        self::assertSame(1, count($items));
+                        self::assertNotEquals(3, sizeof($items));
+                        self::assertSame(2, \count($items));
+                    }
+                }
+            }
+            PHP;
+        $expected = str_replace('assertSame(2, \count($items))', 'assertCount(2, $items)', $source);
+        self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_dedicate_assert']));
     }
 
     public function testUnsupportedArgumentsAndNestedClassesAreLeftAlone(): void
@@ -132,6 +244,46 @@ final class PhpUnitMigrationRulesTest extends TestCase
             }
             PHP;
         self::assertSame([0], $this->workspace->report([$source], '8.3', ['symfony/php_unit_dedicate_assert', 'symfony/php_unit_assert_new_names']));
+    }
+
+    public function testMultilineParamSurvivesProviderConversion(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                /**
+                 * @param array{
+                 *     id: int,
+                 * } $row
+                 * @dataProvider rows
+                 */
+                public function testFoo($row) {}
+            }
+            PHP;
+        $expected = str_replace("     * @dataProvider rows\n     */", "     */\n    #[\\PHPUnit\\Framework\\Attributes\\DataProvider('rows')]", $source);
+        self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_attributes']));
+    }
+
+    public function testUnsupportedMetadataPreventsPartialConversionOnClassesAndMethods(): void
+    {
+        $sources = [];
+        foreach ([
+            '@backupStaticProperties enabled',
+            '@usesDefaultClass Example',
+            '@excludeGlobalVariableFromBackup state',
+            '@excludeStaticPropertyFromBackup Example::$state',
+            '@requires extension redis>=5.0',
+            '@requires extension redis< 6.0',
+            '@group small',
+            '@group MeDiUm',
+            '@group LARGE',
+        ] as $tag) {
+            $block = "/**\n * @group example\n * {$tag}\n */";
+            $sources[] = "<?php {$block} class FooTest extends TestCase {}";
+            $sources[] = "<?php class FooTest extends TestCase { {$block} public function testFoo() {} }";
+        }
+
+        self::assertSame(array_fill_keys(array_keys($sources), 0), $this->workspace->report($sources, '8.3', ['symfony/php_unit_attributes']));
     }
 
     public function testAmbiguousOrMalformedMetadataStaysIntact(): void

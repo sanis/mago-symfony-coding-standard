@@ -13,6 +13,7 @@ use Sanis\MagoSymfony\PhpUnit\TestAttributes;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\PhpUnit\TestMethods;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
+use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Rewrite;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -36,19 +37,20 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
 
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
+        $declarations = CurrentFile::declarations($tokens);
         foreach (TestClasses::of($tokens) as $class) {
             if (null !== $class->name) {
-                yield from $this->convert($tokens, $file, $class->keyword, $class->keyword);
+                yield from $this->convert($tokens, $file, $declarations, $class->keyword, $class->keyword);
             }
 
             foreach (array_reverse(TestMethods::of($class)) as $method) {
-                yield from $this->convert($tokens, $file, $method->first, $method->keyword);
+                yield from $this->convert($tokens, $file, $declarations, $method->first, $method->keyword);
             }
         }
     }
 
     /** @return iterable<int, Rewrite> */
-    private function convert(Tokens $tokens, SourceFile $file, int $first, int $keyword): iterable
+    private function convert(Tokens $tokens, SourceFile $file, Declarations $declarations, int $first, int $keyword): iterable
     {
         $index = TestClasses::docBlock($tokens, $first);
         // An attribute inserted after a class modifier would not parse.
@@ -58,8 +60,9 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
 
         $block = new DocBlock($tokens->all[$index]->text);
         $class = $tokens->is($keyword, T_CLASS);
-        $converter = new TestAnnotation(CurrentFile::declarations($tokens), $index);
-        $present = array_fill_keys(iterator_to_array(TestAttributes::between($tokens, $file, $index + 1, $keyword)), true);
+        $converter = new TestAnnotation($declarations, $index);
+        $present = iterator_to_array(TestAttributes::between($tokens, $file, $index + 1, $keyword));
+        $sources = array_intersect($present, TestAttributes::DATA_SOURCES);
         $space = $tokens->is($index + 1, T_WHITESPACE) ? $tokens->all[$index + 1]->text : ' ';
         $attributes = '';
         $added = [];
@@ -77,14 +80,24 @@ final class PhpUnitAttributesRule extends AbstractTokenRule implements OptInRule
 
             foreach ($converted as $attribute) {
                 $name = explode('(', $attribute, 2)[0];
-                if (!isset($present[$name]) && !('TestWithJson' === $name && isset($present['TestWith']))) {
-                    if (isset($added[$name]) && !self::repeatable($name)) {
-                        return;
-                    }
-
-                    $added[$name] = true;
-                    $attributes .= $space.'#[\\'.TestAttributes::PREFIX.$attribute.']';
+                if ('TestWithJson' === $name && in_array('TestWith', $sources, true)) {
+                    continue;
                 }
+
+                if ([] !== $sources && in_array($name, TestAttributes::DATA_SOURCES, true)) {
+                    return;
+                }
+
+                if (in_array($name, $present, true)) {
+                    continue;
+                }
+
+                if (isset($added[$name]) && !self::repeatable($name)) {
+                    return;
+                }
+
+                $added[$name] = true;
+                $attributes .= $space.'#[\\'.TestAttributes::PREFIX.$attribute.']';
             }
 
             $annotation->remove();

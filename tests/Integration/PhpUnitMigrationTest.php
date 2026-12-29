@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Integration;
 
+use PhpCsFixer\Tests\Fixer\PhpUnit\PhpUnitAssertNewNamesFixerTest;
 use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
@@ -80,8 +81,13 @@ final class PhpUnitMigrationTest extends TestCase
     {
         $inputs = new Inputs(['list_syntax', 'php_unit_assert_new_names']);
         self::assertSame(['php-migration', 'phpunit-migration'], $inputs->presets);
-        foreach ($inputs->ofRule as $sources) {
-            self::assertContains(reset($sources), $inputs->common);
+        $examples = [
+            'list_syntax' => '<?php $a = list($a, $b) = $a; [$b] = $a;',
+            'php_unit_assert_new_names' => iterator_to_array(PhpUnitAssertNewNamesFixerTest::provideFixCases())[0][1],
+        ];
+        foreach ($examples as $rule => $source) {
+            self::assertContains($source, $inputs->ofRule[$rule]);
+            self::assertContains($source, $inputs->common);
         }
     }
 }
