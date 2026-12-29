@@ -39,7 +39,18 @@ final class PreserveHeader implements Rule
         $this->rule->lint($inner);
         foreach ($inner->issues as $issue) {
             foreach ($issue->edits as $edit) {
-                if ($header->contains($edit->span) && $edit->newText !== $context->file->getText($edit->span)) {
+                if (!$header->contains($edit->span)) {
+                    continue;
+                }
+
+                $before = $context->file->getText($edit->span);
+                $after = $edit->newText;
+                if ($edit->span->end === $header->end) {
+                    $before = rtrim($before, " \t");
+                    $after = rtrim($after, " \t");
+                }
+
+                if ($before !== $after) {
                     continue 2;
                 }
             }

@@ -6,9 +6,6 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\CurrentFile;
-use Sanis\MagoSymfony\PhpDoc\DocBlock;
-use Sanis\MagoSymfony\PhpDoc\Line;
-use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\PhpUnit\TestMethods;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
@@ -180,23 +177,10 @@ final class PhpUnitMethodCasingRule extends AbstractTokenRule
      */
     private static function updateDepends(string $docBlock, \Closure $declared, array $own, bool $follows): string
     {
-        $update = static function (array $matches) use ($declared, $own, $follows): string {
-            // `Other::method` names no method of this class.
-            preg_match('/^(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?([a-zA-Z0-9_\x80-\xff]*)/', $matches[2], $named);
-            [$qualifier, $name] = [$named[1] ?? '', $named[2] ?? ''];
+        return TestMethods::updateDepends($docBlock, static function (string $qualifier, string $name) use ($declared, $own, $follows): string {
             $new = '' === $qualifier || isset($own[strtolower($qualifier)]) ? $declared($name) : null;
-            if (null === $new ? !$follows : $new === $name) {
-                return $matches[0];
-            }
 
-            return $matches[1].TestMethods::camelCase($matches[2]).$matches[3];
-        };
-
-        return implode('', array_map(
-            static fn (Line $line): string => str_contains($line->content, '@depends')
-                ? Preg::replaceCallback('/(@depends\h+(?:!?(?:clone|shallowClone)\h+)?)(.+)(\b)/', $update, $line->content)
-                : $line->content,
-            (new DocBlock($docBlock))->getLines(),
-        ));
+            return $new ?? ($follows ? TestMethods::camelCase($name) : $name);
+        });
     }
 }

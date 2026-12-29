@@ -95,12 +95,29 @@ final class HeaderCommentRuleTest extends TestCase
         self::assertSame($source, $mago->fix($source, '8.3', $rules));
     }
 
-    public function testEmptyDocblockRemovalKeepsTheHeaderSpacing(): void
+    #[TestWith(["\n", '', 'both'])]
+    #[TestWith(["\n", '    ', 'both'])]
+    #[TestWith(["\r\n", "\t", 'top'])]
+    public function testEmptyDocblockRemovalKeepsTheHeaderSpacing(string $newline, string $indent, string $separate): void
     {
-        $mago = new MagoWorkspace(environment: ['SYMFONY_CS_HEADER_COMMENT_HEADER' => 'Acme']);
-        $header = "<?php\n\n/*\n * Acme\n */\n\n";
+        $mago = new MagoWorkspace(environment: [
+            'SYMFONY_CS_HEADER_COMMENT_HEADER' => 'Acme',
+            'SYMFONY_CS_HEADER_COMMENT_SEPARATE' => $separate,
+        ]);
+        $header = str_replace("\n", $newline, "<?php\n\n/*\n * Acme\n */\n").('both' === $separate ? $newline : '');
         $rules = ['symfony/header_comment', 'symfony/no_empty_phpdoc'];
-        self::assertSame([$header.'class Foo {}'], $mago->fix([$header."/** */\nclass Foo {}"], '8.3', $rules));
+        self::assertSame([$header.'class Foo {}'], $mago->fix([$header.$indent.'/** */'.$newline.'class Foo {}'], '8.3', $rules));
+    }
+
+    public function testAnIndentedDeclarationKeepsTheBlankLineAfterTheHeader(): void
+    {
+        $mago = new MagoWorkspace(environment: [
+            'SYMFONY_CS_HEADER_COMMENT_HEADER' => 'Acme',
+            'SYMFONY_CS_HEADER_COMMENT_COMMENT_TYPE' => 'PHPDoc',
+        ]);
+        $source = ["<?php\n\ndeclare(strict_types=1);\n\n/**\n * Acme\n */\n\n    class Foo {}"];
+        $rules = ['symfony/header_comment', 'symfony/no_blank_lines_after_phpdoc'];
+        self::assertSame([0], $mago->report($source, '8.3', $rules));
     }
 
     public function testOnlyPhpAloneOrWithAShebangGetsBothFixes(): void

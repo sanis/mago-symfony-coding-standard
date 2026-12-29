@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Rule;
 use Mago\Sdk\Span;
 use Mago\Sdk\Syntax\SourceFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
+use Sanis\MagoSymfony\Options;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
 use Sanis\MagoSymfony\Syntax\Rewrite;
@@ -27,6 +28,13 @@ final class HeaderCommentRule extends AbstractTokenRule implements OptInRuleInte
         private readonly string $location = 'after_declare_strict',
         private readonly string $separate = 'both',
     ) {
+        Options::validateHeader([
+            'header' => $header,
+            'validator' => $validator,
+            'commentType' => $commentType,
+            'location' => $location,
+            'separate' => $separate,
+        ]);
         $this->headers = new \WeakMap();
         $lines = explode("\n", str_replace("\r", '', $header));
         $body = array_map(static fn (string $line): string => rtrim(' * '.$line), $lines);

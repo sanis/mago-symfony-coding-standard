@@ -202,14 +202,19 @@ final class TestMethods
         return 'test'.ucfirst($name);
     }
 
-    /** The name `php_unit_method_casing` gives a method, or a `Class::method`. */
     public static function camelCase(string $name): string
     {
-        $parts = explode('::', $name);
-        $last = array_pop($parts);
-        $parts[] = lcfirst(str_replace('_', '', ucwords($last, '_')));
+        return lcfirst(str_replace('_', '', ucwords($name, '_')));
+    }
 
-        return implode('::', $parts);
+    /** @param \Closure(string, string): string $rename */
+    public static function updateDepends(string $docBlock, \Closure $rename): string
+    {
+        return preg_replace_callback(
+            '~(*ANYCRLF)^\h*(?:(?:/\*\*|\*)\h*)?(?:@test\h+)?@depends\h+(?:!?(?:clone|shallowClone)\h+)?+(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?\K[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*(?=\s|\*/|$)~mi',
+            static fn (array $matches): string => $rename($matches[1] ?? '', $matches[0]),
+            $docBlock,
+        ) ?? $docBlock;
     }
 
     /** Whether a method may be renamed so: neither name is one PHP keeps for itself (`__…`), and the new one is valid. */

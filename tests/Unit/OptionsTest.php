@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Options;
 use Sanis\MagoSymfony\Rule\HeaderCommentRule;
 use Sanis\MagoSymfony\Rule\NoSuperfluousPhpdocTagsRule;
+use Sanis\MagoSymfony\SymfonyExtension;
 
 final class OptionsTest extends TestCase
 {
@@ -51,6 +52,30 @@ final class OptionsTest extends TestCase
             ],
             $arguments,
         );
+    }
+
+    #[TestWith(['header', '/** Company */', 'cannot contain'])]
+    #[TestWith(['header', "Company *\r/", 'cannot contain'])]
+    #[TestWith(['validator', '/[/', 'valid regular expression'])]
+    #[TestWith(['commentType', 'phpdoc', 'takes one of'])]
+    #[TestWith(['location', 'after_declare', 'takes one of'])]
+    #[TestWith(['separate', 'left', 'takes one of'])]
+    public function testTheExtensionRejectsInvalidHeaderArguments(string $parameter, string $value, string $message): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+        SymfonyExtension::create([HeaderCommentRule::class => [$parameter => $value] + ['header' => 'Acme']]);
+    }
+
+    /** @param array<string, string> $arguments */
+    #[TestWith([[], 0])]
+    #[TestWith([['header' => " \t\n"], 0])]
+    #[TestWith([['header' => 'Acme'], 1])]
+    public function testOnlyNonblankTextRegistersTheHeaderRule(array $arguments, int $count): void
+    {
+        $rules = SymfonyExtension::rules([HeaderCommentRule::class => $arguments]);
+        $headers = array_filter($rules, static fn (object $rule): bool => 'symfony/header_comment' === $rule->getDefinition()->code);
+        self::assertCount($count, $headers);
     }
 
     #[TestWith(['SYMFONY_CS_HEADER_COMMENT_HEADER', 'end */', 'cannot contain'])]

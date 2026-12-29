@@ -39,7 +39,7 @@ final class Options
     {
         $options = [];
         foreach ($environment as $variable => $value) {
-            if (!str_starts_with((string) $variable, self::PREFIX)) {
+            if (!is_string($variable) || !str_starts_with($variable, self::PREFIX)) {
                 continue;
             }
 
@@ -47,30 +47,46 @@ final class Options
                 throw new \InvalidArgumentException(sprintf('Unknown option "%s". The options are: %s.', $variable, implode(', ', array_keys(self::VARIABLES))));
             }
 
-            [$rule, $parameter, $type] = self::VARIABLES[$variable];
-            if ('bool' === $type && 'true' !== $value && 'false' !== $value) {
-                throw new \InvalidArgumentException(sprintf('The option "%s" takes "true" or "false", not "%s".', $variable, $value));
-            }
-
-            if (is_array($type) && !in_array($value, $type, true)) {
-                throw new \InvalidArgumentException(sprintf('The option "%s" takes one of "%s".', $variable, implode('", "', $type)));
-            }
-
-            if ('regex' === $type) {
-                try {
-                    Preg::matchOrFail($value, '');
-                } catch (\RuntimeException $error) {
-                    throw new \InvalidArgumentException(sprintf('The option "%s" requires a valid regular expression.', $variable), previous: $error);
-                }
-            }
-
-            if ('text' === $type && str_contains(str_replace("\r", '', $value), '*/')) {
-                throw new \InvalidArgumentException(sprintf('The option "%s" cannot contain "*/".', $variable));
-            }
-
-            $options[$rule][$parameter] = 'bool' === $type ? 'true' === $value : $value;
+            [$rule, $parameter] = self::VARIABLES[$variable];
+            $options[$rule][$parameter] = self::value($variable, $value);
         }
 
         return $options;
+    }
+
+    /** @param array<string, string|null> $arguments */
+    public static function validateHeader(array $arguments): void
+    {
+        foreach (self::VARIABLES as $variable => [$rule, $parameter]) {
+            if (HeaderCommentRule::class === $rule && isset($arguments[$parameter])) {
+                self::value($variable, $arguments[$parameter]);
+            }
+        }
+    }
+
+    private static function value(string $variable, string $value): bool|string
+    {
+        $type = self::VARIABLES[$variable][2];
+        if ('bool' === $type && 'true' !== $value && 'false' !== $value) {
+            throw new \InvalidArgumentException(sprintf('The option "%s" takes "true" or "false", not "%s".', $variable, $value));
+        }
+
+        if (is_array($type) && !in_array($value, $type, true)) {
+            throw new \InvalidArgumentException(sprintf('The option "%s" takes one of "%s".', $variable, implode('", "', $type)));
+        }
+
+        if ('regex' === $type) {
+            try {
+                Preg::matchOrFail($value, '');
+            } catch (\RuntimeException $error) {
+                throw new \InvalidArgumentException(sprintf('The option "%s" requires a valid regular expression.', $variable), previous: $error);
+            }
+        }
+
+        if ('text' === $type && str_contains(str_replace("\r", '', $value), '*/')) {
+            throw new \InvalidArgumentException(sprintf('The option "%s" cannot contain "*/".', $variable));
+        }
+
+        return 'bool' === $type ? 'true' === $value : $value;
     }
 }
