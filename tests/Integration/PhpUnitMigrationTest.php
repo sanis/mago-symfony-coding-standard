@@ -55,6 +55,25 @@ final class PhpUnitMigrationTest extends TestCase
         self::assertStringContainsString('self::assertRegExp(', $safe);
     }
 
+    public function testWithoutThePresetPhpdocCleanupStillPrecedesMethodCasing(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                public function test_one(): void {}
+                /**
+                 * @depends test_one
+                 * @return void
+                 */
+                public function testConsumer(): void {}
+            }
+            PHP;
+        $cleaned = str_replace("     * @return void\n", '', $source);
+        $passes = (new MagoWorkspace())->passes($source, '8.3', ['symfony/php_unit_method_casing', 'symfony/no_superfluous_phpdoc_tags']);
+
+        self::assertSame([$cleaned, str_replace('test_one', 'testOne', $cleaned)], $passes);
+    }
+
     public function testThePresetsSettleAndTheMigratedTestRuns(): void
     {
         $workspace = new MagoWorkspace(preset: 'phpunit-migration');

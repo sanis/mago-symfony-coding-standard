@@ -28,6 +28,8 @@ final class GlobalFunctionCalls
 
     private static ?string $lastCode = null;
 
+    private ?Declarations $names = null;
+
     /** @var list<array{int, int, bool}> first and last token, and whether it is the global namespace */
     private array $namespaces = [];
 
@@ -113,8 +115,9 @@ final class GlobalFunctionCalls
         return false;
     }
 
-    public function declaresInNamespace(Declarations $names, int $index, string ...$functions): bool
+    public function declaresInNamespace(int $index, string ...$functions): bool
     {
+        $names = $this->names ??= CurrentFile::declarations($this->tokens);
         $namespace = $names->namespaceAt($index);
         if (null === $namespace) {
             return false;

@@ -6,7 +6,6 @@ namespace Sanis\MagoSymfony\Rule;
 
 use Mago\Sdk\Reporting\Safety;
 use Mago\Sdk\Syntax\SourceFile;
-use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
 use Sanis\MagoSymfony\PhpUnit\TestClasses;
 use Sanis\MagoSymfony\Syntax\AbstractTokenRule;
@@ -96,10 +95,9 @@ final class PhpUnitDedicateAssertRule extends AbstractTokenRule implements OptIn
     /** @return array<int, FunctionCall> */
     private static function builtins(GlobalFunctionCalls $calls): array
     {
-        $names = CurrentFile::declarations($calls->tokens);
         $builtins = [];
         foreach ($calls->named('count', 'sizeof', ...array_keys(self::TYPES), ...array_keys(self::ASSERTIONS)) as $call) {
-            if ($calls->declaresGlobally($call->function) || !$call->qualified && $calls->declaresInNamespace($names, $call->name, $call->function)) {
+            if ($calls->declaresGlobally($call->function) || !$call->qualified && $calls->declaresInNamespace($call->name, $call->function)) {
                 continue;
             }
 

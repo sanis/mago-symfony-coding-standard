@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Sanis\MagoSymfony\CurrentFile;
 use Sanis\MagoSymfony\OptInRuleInterface;
 use Sanis\MagoSymfony\Syntax\AbstractFunctionCallRule;
 use Sanis\MagoSymfony\Syntax\Arguments;
@@ -33,7 +32,6 @@ final class RandomApiMigrationRule extends AbstractFunctionCallRule implements O
 
     protected function fixes(GlobalFunctionCalls $calls): iterable
     {
-        $names = null;
         foreach ($calls->named('mt_getrandmax', 'mt_rand', 'mt_srand', 'rand') as $call) {
             $count = count($call->arguments);
             $bounds = 0 === $count && 'rand' === $call->function;
@@ -55,8 +53,7 @@ final class RandomApiMigrationRule extends AbstractFunctionCallRule implements O
             }
 
             $functions = $bounds ? [$name, 'getrandmax'] : [$name];
-            $names ??= CurrentFile::declarations($calls->tokens);
-            if ($calls->declaresGlobally($call->function, ...$functions) || !$call->qualified && $calls->declaresInNamespace($names, $call->name, $call->function, ...$functions)) {
+            if ($calls->declaresGlobally($call->function, ...$functions) || !$call->qualified && $calls->declaresInNamespace($call->name, $call->function, ...$functions)) {
                 continue;
             }
 
@@ -68,7 +65,7 @@ final class RandomApiMigrationRule extends AbstractFunctionCallRule implements O
 
                 // NativeFunctionInvocationRule can remove the slash when the
                 // local function is declared in another block of this namespace.
-                if ($call->qualified && $reachesGlobal && $calls->declaresInNamespace($names, $call->name, $function)) {
+                if ($call->qualified && $reachesGlobal && $calls->declaresInNamespace($call->name, $function)) {
                     continue 2;
                 }
             }
