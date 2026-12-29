@@ -30,7 +30,8 @@ final class Inputs
     /** @var array<string, string> what each source is, by name */
     public array $families = [];
 
-    public readonly ?string $preset;
+    /** @var list<string> */
+    public readonly array $presets;
 
     private int $number = 0;
 
@@ -38,10 +39,14 @@ final class Inputs
     public function __construct(array $fixers)
     {
         $maps = RuleMap::byFixer();
-        $preset = null;
+        $presets = [];
         $variants = new Variants();
         foreach (array_intersect($fixers, array_keys($maps)) as $fixer) {
-            $preset ??= $maps[$fixer]->preset;
+            $preset = $maps[$fixer]->preset;
+            if (null !== $preset) {
+                $presets[$preset] = true;
+            }
+
             $of = $maps[$fixer]->cases()->cases($fixer);
             $sources = [];
             foreach ($of as $case) {
@@ -63,10 +68,10 @@ final class Inputs
             }
         }
 
-        $this->preset = $preset;
+        $this->presets = array_keys($presets);
         $all = [];
         foreach ($maps as $fixer => $map) {
-            if (null !== $map->preset && $map->preset !== $preset) {
+            if (null !== $map->preset && !isset($presets[$map->preset])) {
                 continue;
             }
 

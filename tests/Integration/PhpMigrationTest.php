@@ -584,7 +584,7 @@ final class PhpMigrationTest extends TestCase
     public function testStressIncludesMigrationCasesAloneAndTogether(): void
     {
         $inputs = new Inputs(['long_to_shorthand_operator', 'use_arrow_functions']);
-        self::assertSame('php-migration', $inputs->preset);
+        self::assertSame(['php-migration'], $inputs->presets);
         self::assertContains('<?php foo(function(){return 1;});', $inputs->ofRule['use_arrow_functions']);
         self::assertContains('<?php foo(function(){return 1;});', $inputs->common);
         self::assertNotEmpty($inputs->ofRule['long_to_shorthand_operator']);

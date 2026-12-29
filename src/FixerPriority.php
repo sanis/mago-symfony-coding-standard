@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony;
 
 /**
- * PHP-CS-Fixer's priorities, for the rules whose order matters.
+ * Registration order for rules whose fixes overlap.
  *
- * Mago has none, but of two fixes that overlap it keeps the one of the rule
- * registered first. Registered from the highest priority down, the docblock
- * rules therefore change a docblock in PHP-CS-Fixer's order, one per pass.
- * Unlike PHP-CS-Fixer's, a rule then runs again on every pass, so it must also
- * cope with what the rules after it left behind.
+ * Mago keeps the fix of the rule registered first, so we register rules from
+ * highest priority down. We generally follow PHP-CS-Fixer's priorities.
+ * Each pass runs the rules again, so a rule must also handle what later
+ * rules left behind.
  */
 final class FixerPriority
 {
@@ -45,10 +44,13 @@ final class FixerPriority
         'global_namespace_import' => 0,
         'ternary_to_null_coalescing' => 0,
         'assign_null_coalescing_to_coalesce_equal' => -1,
+        'php_unit_attributes' => -1,
         'phpdoc_order' => -2,
         'phpdoc_separation' => -3,
         'phpdoc_trim' => -5,
+        'php_unit_dedicate_assert' => -9,
         'php_unit_fqcn_annotation' => -9,
+        'php_unit_assert_new_names' => -10,
         'no_unused_imports' => -10,
         'phpdoc_single_line_var_spacing' => -10,
         'single_line_after_imports' => -11,

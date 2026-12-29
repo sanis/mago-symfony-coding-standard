@@ -108,6 +108,44 @@ Check [the migration rules](docs/sets/php-migration.md) for PHP version
 requirements, coverage and risks before applying fixes. Review changes to
 `??` and `??=` even when you run `mago lint --fix` without `--potentially-unsafe`.
 
+### PHPUnit migration
+
+The PHPUnit migration rules are off by default. To enable them, extend both
+files in your project's `mago.toml`.
+
+```toml
+extends = [
+    "vendor/sanis/mago-symfony-coding-standard/config/mago.toml",
+    "vendor/sanis/mago-symfony-coding-standard/config/phpunit-migration.toml",
+]
+```
+
+The preset covers the assertion changes from `@PHPUnit9x1Migration:risky`,
+the static data providers from
+`@PHPUnit10x0Migration:risky` and `@PHPUnit11x0Migration:risky`, and Symfony's
+conversion of annotations to attributes. The preset fixes the target
+versions and has no `target` or `keep_annotations` option.
+
+Even plain `mago lint --fix` replaces supported annotations with attributes.
+These require PHPUnit 10 or later. Check the [PHPUnit migration rules](docs/sets/phpunit-migration.md)
+for newer coverage attributes and omitted fixers. If your oldest supported
+runner lacks an attribute the rule would emit, disable the rule or exclude
+the paths that need annotations before applying fixes.
+
+```toml
+[linter.rules]
+"symfony/php_unit_attributes" = { enabled = false }
+# Or, to keep annotations only in src/Test/:
+# "symfony/php_unit_attributes" = { enabled = true, exclude = ["src/Test/"] }
+```
+
+Assertion changes and static providers require `--potentially-unsafe`.
+Run `mago lint --fix --potentially-unsafe` until it applies no more fixes.
+Symfony's `test` prefix takes precedence over converting `@test` to `#[Test]`.
+Attributes start fully qualified. A second pass shortens them where an
+existing import allows it. Review overridden assertions and providers that
+use `$this` before running the migrated suite.
+
 ### Options
 
 PHPStan reports `missingType.parameter` once `@param mixed $value` is gone from a
@@ -165,6 +203,8 @@ Of the 49 requirements on Symfony's coding standard page: 8 done, 19 partial, 14
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
 [php-migration](docs/sets/php-migration.md) adds 9 rules (7 done, 1 partial, 1 needs an extension rule).
+
+[phpunit-migration](docs/sets/phpunit-migration.md) adds 4 rules (4 done, 5 omitted).
 
 <!-- coverage:end -->
 
@@ -450,6 +490,12 @@ default:
 | `phpunit/assertion-style-static` | it rewrites `$this->assertSame()`, which Symfony's tests use, to `static::` |
 | `phpunit/strict-assertions` | `php_unit_strict` is not in `@Symfony` |
 
+With the [PHPUnit migration preset](#phpunit-migration), leave
+`phpunit/prefer-test-attribute` off. It would undo Symfony's choice of the
+`test` prefix. The analyzer's `phpunit/assert-same-count` can report the
+same call that `symfony/php_unit_dedicate_assert` fixes. The report clears
+after the fix.
+
 Each file sets up the host that its package's README describes, so a block of
 that README that you already have merges with it. Extending the file of a
 package that is not installed stops Mago with an error.
@@ -492,15 +538,16 @@ To port a rule:
 2. Change the entry to `Entry::extension(...)` in `map/fixers/<group>.php` for
    Symfony or `map/sets/<preset>.php` for a rule the preset adds.
    Use `Entry::finishedBy('symfony/…')` if the formatter does part of the work.
-   Enable migration rules in `config/php-migration.toml`. If the rule replaces
+   Enable migration rules in `config/<preset>.toml`. If the rule replaces
    a built-in Mago rule, switch that one off in the preset that enabled it
    (`config/mago.toml` for Symfony).
 3. Run `composer compat -- --update <fixer>`, then replace each `TODO` in its
    list of known failures with the cause.
 4. Run `composer docs`.
 
-If its fixes overlap with another rule's and the order matters, also give it
-PHP-CS-Fixer's priority in `src/FixerPriority.php`.
+If its fixes overlap with another rule's and the order matters, set its
+priority in [FixerPriority](src/FixerPriority.php). Start with PHP-CS-Fixer's
+priority and check the result across repeated passes.
 
 Rules of different groups can still meet in the generated numbers in this
 README, in that list, in shared code such as `src/Syntax/` and `src/Imports/`,

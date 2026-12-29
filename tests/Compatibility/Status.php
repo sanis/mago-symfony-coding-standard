@@ -11,6 +11,7 @@ enum Status: string
     case Builtin = 'builtin';
     case Extension = 'extension';
     case Planned = 'planned';
+    case Omitted = 'omitted';
     case Impossible = 'impossible';
 
     /** Whether the harness runs the rule's cases. */
@@ -18,7 +19,7 @@ enum Status: string
     {
         return match ($this) {
             self::Formatter, self::Builtin, self::Extension => true,
-            self::Planned, self::Impossible => false,
+            self::Planned, self::Omitted, self::Impossible => false,
         };
     }
 }

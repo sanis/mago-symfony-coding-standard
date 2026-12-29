@@ -45,6 +45,11 @@ final class SymfonyRuleSet
         return new self(['@PHP8x5Migration' => true, '@PHP8x5Migration:risky' => true, ...self::SYMFONY]);
     }
 
+    public static function phpUnitMigration(): self
+    {
+        return new self(['@PHPUnit11x0Migration:risky' => true, 'php_unit_attributes' => true, ...self::SYMFONY]);
+    }
+
     /** @return list<string> */
     public function additions(): array
     {

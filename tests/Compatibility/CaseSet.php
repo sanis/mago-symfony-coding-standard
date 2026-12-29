@@ -7,10 +7,10 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 /**
  * The cases of each fixer, for the preset's options.
  *
- * Every input of the upstream tests is used. Where the upstream test ran the
- * fixer with the preset's options, its expected code is taken as written. Where it
- * used other options or whitespace, the expected code is computed by running
- * the pinned PHP-CS-Fixer with the preset's options on the same input.
+ * Start with the upstream expectation when options and whitespace match.
+ * Otherwise run the pinned PHP-CS-Fixer with the preset's options on the same
+ * input. For php_unit_dedicate_assert, compare against the final assertion
+ * names because the extension combines several upstream fixes in one rule.
  */
 final class CaseSet
 {
@@ -74,6 +74,17 @@ final class CaseSet
 
             try {
                 $expected = $asSymfony ? $upstream->expected : $this->oracle->fix($fixer, $input, $upstream->file, $this->options);
+                if ('php_unit_dedicate_assert' === $fixer) {
+                    // The internal type fixer has no "long" entry. Symfony normalizes that alias first.
+                    if (false !== stripos($input, 'is_long')) {
+                        $normalized = $this->oracle->fix('no_alias_functions', $input, $upstream->file);
+                        $expected = $this->oracle->fix($fixer, $normalized, $upstream->file);
+                    }
+
+                    $expected = $this->oracle->fix('php_unit_dedicate_assert_internal_type', $expected, $upstream->file);
+                    $expected = $this->oracle->fix('php_unit_assert_new_names', $expected, $upstream->file);
+                    $asSymfony = false;
+                }
             } catch (\Throwable) {
                 ++$unparsable;
 

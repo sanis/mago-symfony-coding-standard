@@ -65,7 +65,7 @@ final class Harness
             Status::Builtin, Status::Extension => $entry->fixes
                 ? $this->fixFailures([$fixer => $entry])[$fixer]
                 : $this->reportFailures([$fixer => $entry])[$fixer],
-            Status::Planned, Status::Impossible => [],
+            Status::Planned, Status::Omitted, Status::Impossible => [],
         };
     }
 

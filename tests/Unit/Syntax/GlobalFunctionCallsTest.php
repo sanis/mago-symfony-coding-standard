@@ -44,6 +44,21 @@ final class GlobalFunctionCallsTest extends TestCase
         self::assertSame($expected, array_map(static fn (FunctionCall $call): string => $call->function, $calls));
     }
 
+    public function testNamespaceLookupUsesTheCallSiteAcrossSeparateBlocks(): void
+    {
+        $calls = new GlobalFunctionCalls(new Tokens(<<<'PHP'
+            <?php
+            namespace Example { function count($items) {} }
+            namespace Other { probe(); }
+            namespace example { probe(); }
+            PHP));
+        [$other, $example] = $calls->named('probe');
+
+        self::assertFalse($calls->declaresInNamespace($other->name, 'count'));
+        self::assertTrue($calls->declaresInNamespace($example->name, 'count'));
+        self::assertTrue($calls->declaresInNamespace($example->name, 'sizeof', 'count'));
+    }
+
     public function testDescribesTheCall(): void
     {
         $tokens = new Tokens('<?php \STR_Pad($a, f(1, 2), [3, 4],);');
