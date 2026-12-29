@@ -69,6 +69,12 @@ final class PhpUnitRulesTest extends TestCase
         $tag = "    /** @test */\n";
         $depends = static fn (string $on): string => "    /**\n     * @depends $on\n     */\n";
 
+        $consumer = static fn (string $name): string => $depends($name)."    public static function testConsumer(): void\n    {\n    }\n";
+        yield 'a static consumer follows both renames' => [
+            $file($method('testItWorks'), $consumer('testItWorks')),
+            $file($method('it_works', $tag), $consumer('it_works')),
+        ];
+
         // The names are those PHP-CS-Fixer's two fixers give, run in order.
         yield 'a prefix to come takes the name' => [
             $file($method('testItWorks'), $method('test_it_works')),

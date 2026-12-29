@@ -41,7 +41,7 @@ Written by `composer docs` from `map/symfony-page.php`.
 | SCREAMING_SNAKE_CASE constants. | reported | `constant-name` (no exact fix) |  |
 | UpperCamelCase enumeration cases. | partial | `symfony/enum_case_name` (no fix) | A name in capitals only, such as `GET`, may be an acronym and is not reported, nor is an underscore between digits, as in `V7_1`, or before a leading digit, as in `_404`. `Class_` is left alone, as PHP refuses a case named `Class`. |
 | Namespaces for all classes, and UpperCamelCase class, interface, trait and enum names. | reported | `class-name`, `interface-name`, `trait-name`, `enum-name` (no exact fix) | A missing namespace is not reported. |
-| Abstract classes prefixed `Abstract`, PHPUnit test cases aside. | reported | `class-name` (no exact fix) | Mago reports `*TestCase` classes too. |
+| Abstract classes prefixed `Abstract`, PHPUnit test cases aside. | reported | `symfony/abstract_class_prefix` (no fix) |  |
 | Interfaces suffixed `Interface`. | reported | `interface-name` (no exact fix) |  |
 | Traits suffixed `Trait`. | reported | `trait-name` (no exact fix) |  |
 | No other suffixes for classes and enumerations. | partial | `symfony/no_enum_suffix` (no fix) | Only `Enum` on an enumeration, and not where PHP refuses the name without it, as for `ListEnum`. Whether another ending is a suffix or part of the name cannot be told: `SourceClass` is about a source class. |
@@ -75,4 +75,4 @@ Written by `composer docs` from `map/symfony-page.php`.
 
 | Requirement | Coverage | Done by | Notes |
 | --- | --- | --- | --- |
-| The license header at the top of every file. | partial | `symfony/license_header` (no fix) | It checks that a comment naming a license or a copyright comes before the code, not the wording. Files without a namespace, class, interface, trait, enum or function are left alone. Off in the preset, as the requirement is about Symfony's own repository; PHP-CS-Fixer sets the header there, not in `@Symfony`. |
+| The license header at the top of every file. | partial | `symfony/license_header` (no fix) | It checks that a comment naming a license or a copyright comes before the code, not the wording. Files without a namespace, class, interface, trait, enum or function are left alone. Off in the preset, as the requirement is about Symfony's own repository; enable `symfony/header_comment` with your own text to write the header. |

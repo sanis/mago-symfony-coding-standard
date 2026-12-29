@@ -19,6 +19,16 @@ final class PageRulesTest extends TestCase
     /** @return iterable<string, array{string, string}> the rule and the code */
     public static function cases(): iterable
     {
+        yield 'only abstract classes other than test cases need the prefix' => ['abstract_class_prefix', <<<'PHP'
+            abstract class
+                Foo {} // !
+            abstract readonly class Service {} // !
+            abstract class AbstractFoo {}
+            abstract class FooTestCase {}
+            final class Bar {}
+            $instance = new class {};
+            interface FooInterface {}
+            PHP];
         yield 'return null beside a returned value' => ['return_null', <<<'PHP'
             function a($x) {
                 if ($x) {

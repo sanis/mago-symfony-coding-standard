@@ -21,6 +21,9 @@ final class ClassElements
     /** @var list<ClassLike> */
     public readonly array $all;
 
+    /** @var array<string, true> names of properties with hooks, including promoted properties */
+    private array $hooked = [];
+
     public function __construct(
         private readonly Tokens $tokens,
     ) {
@@ -35,6 +38,11 @@ final class ClassElements
         }
 
         $this->all = $classes;
+    }
+
+    public function hasHooks(string $name): bool
+    {
+        return isset($this->hooked[$name]);
     }
 
     private function read(int $keyword): ?ClassLike
@@ -169,6 +177,9 @@ final class ClassElements
         }
 
         $end = null === $current ? null : $this->statementEnd($current);
+        if (null !== $current && $this->tokens->is($end, ord('}'))) {
+            $this->hooked[substr($this->tokens->all[$current]->text, 1)] = true;
+        }
 
         return null === $current || null === $end ? null : [new ClassMember(ClassMember::PROPERTY, $first, $current, $end, $modifiers, $type)];
     }
@@ -259,6 +270,10 @@ final class ClassElements
             for ($i = $current; $i < $close; ++$i) {
                 $text = $tokens->all[$i]->text;
                 if (in_array($text, self::OPENINGS, true)) {
+                    if ('{' === $text && null !== $variable && [] !== $modifiers && !$tokens->is($tokens->previous($i), T_DOUBLE_COLON)) {
+                        $this->hooked[substr($tokens->all[$variable]->text, 1)] = true;
+                    }
+
                     $end = $tokens->blockEnd($i);
                     if (null === $end) {
                         break;

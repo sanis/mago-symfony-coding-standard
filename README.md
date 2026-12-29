@@ -25,6 +25,9 @@ findings can appear after an update.
 
 ## Upgrading
 
+Regenerate baselines that list `class-name` for a missing `Abstract` prefix.
+The preset now reports it as `symfony/abstract_class_prefix` and exempts `*TestCase`.
+
 The extension host is now called `symfony-coding-standard`, not `symfony`, the
 name mago-symfony's README gives its own. If your `mago.toml` has an
 `[extension-hosts.symfony]` table for this package, such as for an option,
@@ -148,17 +151,48 @@ use `$this` before running the migrated suite.
 
 ### Options
 
-PHPStan reports `missingType.parameter` once `@param mixed $value` is gone from a
-parameter without a native type. To keep such `mixed` tags, as PHP-CS-Fixer's
-`allow_mixed` does, set the variable for the extension's worker:
+Set rule options as quoted strings in the worker's environment. An unknown
+`SYMFONY_CS_` variable or an invalid value stops the worker at startup.
+
+| Variable | Values | Default |
+| --- | --- | --- |
+| `SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED` | `"true"` or `"false"` | `"false"` |
+| `SYMFONY_CS_HEADER_COMMENT_HEADER` | Header text without comment markers | Unset |
+| `SYMFONY_CS_HEADER_COMMENT_VALIDATOR` | A regular expression with delimiters, matched against the text inside the comment | Unset |
+| `SYMFONY_CS_HEADER_COMMENT_COMMENT_TYPE` | `"comment"` or `"PHPDoc"` | `"comment"` |
+| `SYMFONY_CS_HEADER_COMMENT_LOCATION` | `"after_open"` or `"after_declare_strict"` | `"after_declare_strict"` |
+| `SYMFONY_CS_HEADER_COMMENT_SEPARATE` | Blank lines on `"both"` sides, `"top"`, `"bottom"` or `"none"` | `"both"` |
+
+Set `allow_mixed` to keep `@param mixed $value` when the parameter has no native
+type. Removing the tag can trigger PHPStan's `missingType.parameter`.
+
+To write a file header, supply the text and enable `symfony/header_comment`.
+TOML drops the first newline immediately after the opening `"""`. The example
+keeps the blank line inside the header.
 
 ```toml
 [extension-hosts.symfony-coding-standard.environment]
 SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED = "true"
+SYMFONY_CS_HEADER_COMMENT_HEADER = """
+This file is part of the Acme package.
+
+(c) Acme Developers
+
+For the full copyright and license information, please view the LICENSE
+file that was distributed with this source code."""
+
+[linter.rules]
+"symfony/header_comment" = { enabled = true }
 ```
 
-It is the only option. It takes `"true"` or `"false"`, quoted, and any other
-`SYMFONY_CS_` variable stops the run with an error.
+With missing or blank text the worker skips registration. If you enable the
+rule anyway, Mago warns that no enabled extension registers it. A validator
+can keep a matching header's extra lines even when the header moves across
+`declare(strict_types=1);`. As in PHP-CS-Fixer, the first comment at the
+chosen location can be replaced. Review the first run for unrelated comments.
+
+Use `symfony/license_header` for a presence check alone. Leave it off when
+`symfony/header_comment` writes your header.
 
 ## Run
 
@@ -202,6 +236,8 @@ Of the 49 requirements on Symfony's coding standard page: 8 done, 19 partial, 14
 
 Rule by rule: [docs/rules](docs/rules) and [docs/symfony-page.md](docs/symfony-page.md).
 
+The optional [file header rule](docs/sets/header.md) uses the text you configure.
+
 [php-migration](docs/sets/php-migration.md) adds 9 rules (7 done, 1 partial, 1 needs an extension rule).
 
 [phpunit-migration](docs/sets/phpunit-migration.md) adds 4 rules (4 done, 5 omitted).
@@ -232,11 +268,15 @@ when a listed case starts to pass.
 Seen when the preset runs over Symfony's own components:
 
 - The formatter puts parentheses around a `return` expression written over
-  several lines, around assignments in conditions, and around some nested
-  operations such as the multiplication in `$a + ($b * 2)`.
-- It moves some comments: before `else`, and after the last parameter of a
-  signature.
-- It may break a call over more lines than you wrote.
+  several lines, around assignments inside compound conditions and around
+  some nested operations such as the multiplication in `$a + ($b * 2)`.
+- It can move a comment before `else` or a block comment after the last
+  parameter of a signature. A line comment after the last parameter stays
+  on that line, with a comma before it.
+- It may break a call over more lines than you wrote. It adds a trailing
+  comma to multiline argument lists. Symfony's `trailing_comma_in_multiline`
+  covers arrays, destructuring, `match` and parameters. Mago has one
+  `trailing-comma` setting for all of them and arguments.
 
 Elsewhere:
 
@@ -279,13 +319,12 @@ Elsewhere:
 - With `--potentially-unsafe`, `symfony/php_unit_test_annotation` renames test
   methods, abstract ones included, as PHP-CS-Fixer: a subclass that implements
   one under the old name without a docblock then no longer does.
-- The naming rules report abstract `*TestCase` classes, which Symfony exempts
-  from the `Abstract` prefix.
 - The [Symfony rules](docs/rules) and [PHP migration rules](docs/sets/php-migration.md)
   list which rules need a newer `php-version`.
-- The extension's worker uses up to 1 GB for very large files, and Mago ends
-  the run when a single file takes longer than its request limit, so exclude
-  very large generated files.
+- The extension's worker uses up to 1 GB for very large files. Mago ends the
+  run when a single file exceeds the host's request timeout. Exclude very
+  large generated files or raise `request-timeout-ms` (default `30000`) under
+  `[extension-hosts.symfony-coding-standard]`.
 
 Six built-in rules stay off because their fixes damage code:
 

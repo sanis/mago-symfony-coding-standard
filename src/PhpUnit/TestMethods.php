@@ -74,6 +74,14 @@ final class TestMethods
             foreach (self::of($class) as $method) {
                 $isOwn = $index === (int) $method->nameIndex;
                 $docBlock = TestClasses::docBlock($tokens, $method->keyword);
+                if (null === $docBlock && !$isOwn) {
+                    // The upstream lookup stops at static. A consumer can still depend on the renamed method.
+                    $static = $method->modifier('static');
+                    if (null !== $static) {
+                        $docBlock = TestClasses::docBlock($tokens, $static->first);
+                    }
+                }
+
                 // Elsewhere, only a renamed method has tags to follow it.
                 if (null === $docBlock || !$isOwn && (null === $new || false === stripos($tokens->all[$docBlock]->text, '@depends'))) {
                     continue;

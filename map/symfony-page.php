@@ -106,9 +106,8 @@ return [
                 '<?php enum input_mode {} final class input_filter {} interface input_loaderInterface {} trait input_loaderTrait {}',
             )
             ->noting('A missing namespace is not reported.'),
-        PageItem::notChecked('Abstract classes prefixed `Abstract`, PHPUnit test cases aside.', Entry::reports('class-name'))
-            ->proven('<?php abstract class AbstractThing {}', '<?php abstract class Thing {}')
-            ->noting('Mago reports `*TestCase` classes too.'),
+        PageItem::notChecked('Abstract classes prefixed `Abstract`, PHPUnit test cases aside.', Entry::reportedByExtension('abstract_class_prefix'))
+            ->proven('<?php abstract class AbstractThing {} abstract class WebTestCase {}', '<?php abstract class Thing {}'),
         PageItem::notChecked('Interfaces suffixed `Interface`.', Entry::reports('interface-name'))
             ->proven('<?php interface LoaderInterface {}', '<?php interface Loader {}'),
         PageItem::notChecked('Traits suffixed `Trait`.', Entry::reports('trait-name'))
@@ -165,6 +164,6 @@ return [
                 '<?php /* For the license information, see the LICENSE file. */ namespace App; final class A {}',
                 '<?php namespace App; final class A {}',
             )
-            ->noting('It checks that a comment naming a license or a copyright comes before the code, not the wording. Files without a namespace, class, interface, trait, enum or function are left alone. Off in the preset, as the requirement is about Symfony\'s own repository; PHP-CS-Fixer sets the header there, not in `@Symfony`.', inPart: true),
+            ->noting('It checks that a comment naming a license or a copyright comes before the code, not the wording. Files without a namespace, class, interface, trait, enum or function are left alone. Off in the preset, as the requirement is about Symfony\'s own repository; enable `symfony/header_comment` with your own text to write the header.', inPart: true),
     ],
 ];

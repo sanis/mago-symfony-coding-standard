@@ -28,9 +28,7 @@ final class PhpUnitMigrationRulesTest extends TestCase
                     self::assertDirectoryNotExists($path);
                     self::assertFileNotExists($path);
                     self::assertDirectoryNotIsReadable($path);
-                    self::assertDirectoryNotIsWritable($path);
                     self::assertFileNotIsReadable($path);
-                    self::assertFileNotIsWritable($path);
                     self::assertRegExp($pattern, $path);
                     self::assertNotRegExp($pattern, $path);
                     $foo->assertRegExp($pattern, $path);
@@ -41,6 +39,13 @@ final class PhpUnitMigrationRulesTest extends TestCase
         $fixed = $this->workspace->fix([$source], '8.3', ['symfony/php_unit_assert_new_names'])[0];
         self::assertSame($expected, $fixed);
         self::assertStringContainsString('$foo->assertRegExp(', $fixed);
+    }
+
+    public function testTheWritableAssertionsUseTheNamesInPhpUnit(): void
+    {
+        $source = '<?php class FooTest extends TestCase { function testPath() { self::assertDirectoryNotIsWritable($path); self::assertFileNotIsWritable($path); } }';
+        $expected = '<?php class FooTest extends TestCase { function testPath() { self::assertDirectoryIsNotWritable($path); self::assertFileIsNotWritable($path); } }';
+        self::assertSame([$expected], $this->workspace->fix([$source], '8.3', ['symfony/php_unit_assert_new_names']));
     }
 
     public function testTestPrefixWinsBeforeAttributeConversion(): void

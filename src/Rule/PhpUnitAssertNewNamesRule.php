@@ -21,9 +21,9 @@ final class PhpUnitAssertNewNamesRule extends AbstractTokenRule implements OptIn
         'assertdirectorynotexists' => 'assertDirectoryDoesNotExist',
         'assertfilenotexists' => 'assertFileDoesNotExist',
         'assertdirectorynotisreadable' => 'assertDirectoryIsNotReadable',
-        'assertdirectorynotiswritable' => 'assertDirectoryIsNotWriteable',
+        'assertdirectorynotiswritable' => 'assertDirectoryIsNotWritable',
         'assertfilenotisreadable' => 'assertFileIsNotReadable',
-        'assertfilenotiswritable' => 'assertFileIsNotWriteable',
+        'assertfilenotiswritable' => 'assertFileIsNotWritable',
         'assertregexp' => 'assertMatchesRegularExpression',
         'assertnotregexp' => 'assertDoesNotMatchRegularExpression',
     ];

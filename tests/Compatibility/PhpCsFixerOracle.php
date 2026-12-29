@@ -6,7 +6,9 @@ namespace Sanis\MagoSymfony\Tests\Compatibility;
 
 use PhpCsFixer\Fixer\ConfigurableFixerInterface;
 use PhpCsFixer\Fixer\FixerInterface;
+use PhpCsFixer\Fixer\WhitespacesAwareFixerInterface;
 use PhpCsFixer\Tokenizer\Tokens;
+use PhpCsFixer\WhitespacesFixerConfig;
 
 /**
  * Runs the pinned PHP-CS-Fixer itself, one fixer at a time, with the preset's options.
@@ -24,6 +26,10 @@ final class PhpCsFixerOracle
         $fixer = clone $this->set->fixer($fixerName);
         if ($fixer instanceof ConfigurableFixerInterface) {
             $fixer->configure($options + $this->set->declaredOptions($fixerName));
+        }
+
+        if ('header_comment' === $fixerName && $fixer instanceof WhitespacesAwareFixerInterface && str_contains($code, "\r\n")) {
+            $fixer->setWhitespacesConfig(new WhitespacesFixerConfig('    ', "\r\n"));
         }
 
         return $this->apply($fixer, $code, new \SplFileInfo($fileName ?? 'case.php'));
