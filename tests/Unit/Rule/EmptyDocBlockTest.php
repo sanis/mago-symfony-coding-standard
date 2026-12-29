@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit\Rule;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
@@ -15,37 +14,13 @@ final class EmptyDocBlockTest extends TestCase
 
     public function testRemovesTheLastTagAndItsCommentInOnePass(): void
     {
-        $source = <<<'PHP'
-            <?php
-            class Example
-            {
-                /** @var */
-                private ?string $other;
-                /** @var mixed */
-                private $mixed;
-                public function __construct($value, /** @var */ private ?string $name = null) {}
-            }
-            PHP;
+        $source = '<?php class Example { public function __construct($value, /** @var */ private ?string $name = null) {} }';
+        $expected = '<?php class Example { public function __construct($value, private ?string $name = null) {} }';
 
-        $expected = <<<'PHP'
-            <?php
-            class Example
-            {
-                private ?string $other;
-                private $mixed;
-                public function __construct($value, private ?string $name = null) {}
-            }
-            PHP;
-
-        $rules = [self::TAGS, self::EMPTY];
         $mago = new MagoWorkspace();
-        self::assertSame([$expected], $mago->passes($source, '8.3', $rules));
+        self::assertSame([$expected], $mago->passes($source, '8.3', [self::TAGS]));
+        self::assertSame([$expected], $mago->passes($source, '8.3', [self::TAGS, self::EMPTY]));
         self::assertSame([], $mago->passes($source, '8.3', [self::EMPTY]));
-        self::assertSame([str_replace(['@var mixed', '@var'], '', $source)], $mago->passes($source, '8.3', [self::TAGS]));
-
-        $mixed = new MagoWorkspace(environment: ['SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED' => 'true']);
-        $expected = str_replace('private $mixed;', "/** @var mixed */\n    private \$mixed;", $expected);
-        self::assertSame([$expected], $mixed->passes($source, '8.3', $rules));
     }
 
     public function testKeepsDescriptionsTypesOtherTagsAndIndentation(): void
@@ -58,7 +33,7 @@ final class EmptyDocBlockTest extends TestCase
                     /**
                      * @var string
                      */
-                    private ?string $name,
+                    #[Name] private ?string $name,
                     /** @var non-empty-string */
                     private string $id,
                     /** @var string Display label */
@@ -74,38 +49,49 @@ final class EmptyDocBlockTest extends TestCase
             PHP;
         $expected = str_replace(["        /**\n         * @var string\n         */\n", "         * @var int\n"], '', $source);
 
-        self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', [self::TAGS, self::EMPTY]));
+        self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', [self::TAGS]));
     }
 
     public function testKeepsTheDeclarationIndentationAndLineEndings(): void
     {
-        $source = "<?php\r\nclass C {\r\n\t/** @var */  \r\n\t\tprivate string \$name;\r\n}\r\n";
-        $expected = "<?php\r\nclass C {\r\n\t\tprivate string \$name;\r\n}\r\n";
+        $source = "<?php\r\nclass C {\r\n\tpublic function __construct(\r\n\t/** @var */  \r\n\t\tprotected string \$name,\r\n\t) {}\r\n}\r\n";
+        $expected = "<?php\r\nclass C {\r\n\tpublic function __construct(\r\n\t\tprotected string \$name,\r\n\t) {}\r\n}\r\n";
 
         self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', [self::TAGS, self::EMPTY]));
     }
 
-    #[DataProvider('otherTags')]
-    public function testCleansUpOtherRemovedTags(string $rule, string $tag, string $declaration, string $expected): void
+    public function testRespectsAllowMixedAndLeavesExistingEmptyCommentsAlone(): void
     {
-        $source = "<?php\n/**\n * @$tag\n */\n".$declaration;
-        self::assertSame(["<?php\n".$expected], (new MagoWorkspace())->passes($source, '8.3', ['symfony/'.$rule, self::EMPTY]));
+        $source = '<?php class C { public function __construct(/** @var mixed */ public $a, #[Name] /** @var */ private $b, /** */ public $c) {} }';
+        $expected = '<?php class C { public function __construct(public $a, #[Name] private $b, /** */ public $c) {} }';
+        $allowed = '<?php class C { public function __construct(/** @var mixed */ public $a, #[Name] private $b, /** */ public $c) {} }';
+
+        $mixed = new MagoWorkspace(environment: ['SYMFONY_CS_NO_SUPERFLUOUS_PHPDOC_TAGS_ALLOW_MIXED' => 'true']);
+        self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', [self::TAGS]));
+        self::assertSame([$allowed], $mixed->passes($source, '8.3', [self::TAGS]));
     }
 
-    /** @return iterable<string, array{string, string, string, string}> */
-    public static function otherTags(): iterable
+    public function testKeepsTouchingModifiersApart(): void
     {
-        yield 'access' => ['phpdoc_no_access', 'access public', 'class C {}', 'class C {}'];
-        yield 'package' => ['phpdoc_no_package', 'package X', 'class C {}', 'class C {}'];
-        yield 'inheritance' => ['phpdoc_no_useless_inheritdoc', 'inheritdoc', 'class C {}', 'class C {}'];
-        yield 'readonly' => ['phpdoc_readonly_class_comment_to_keyword', 'readonly', 'class C {}', 'readonly class C {}'];
-        yield 'attribute' => ['php_unit_attributes', 'group slow', 'class FooTest extends TestCase {}', "#[\\PHPUnit\\Framework\\Attributes\\Group('slow')]\nclass FooTest extends TestCase {}"];
+        $source = '<?php class C { public function __construct(private/** @var */readonly string $a, public/** @var *//** @var */readonly int $b) {} }';
+        $expected = '<?php class C { public function __construct(private readonly string $a, public readonly int $b) {} }';
+
+        self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', [self::TAGS]));
     }
 
-    public function testKeepsTheMethodRenameWithTheRemoval(): void
+    public function testLeavesOrdinaryPropertyAndConstructorBlocksForNoEmptyPhpdoc(): void
     {
-        $source = '<?php class FooTest extends TestCase { /** @test */ public function foo() {} }';
-        $expected = '<?php class FooTest extends TestCase { public function testFoo() {} }';
-        self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', ['symfony/php_unit_test_annotation', self::EMPTY]));
+        $source = '<?php class C { /** @var */ private $a; /** @param int $b */ public function __construct(public int $b) {} }';
+        $expected = '<?php class C { /**  */ private $a; /**  */ public function __construct(public int $b) {} }';
+
+        self::assertSame([$expected], (new MagoWorkspace())->passes($source, '8.3', [self::TAGS]));
+    }
+
+    public function testKeepsReturnSeparateFromASwappedOperand(): void
+    {
+        $rules = [self::TAGS, self::EMPTY, 'symfony/yoda_style'];
+        $source = '<?php return/** @var */$a === null;';
+
+        self::assertSame(['<?php return null === $a;'], (new MagoWorkspace())->fix([$source], '8.3', $rules, safety: []));
     }
 }

@@ -6,8 +6,6 @@ namespace Sanis\MagoSymfony\Syntax;
 
 use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
-use Mago\Sdk\Syntax\SourceFile;
-use Sanis\MagoSymfony\PhpDoc\EmptyDocBlock;
 
 /**
  * Changes to single tokens of a file, turned into the edits of one issue.
@@ -64,7 +62,7 @@ final class Rewrite
     }
 
     /** @return list<TextEdit> */
-    public function edits(?SourceFile $file = null): array
+    public function edits(): array
     {
         ksort($this->changes);
 
@@ -80,10 +78,6 @@ final class Rewrite
 
             $start = $this->tokens->all[$first]->pos;
             $end = $this->tokens->all[$last]->pos + strlen($this->tokens->all[$last]->text);
-            if (null !== $file && $first === $last && $this->tokens->is($first, T_DOC_COMMENT)) {
-                [$start, $end, $text] = EmptyDocBlock::cleanup($file, $this->tokens, $first, $text);
-            }
-
             $edits[] = TextEdit::replace(new Span($start, $end), $this->apart($first, $last, $text));
         }
 

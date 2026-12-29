@@ -28,8 +28,6 @@ final class FixerPriority
         'phpdoc_scalar' => 15,
         'general_phpdoc_tag_rename' => 11,
         'phpdoc_no_alias_tag' => 11,
-        // Run before tag removal so those fixes know whether to remove emptied blocks.
-        'no_empty_phpdoc' => 11,
         'single_quote' => 10,
         'php_unit_test_annotation' => 10,
         'phpdoc_no_access' => 10,
@@ -40,6 +38,7 @@ final class FixerPriority
         'phpdoc_no_useless_inheritdoc' => 6,
         'no_useless_concat_operator' => 5,
         'phpdoc_readonly_class_comment_to_keyword' => 4,
+        'no_empty_phpdoc' => 3,
         'list_syntax' => 2,
         'no_empty_comment' => 2,
         'no_unneeded_import_alias' => 1,

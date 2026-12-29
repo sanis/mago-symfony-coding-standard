@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Rule;
 
-use Mago\Sdk\Linter\LintContext;
 use Mago\Sdk\Reporting\TextEdit;
 use Mago\Sdk\Span;
 use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
-use Sanis\MagoSymfony\PhpDoc\EmptyDocBlock;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\Syntax\CommentRemoval;
 use Sanis\MagoSymfony\Syntax\Tokens;
@@ -23,12 +21,6 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  */
 final class NoEmptyPhpdocRule extends AbstractEditRule
 {
-    public function lint(LintContext $context): void
-    {
-        EmptyDocBlock::enable($context->file);
-        parent::lint($context);
-    }
-
     protected function fixerName(): string
     {
         return 'no_empty_phpdoc';
@@ -50,7 +42,7 @@ final class NoEmptyPhpdocRule extends AbstractEditRule
         $afterRemoved = false;
         $gone = CommentRemoval::docBlocks($tokens);
         foreach ($tokens->all as $index => $token) {
-            if (!$token->is(T_DOC_COMMENT) || !EmptyDocBlock::matches($token->text)) {
+            if (!$token->is(T_DOC_COMMENT) || !Preg::match('#^/\*\*[\s\*]*\*/$#', $token->text)) {
                 $afterRemoved = $afterRemoved && $token->is(T_WHITESPACE);
 
                 continue;

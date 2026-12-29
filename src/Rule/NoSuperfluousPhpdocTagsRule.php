@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Rule;
 
 use Sanis\MagoSymfony\CurrentFile;
-use Sanis\MagoSymfony\PhpDoc\AbstractDocBlockRule;
+use Sanis\MagoSymfony\PhpDoc\AbstractEditRule;
 use Sanis\MagoSymfony\PhpDoc\Annotation;
 use Sanis\MagoSymfony\PhpDoc\DocBlock;
 use Sanis\MagoSymfony\PhpDoc\Preg;
 use Sanis\MagoSymfony\PhpDoc\TypeExpression;
+use Sanis\MagoSymfony\Syntax\ClassMember;
 use Sanis\MagoSymfony\Syntax\Declarations;
 use Sanis\MagoSymfony\Syntax\Tokens;
 
@@ -24,7 +25,7 @@ use Sanis\MagoSymfony\Syntax\Tokens;
  *
  * Ported from `NoSuperfluousPhpdocTagsFixer` (MIT, see THIRD_PARTY_NOTICES.md).
  */
-final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
+final class NoSuperfluousPhpdocTagsRule extends AbstractEditRule
 {
     private const NO_TYPE = ['types' => [], 'allowsNull' => true];
 
@@ -80,39 +81,74 @@ final class NoSuperfluousPhpdocTagsRule extends AbstractDocBlockRule
         return 'Remove PHPDoc tags that add nothing to the native declaration.';
     }
 
-    protected function prepare(Tokens $tokens): Declarations
+    protected function edits(Tokens $tokens): iterable
     {
-        return CurrentFile::declarations($tokens);
-    }
-
-    protected function fix(string $docBlock, int $index, Tokens $tokens, mixed $state): string
-    {
-        assert($state instanceof Declarations);
-        $element = $this->documentedElement($tokens, $index);
-        if (null === $element) {
-            return $docBlock;
-        }
-
-        [$type, $start, $modifiers, $typeStart] = $element;
-        $doc = new DocBlock($this->removeInheritDoc($docBlock));
-
-        if ('function' === $type) {
-            $this->fixFunction($doc, $tokens, $start, $index, $state);
-            $this->removeModifierTags($doc, $modifiers);
-        } elseif ('property' === $type) {
-            $native = null === $typeStart ? self::NO_TYPE : $this->typeHint($tokens, $typeStart);
-            foreach ($doc->getAnnotationsOfType(['var']) as $annotation) {
-                if ($this->isSuperfluous($annotation, $native, $index, $state)) {
-                    $annotation->remove();
+        $declarations = CurrentFile::declarations($tokens);
+        $promoted = [];
+        foreach (CurrentFile::classElements($tokens)->all as $class) {
+            foreach ($class->members as $member) {
+                if (ClassMember::PROMOTED_PROPERTY === $member->kind) {
+                    $promoted[$member->keyword] = true;
                 }
             }
-        } else {
-            $this->removeModifierTags($doc, $modifiers);
         }
 
-        $content = $doc->getContent();
+        foreach ($tokens->all as $index => $token) {
+            if (!$token->is(T_DOC_COMMENT)) {
+                continue;
+            }
 
-        return '' === $content ? '/**  */' : $content;
+            $element = $this->documentedElement($tokens, $index);
+            if (null === $element) {
+                continue;
+            }
+
+            [$type, $start, $modifiers, $typeStart] = $element;
+            $doc = new DocBlock($this->removeInheritDoc($token->text));
+            if ('property' === $type) {
+                $native = null === $typeStart ? self::NO_TYPE : $this->typeHint($tokens, $typeStart);
+                foreach ($doc->getAnnotationsOfType(['var']) as $annotation) {
+                    if ($this->isSuperfluous($annotation, $native, $index, $declarations)) {
+                        $annotation->remove();
+                    }
+                }
+            } else {
+                if ('function' === $type) {
+                    $this->fixFunction($doc, $tokens, $start, $index, $declarations);
+                }
+
+                $this->removeModifierTags($doc, $modifiers);
+            }
+
+            $content = $doc->getContent();
+            if (isset($promoted[$start]) && $content !== $token->text && ('' === $content || Preg::match('#^/\*\*[\s*]*\*/$#', $content))) {
+                yield $index => $this->removePromotedDocBlock($tokens, $index);
+
+                continue;
+            }
+
+            yield $index => [$token->pos, $token->pos + strlen($token->text), '' === $content ? '/**  */' : $content];
+        }
+    }
+
+    /** @return array{int, int, string} */
+    private function removePromotedDocBlock(Tokens $tokens, int $index): array
+    {
+        [$start, $end, $replacement] = $this->removal($tokens, $index);
+        $before = $tokens->all[$index - 1];
+        $after = $tokens->all[$index + 1];
+        if ($after->is(T_DOC_COMMENT) && Preg::match('/\w\z/', $before->text)) {
+            $replacement = ' ';
+        } elseif ($after->is(T_WHITESPACE)) {
+            if ($before->is(T_WHITESPACE) && Preg::match('/\R(\h*)\z/', $before->text, $indent) && Preg::match('/^\h*\R/', $after->text, $line)) {
+                $start -= strlen($indent[1]);
+                $end += strlen($line[0]);
+            } elseif ($before->is([T_WHITESPACE, '(']) && Preg::match('/^\h+/', $after->text, $space)) {
+                $end += strlen($space[0]);
+            }
+        }
+
+        return $this->withNeighbours($tokens, $index, $start, $end, $replacement);
     }
 
     /**
