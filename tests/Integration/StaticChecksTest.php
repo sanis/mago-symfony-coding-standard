@@ -470,24 +470,47 @@ final class StaticChecksTest extends TestCase
                     array_map('max', ['x'], $items);
                 }
                 CODE,
+            'src/Intersections.php' => <<<'CODE'
+                <?php
+                /**
+                 * @template T
+                 * @param list<T&Stringable> $items
+                 * @param array<string, T&Stringable> $named
+                 * @param T&Stringable $initial
+                 */
+                function convertIntersections(array $items, array $named, $initial): void {
+                    array_map('htmlspecialchars', $items);
+                    array_map(trim(...), $named);
+                    array_filter($items, fn (string $s) => $s !== '');
+                    array_reduce($named, function (int $n, string $s) { return $n; }, 0);
+                    array_reduce(['x'], fn (string $carry, string $s) => $s, $initial);
+                    array_map('max', ['x'], $items);
+                    array_any($named, min(...));
+                    array_map('array_keys', [['x']], [$initial]);
+                }
+                CODE,
             'src/Discarded.php' => <<<'CODE'
                 <?php
                 /**
                  * @template T of list<Stringable>
                  * @template U of list<mixed>
+                 * @template V
                  * @param T $objects
                  * @param U $unknown
+                 * @param list<V&Stringable> $intersected
                  */
-                function discard(array $objects, array $unknown): void {
+                function discard(array $objects, array $unknown, array $intersected): void {
                     array_filter($objects, 'is_object');
                     array_map(fn (Stringable $item) => $item, $objects);
                     array_map('htmlspecialchars', $unknown);
                     array_reduce($unknown, 'min', 0);
+                    array_filter($intersected, 'is_object');
+                    array_map(fn (Stringable $item) => $item, $intersected);
                 }
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame(array_fill(0, 4, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
     }
 
     public function testLooseCallbackComparisonsCanInvokeStringConversion(): void

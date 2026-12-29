@@ -259,7 +259,7 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
 
         $parents[] = $type;
         foreach ($type->atomicTypes as $atom) {
-            if ($atom instanceof GenericParameterType) {
+            if ($atom instanceof GenericParameterType && ($elements || [] === ($atom->intersections ?? []))) {
                 if (self::unsafeObject($context, $atom->constraint, $expected, $elements, ...$parents)) {
                     return true;
                 }
