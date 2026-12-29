@@ -31,8 +31,8 @@ final class SymfonyExtension
     }
 
     /**
-     * Every class in `Rule/`, found by itself, in the order their fixes have
-     * precedence, see {@see FixerPriority}.
+     * Rules discovered in `Rule/`, in {@see FixerPriority} order.
+     * {@see HeaderCommentRule} requires nonblank header text to register.
      *
      * @param array<class-string, array<string, bool|string>> $options see {@see Options}
      *

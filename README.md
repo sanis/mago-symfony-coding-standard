@@ -167,6 +167,9 @@ Set `allow_mixed` to keep `@param mixed $value` when the parameter has no native
 type. Removing the tag can trigger PHPStan's `missingType.parameter`.
 
 To write a file header, supply the text and enable `symfony/header_comment`.
+The rule handles files containing only a single `<?php` block, optionally
+preceded by a shebang (`#!`).
+
 TOML drops the first newline immediately after the opening `"""`. The example
 keeps the blank line inside the header.
 
@@ -245,8 +248,10 @@ The optional [file header rule](docs/sets/header.md) uses the text you configure
 <!-- coverage:end -->
 
 A rule counts as **done** when it fixes code and passes every upstream case
-the harness runs with the selected preset's options. Each case has an input
-and the code PHP-CS-Fixer expects.
+the harness runs with the selected options. The harness takes the expected
+output from the upstream test or runs PHP-CS-Fixer with those options.
+The [PHPUnit migration notes](docs/sets/phpunit-migration.md) explain where
+the harness combines fixes or corrects upstream assertion names.
 
 - For rules checked by lint alone, the fix must leave the expected code
   alone. The extension must produce that code byte for byte. A built-in fix

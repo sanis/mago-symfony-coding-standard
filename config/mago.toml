@@ -59,7 +59,7 @@ integrations = ["symfony"]
 "symfony/test_helper_void_return" = { enabled = false }
 
 # Off because the page asks for a license header in Symfony's own repository.
-# Turn it on if your files carry one.
+# See README.md#options to choose between checking and writing a header.
 "symfony/license_header" = { enabled = false }
 
 # Symfony's own policy is to declare no strict types, which PHP-CS-Fixer writes
@@ -78,7 +78,7 @@ switch-continue-to-break = { enabled = true }
 
 # Built-in rules that check what the Symfony coding standard page asks for and
 # PHP-CS-Fixer does not.
-# symfony/abstract_class_prefix exempts PHPUnit test cases.
+# Leave the Abstract prefix check to symfony/abstract_class_prefix.
 class-name = { enabled = true, psr = false }
 constant-name = { enabled = true }
 enum-name = { enabled = true }
