@@ -27,6 +27,13 @@ findings can appear after an update.
 
 The preset now requires Mago 1.74 or later.
 
+`mago format` now removes the trailing comma after the last argument of a
+multiline call where earlier versions added one. To keep these commas, set
+`trailing-comma-in-arguments = true` under `[formatter]` in your project's
+`mago.toml`.
+
+The formatter no longer adds parentheses around an assignment inside a condition.
+
 Regenerate baselines that list `class-name` for a missing `Abstract` prefix.
 The preset now reports it as `symfony/abstract_class_prefix` and exempts `*TestCase`.
 
@@ -287,6 +294,11 @@ Seen when the preset runs over Symfony's own components:
 
 Elsewhere:
 
+- Mago 1.74.0 adds a second pair of parentheses around an assignment used
+  directly as an object or array. For example, `($a = f())->b` becomes
+  `(($a = f()))->b`. This leaves the behaviour unchanged. To avoid the extra
+  pair, set `parentheses-around-assignment-operand = true` under `[formatter]`
+  in your project's `mago.toml`.
 - Before `} else` or `} elseif`, the formatter can leave comments indented with
   the preceding statement. PHP-CS-Fixer aligns them with the closing brace.
 - With several line comments before a lone `;` or a run of block comments after

@@ -225,7 +225,7 @@ final class StaticLambdaRule extends AbstractTokenRule
     {
         // Parentheses around the closure alone, not those of a call it is passed to.
         $wrapped = $function;
-        while (NodeKind::Parenthesized === (($parent = $nodes->parent($wrapped)))?->kind) {
+        for ($parent = $nodes->parent($wrapped); NodeKind::Parenthesized === $parent?->kind; $parent = $nodes->parent($wrapped)) {
             $wrapped = $parent;
         }
 

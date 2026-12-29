@@ -34,6 +34,10 @@ final class MagoBehaviourTest extends TestCase
         yield from self::lineCommentsBeforeTheFinalClosingTag();
         $condition = "<?php\n\nif (\$a && \$b = f()) {\n    g();\n// fallback\n} else {\n    h();\n}\n";
         yield 'an assignment in a compound condition and a comment before else' => [$condition, $condition];
+        yield 'double parentheses around assignments used as objects or arrays' => [
+            "<?php\n\n((\$a = f()))->b;\n((\$a = f()))?->b;\n((\$a = f()))[0];\n",
+            "<?php\n\n(\$a = f())->b;\n(\$a = f())?->b;\n(\$a = f())[0];\n",
+        ];
         $call = "<?php\n\nf(\n    1,\n    2\n);\n";
         yield 'a multiline call without a trailing comma' => [$call, $call];
         yield 'a multiline call with a trailing comma' => [$call, "<?php\n\nf(\n    1,\n    2,\n);\n"];
