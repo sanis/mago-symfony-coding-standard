@@ -7,6 +7,7 @@ namespace Sanis\MagoSymfony\Analysis;
 use Mago\Sdk\Analyzer\Metadata\MetadataFlags;
 use Mago\Sdk\Analyzer\NodeAnalysisContext;
 use Mago\Sdk\Analyzer\Type;
+use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
 use Mago\Sdk\Syntax\SourceFile;
@@ -87,10 +88,20 @@ final readonly class BuiltinCall
             return null;
         }
 
-        if (!$context->codebase->getFunction($short)?->flags->contains(MetadataFlags::BUILTIN)) {
-            return null;
-        }
+        return self::isBuiltin($context, $short) ? $short : null;
+    }
 
-        return $short;
+    public static function isBuiltin(NodeAnalysisContext $context, string $name): bool
+    {
+        $available = match ($name) {
+            'array_any', 'array_all', 'array_find', 'array_find_key' => $context->phpVersion->isAtLeast(PHPVersion::fromParts(8, 4)),
+            'str_contains', 'str_starts_with', 'str_ends_with' => $context->phpVersion->major() >= 8,
+            'array_key_first', 'array_key_last' => $context->phpVersion->isAtLeast(PHPVersion::fromParts(7, 3)),
+            'preg_replace_callback_array' => $context->phpVersion->major() >= 7,
+            'lcfirst', 'preg_filter' => $context->phpVersion->isAtLeast(PHPVersion::fromParts(5, 3)),
+            default => true,
+        };
+
+        return $available && $context->codebase->getFunction($name)?->flags->contains(MetadataFlags::BUILTIN);
     }
 }

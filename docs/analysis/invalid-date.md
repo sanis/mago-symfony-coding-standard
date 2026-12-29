@@ -18,8 +18,9 @@ they are left alone.
 The worker tries the constant text with `DateTimeImmutable`, including
 relative dates and text such as `'this is not a date'`. If the only
 problem is an unknown `Area/City` time zone, the check stays silent
-because the installed time zone data can differ. It skips unpacked
-calls and values with an unknown or accepted alternative. It does
-not check `DateTimeZone`, `DateInterval` or factory methods.
+when replacing that zone with `UTC` clears the error. Installed time
+zone data can differ. The check skips unpacked calls and values with
+an unknown or accepted alternative. It does not check `DateTimeZone`,
+`DateInterval` or factory methods.
 
 See also PHPStan’s [`new.dateTimeImmutable`](https://phpstan.org/error-identifiers/new.dateTimeImmutable).

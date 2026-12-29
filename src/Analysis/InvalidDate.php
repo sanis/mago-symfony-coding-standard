@@ -81,13 +81,13 @@ final class InvalidDate implements Plugin, NodeAnalysisHook
             return false;
         } catch (\DateMalformedStringException) {
             $details = \DateTimeImmutable::getLastErrors();
-            if (false === $details || 1 !== $details['error_count'] || 0 !== $details['warning_count']) {
+            if (false === $details || 1 !== $details['error_count'] || 0 !== $details['warning_count'] || ['The timezone could not be found in the database'] !== array_values($details['errors'])) {
                 return true;
             }
 
-            $offset = array_key_first($details['errors']);
+            $withUtc = preg_replace('~(?<![A-Za-z_/])[A-Za-z]+(?:/[A-Za-z][A-Za-z0-9_+-]*)+(?![A-Za-z0-9_+/-])~', 'UTC', $value, 1, $count);
 
-            return null === $offset || 'The timezone could not be found in the database' !== $details['errors'][$offset] || 1 !== preg_match('~\G[A-Za-z]+(?:/[A-Za-z][A-Za-z0-9_+-]*)+(?=\s|$)~', $value, offset: $offset);
+            return null === $withUtc || 0 === $count || 0 !== date_parse($withUtc)['error_count'];
         }
     }
 }

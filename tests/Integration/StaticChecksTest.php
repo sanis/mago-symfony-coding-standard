@@ -225,6 +225,121 @@ final class StaticChecksTest extends TestCase
         self::assertSame(array_fill(0, 10, 'src/Callbacks.php '.self::UNUSED), self::issues($project));
     }
 
+    public function testGroupingPreservesDirectCallsAndFirstClassCallbacks(): void
+    {
+        $project = new Project([
+            'src/Discarded.php' => <<<'CODE'
+                <?php
+                namespace App;
+                use function trim as strip;
+                function discard(array $lines): void {
+                    (array_map('trim', $lines));
+                    array_map(((strip( ... ))), $lines);
+                    ((array_filter(callback: (\is_string(...)), array: $lines)));
+                    (array_reduce($lines, (max(...)), 0));
+                    ((str_replace('a', 'b', $lines)));
+                    (str_ireplace('a', 'b', $lines));
+                }
+                CODE,
+            'src/Used.php' => <<<'CODE'
+                <?php
+                function consume(array $lines, callable $factory): array {
+                    ($mapped = (array_map('trim', $lines)));
+                    print_r((array_filter($mapped)));
+                    (str_replace('a', 'b', $lines, $count));
+                    (array_map((strlen(...)), $lines, $lines));
+                    (array_map(($factory(trim(...))), $lines));
+                    (array_map((var_dump(...)), $lines));
+                    return (str_ireplace('a', 'b', $mapped));
+                }
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_fill(0, 6, 'src/Discarded.php '.self::UNUSED), self::issues($project));
+    }
+
+    public function testStringCallbacksCanBeEffectfulGlobalFunctionsOnOlderTargets(): void
+    {
+        $project = new Project([
+            'src/Functions.php' => <<<'CODE'
+                <?php
+                function str_contains(string $text, string $needle): bool { echo $text; return true; }
+                function array_key_first(array $items): int { print_r($items); return 0; }
+                CODE,
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                namespace App;
+                array_map('str_contains', ['ab'], ['a']);
+                array_map('\STR_CONTAINS', ['ab'], ['a']);
+                array_map('array_key_first', [[1]]);
+                array_map('\array_key_first', [[1]]);
+                array_filter(['a'], 'is_string');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(['The return value of array_filter() is discarded.'], self::messages($project, self::UNUSED, '--allow-unsupported-php-version', '--php-version', '7.2', 'analyze'));
+    }
+
+    /** @param list<string> $expected */
+    #[TestWith(['5.2', []])]
+    #[TestWith(['5.6', [self::UNUSED, self::REGEX]])]
+    #[TestWith(['7.0', [self::UNUSED, self::REGEX, self::REGEX]])]
+    public function testDirectFunctionsAndCallbacksShareTargetAvailability(string $version, array $expected): void
+    {
+        $project = new Project([
+            'src/Calls.php' => <<<'CODE'
+                <?php
+                array_map('lcfirst', array('Word'));
+                preg_filter('/[/', '', 'word');
+                preg_replace_callback_array(array('/[/' => 'implode'), 'word');
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame(array_map(static fn (string $code): string => 'src/Calls.php '.$code, $expected), self::issues($project, $version));
+    }
+
+    #[TestWith(['7.2', 0, 0, 0, 0])]
+    #[TestWith(['7.3', 2, 0, 0, 0])]
+    #[TestWith(['7.4', 2, 0, 0, 0])]
+    #[TestWith(['8.0', 2, 3, 0, 0])]
+    #[TestWith(['8.1', 2, 3, 1, 0])]
+    #[TestWith(['8.3', 2, 3, 1, 0])]
+    #[TestWith(['8.4', 2, 3, 1, 4])]
+    public function testOnlyBuiltinsAvailableOnTheTargetArePure(string $version, int $keys, int $strings, int $firstClass, int $predicates): void
+    {
+        $project = new Project([
+            'src/Keys.php' => <<<'CODE'
+                <?php
+                array_map('array_key_first', [[1]]);
+                array_map('\array_key_last', [[1]]);
+                CODE,
+            'src/Strings.php' => <<<'CODE'
+                <?php
+                array_map('str_contains', ['ab'], ['a']);
+                array_map('\STR_STARTS_WITH', ['ab'], ['a']);
+                array_map('str_ends_with', ['ab'], ['b']);
+                CODE,
+            'src/FirstClass.php' => <<<'CODE'
+                <?php
+                array_map((str_contains(...)), ['ab'], ['a']);
+                CODE,
+            'src/Predicates.php' => <<<'CODE'
+                <?php
+                (array_any(['a' => 'ab'], 'str_contains'));
+                (array_all(['a' => 'ab'], '\str_starts_with'));
+                (array_find(['b' => 'ab'], (str_ends_with(...))));
+                (array_find_key(['b' => 'ab'], 'str_contains'));
+                CODE,
+        ], self::PRESETS);
+
+        self::assertSame([
+            ...array_fill(0, $firstClass, 'src/FirstClass.php '.self::UNUSED),
+            ...array_fill(0, $keys, 'src/Keys.php '.self::UNUSED),
+            ...array_fill(0, $predicates, 'src/Predicates.php '.self::UNUSED),
+            ...array_fill(0, $strings, 'src/Strings.php '.self::UNUSED),
+        ], self::issues($project, $version));
+    }
+
     public function testEffectiveTypesAndRequiredTemplatesAcrossFiles(): void
     {
         $project = new Project([
@@ -430,6 +545,8 @@ final class StaticChecksTest extends TestCase
                 new \DateTime(datetime: 'this is ' . 'not a date');
                 new Date('2025-01-01 UnknownZone');
                 new Date('2025-17-90 Europe/Unknown');
+                new Date(' 2025-01-01 99:00:00 Europe/Unknown');
+                new \DateTime('March 4 12:34:56 UnknownZone');
                 function invalid(bool $flag): void {
                     new Date($flag ? 'this is not a date' : '2025-17-90');
                 }
@@ -438,7 +555,7 @@ final class StaticChecksTest extends TestCase
                 <?php
                 namespace App;
                 class DateTime {}
-                function dates(string $text): void {
+                function dates(string $text, bool $flag): void {
                     new DateTime('2025-17-90');
                     new \DateTime();
                     new \DateTime('');
@@ -449,6 +566,10 @@ final class StaticChecksTest extends TestCase
                     new \DateTimeImmutable('next Monday');
                     new \DateTimeImmutable('2025-01-01 Europe/Unknown');
                     new \DateTime('Europe/Unknown');
+                    new \DateTimeImmutable(' 2025-01-01 Europe/Unknown');
+                    new \DateTime(datetime: 'March 4 12:34:56 Europe/Unknown');
+                    new \DateTimeImmutable('  America/Argentina/' . 'Unknown 12:34:56');
+                    new \DateTime($flag ? '2025-17-90' : ' 2025-01-01 Europe/Unknown');
                     new \DateTime('now Europe/Vilnius');
                     new \DateTimeZone('2025-17-90');
                     new \DateInterval('2025-17-90');
@@ -456,7 +577,7 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame(array_fill(0, 8, 'src/Bad.php '.self::DATE), self::issues($project));
+        self::assertSame(array_fill(0, 10, 'src/Bad.php '.self::DATE), self::issues($project));
     }
 
     public function testCertainArgumentFailuresAndTheirBoundaries(): void
@@ -531,8 +652,10 @@ final class StaticChecksTest extends TestCase
     }
 
     /** @return list<string> */
-    private static function issues(Project $project): array
+    private static function issues(Project $project, ?string $version = null): array
     {
-        return array_values(array_filter($project->issues('analyze'), static fn (string $issue): bool => str_contains($issue, ' symfony-')));
+        $issues = null === $version ? $project->issues('analyze') : $project->issues('--allow-unsupported-php-version', '--php-version', $version, 'analyze');
+
+        return array_values(array_filter($issues, static fn (string $issue): bool => str_contains($issue, ' symfony-')));
     }
 }

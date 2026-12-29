@@ -12,9 +12,12 @@ use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicType;
 use Mago\Sdk\Analyzer\Type\SimpleAtomicTypeKind;
+use Mago\Sdk\PHPVersion;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
+use Mago\Sdk\Syntax\Node;
 use Mago\Sdk\Syntax\NodeKind;
+use Mago\Sdk\Syntax\SourceFile;
 
 final class UnusedResult implements Plugin, NodeAnalysisHook
 {
@@ -72,9 +75,8 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
     public function analyze(NodeAnalysisContext $context): void
     {
         $source = $context->source;
-        $expression = $source->getChildren($context->node)[0];
-        $node = $source->getFirstDescendant($expression, NodeKind::FunctionCall);
-        if (null === $node || $node->span->length() !== $expression->span->length()) {
+        $node = self::unwrap($source, $source->getChildren($context->node)[0]);
+        if (NodeKind::FunctionCall !== $node->kind) {
             return;
         }
 
@@ -93,6 +95,15 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
         }
 
         $context->report(Level::Warning, self::CODE, Issue::new(sprintf('The return value of %s() is discarded.', $call->name), $node->span));
+    }
+
+    private static function unwrap(SourceFile $source, Node $node): Node
+    {
+        while (in_array($node->kind, [NodeKind::Expression, NodeKind::Parenthesized, NodeKind::Call, NodeKind::PartialApplication], true)) {
+            $node = $source->getChildren($node)[0];
+        }
+
+        return $node;
     }
 
     private static function pureCallback(NodeAnalysisContext $context, BuiltinCall $call): bool
@@ -136,12 +147,14 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
                 $name = substr($name, 1);
             }
 
-            return in_array(strtolower($name), $functions, true);
+            $name = strtolower($name);
+
+            return in_array($name, $functions, true) && BuiltinCall::isBuiltin($context, $name);
         }
 
         $source = $context->source;
-        $partial = $source->getFirstDescendant($callback, NodeKind::FunctionPartialApplication);
-        if (null === $partial || $partial->span->length() !== $callback->span->length()) {
+        $partial = self::unwrap($source, $callback);
+        if (NodeKind::FunctionPartialApplication !== $partial->kind || !$context->phpVersion->isAtLeast(PHPVersion::fromParts(8, 1))) {
             return false;
         }
 

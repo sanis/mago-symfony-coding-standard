@@ -26,9 +26,14 @@ comparing sample calls with PHPStan and Mago 1.74.0. Mago's own
   `array_find` and `array_find_key` are checked when no callback runs or
   the callback is a known side-effect-free built-in of the right arity.
 
-Only direct calls standing alone are checked. The callback list is deliberately
-short. It covers constant names like `'trim'` and `'\trim'` and first-class
-callables like `trim( ... )`. It accounts for optional and variadic parameters.
+Only direct calls standing alone are checked. Grouping parentheses around
+the call or callback are allowed. Both functions must be built-ins on
+the target PHP version. For example, a project can define its own
+`str_contains` on PHP 7.4, so that callback is skipped there.
+
+The callback list covers constant names like `'trim'` and `'\trim'` and
+first-class callables like `trim( ... )` on PHP 8.1 and later.
+It accounts for optional and variadic parameters.
 For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
 Closures, methods, unknown callbacks, unpacked arguments and explicit filter
 modes with a callback are skipped. Functions used to trigger a warning or
