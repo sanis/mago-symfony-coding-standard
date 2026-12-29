@@ -62,14 +62,15 @@ return [
         A [leading backslash](https://github.com/php/php-src/blob/PHP-5.3/Zend/zend_API.c#L2310-L2317)
         in a callback string requires PHP 5.3.
 
-        The check accounts for optional and variadic parameters.
+        For built-ins, the check accounts for optional and variadic parameters.
         For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
         Two-argument [`ucwords`](https://durak.org/sean/pubs/software/php-7.4.3/function.ucwords.html)
         requires PHP 5.4.32 on the 5.4 branch or PHP 5.5.16 and later.
 
         The check uses Mago's purity and parameter data for selected built-ins
         such as `htmlspecialchars`, `array_slice` and `abs`. It skips `sprintf`,
-        methods, unknown callbacks, unpacked calls and explicit filter modes.
+        methods, unknown callbacks and calls with unpacked arguments.
+        It skips `array_filter` with an explicit mode and a non-null callback.
         Pure built-ins outside the list are skipped too.
 
         The check follows template bounds when checking array values. It skips
@@ -78,15 +79,17 @@ return [
         An untyped array or one with mixed values can hide an object whose
         `__toString()` has side effects, so the check may still report the call.
 
-        Arrow functions and closures with one `return` can qualify. For example,
+        Inline callbacks can be closures with a single `return` statement
+        (PHP 5.3+) or arrow functions (PHP 7.4+). For example,
         `array_map(static fn (string $s) => trim($s), $lines);` discards the result.
         The check accepts simple expressions on parameters and captured values.
         It skips uncertain operations, property and offset access, references,
         and division or modulo without a known nonzero integer divisor.
         Inside a closure, `min` and `max` need at least two arguments, all
-        integers or floats. The check skips closures with defaulted parameters,
-        named arguments or `array_keys` searches, even strict searches.
-        It skips reducers that can return an object as the next carry.
+        integers or floats. The check skips closures with defaulted parameters.
+        It also skips closures whose bodies use named arguments or search
+        with `array_keys`, even in strict mode. For `array_reduce`, it skips
+        closures that could return an object as the next carry.
         MD],
     'symfony-generics' => [MissingGenerics::CODE, 'missingType.generics', <<<'MD'
         A bare `Collection` leaves its key and value types unspecified. Give the
@@ -103,11 +106,15 @@ return [
         function consume(Collection $items): void {}
         ```
 
-        The check uses Mago's effective types, including inherited PHPDoc. A
-        template with a default can be omitted. A concrete type that supplies
-        arguments through `@extends` or `@implements` needs no further arguments
-        unless it declares required templates of its own. Include dependencies
-        in `[source].includes` so Mago can read their templates.
+        The check uses Mago's effective types, including inherited PHPDoc.
+        You can omit a template argument with a default except for
+        `ReflectionClass` and `ReflectionEnum`. Like PHPStan, the check requires
+        explicit arguments for both even though Mago supplies defaults.
+
+        A concrete type that supplies arguments through `@extends` or
+        `@implements` needs no further arguments unless it declares required
+        templates of its own. Include dependencies in `[source].includes` so
+        Mago can read their templates.
 
         The check follows unions, intersections and nested types such as
         `list<Collection>` and `Countable&Collection`. It reports each missing
@@ -124,9 +131,7 @@ return [
 
         Selected built-ins also need arguments, for example
         `ArrayObject<int, string>`, `ArrayIterator<int, string>` and
-        `SplObjectStorage<object, string>`. Like PHPStan, the check requires
-        arguments for `ReflectionClass` and `ReflectionEnum` even though Mago
-        supplies defaults for them.
+        `SplObjectStorage<object, string>`.
 
         The check covers built-ins from PHP 5.3 onwards when available on the
         target version. It skips `Iterator`, `IteratorAggregate`, `Traversable`,

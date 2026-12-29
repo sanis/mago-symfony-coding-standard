@@ -24,11 +24,15 @@ interface Collection {}
 function consume(Collection $items): void {}
 ```
 
-The check uses Mago's effective types, including inherited PHPDoc. A
-template with a default can be omitted. A concrete type that supplies
-arguments through `@extends` or `@implements` needs no further arguments
-unless it declares required templates of its own. Include dependencies
-in `[source].includes` so Mago can read their templates.
+The check uses Mago's effective types, including inherited PHPDoc.
+You can omit a template argument with a default except for
+`ReflectionClass` and `ReflectionEnum`. Like PHPStan, the check requires
+explicit arguments for both even though Mago supplies defaults.
+
+A concrete type that supplies arguments through `@extends` or
+`@implements` needs no further arguments unless it declares required
+templates of its own. Include dependencies in `[source].includes` so
+Mago can read their templates.
 
 The check follows unions, intersections and nested types such as
 `list<Collection>` and `Countable&Collection`. It reports each missing
@@ -45,9 +49,7 @@ It skips unresolved types and anonymous declarations.
 
 Selected built-ins also need arguments, for example
 `ArrayObject<int, string>`, `ArrayIterator<int, string>` and
-`SplObjectStorage<object, string>`. Like PHPStan, the check requires
-arguments for `ReflectionClass` and `ReflectionEnum` even though Mago
-supplies defaults for them.
+`SplObjectStorage<object, string>`.
 
 The check covers built-ins from PHP 5.3 onwards when available on the
 target version. It skips `Iterator`, `IteratorAggregate`, `Traversable`,
