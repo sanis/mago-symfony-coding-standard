@@ -320,6 +320,29 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_attributes']));
     }
 
+    public function testVersionComparisonsAndAlternativesMigrateWithTheProvider(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            /**
+             * @requires PHP ^7.4 || ^8.1
+             * @requires PHPUnit <>10.0.0
+             * @requires extension json
+             */
+            class FooTest extends TestCase {
+                /**
+                 * @requires PHP <> 8.3.0
+                 * @requires PHPUnit ^10.5 | ^11.0
+                 * @requires extension redis <> 6.0.0
+                 * @dataProvider rows
+                 */
+                public function testFoo($row) {}
+            }
+            PHP;
+        $expected = (new RuleMap('phpunit-migration'))->cases()->oracle->fix('php_unit_attributes', $source);
+        self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_attributes']));
+    }
+
     public function testUnsupportedMetadataPreventsPartialConversionOnClassesAndMethods(): void
     {
         $sources = [];
@@ -330,6 +353,12 @@ final class PhpUnitMigrationRulesTest extends TestCase
             '@excludeStaticPropertyFromBackup Example::$state',
             '@requires extension redis>=5.0',
             '@requires extension redis< 6.0',
+            '@requires extension redis ^6.0',
+            '@requires extension redis ~6.0',
+            '@requires extension redis 6|7',
+            '@requires extension redis 6.0 || 7.0',
+            '@requires extension redis 6.0-beta1',
+            '@requires extension redis <>',
             '@group small',
             '@group MeDiUm',
             '@group LARGE',
@@ -349,6 +378,8 @@ final class PhpUnitMigrationRulesTest extends TestCase
             '<?php /** @covers \static */ class FooTest extends TestCase {}',
             '<?php /** @covers Bad-Name */ class FooTest extends TestCase {}',
             '<?php /** @requires PHP >= */ class FooTest extends TestCase {}',
+            '<?php /** @requires PHP <> */ class FooTest extends TestCase {}',
+            '<?php /** @requires PHPUnit ^10.5 || */ class FooTest extends TestCase {}',
             '<?php /** @covers function */ class FooTest extends TestCase {}',
             '<?php namespace App; /** @covers Other */ class FooTest extends TestCase {}',
             '<?php class FooTest extends TestCase { /** @depends ::method */ public function testFoo() {} }',

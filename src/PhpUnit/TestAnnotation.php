@@ -206,7 +206,7 @@ final class TestAnnotation
             return ('PHP' === $kind ? 'RequiresPhp' : 'RequiresPhpunit').'('.self::quote($version).')';
         }
 
-        if (in_array($kind, ['extension', 'function'], true) && preg_match('/[<>=!~^]/', $name)) {
+        if ('extension' === $kind && !preg_match('/^\w[\w.-]*$/D', $name) || 'function' === $kind && preg_match('/[<>=!~^]/', $name)) {
             return null;
         }
 
@@ -216,7 +216,7 @@ final class TestAnnotation
                 return 'RequiresPhpExtension('.$arg.')';
             }
 
-            $constraint = self::version($extra);
+            $constraint = self::version($extra, extension: true);
 
             return null === $constraint ? null : 'RequiresPhpExtension('.$arg.', '.self::quote($constraint).')';
         }
@@ -247,15 +247,15 @@ final class TestAnnotation
         };
     }
 
-    private static function version(string $version): ?string
+    private static function version(string $version, bool $extension = false): ?string
     {
-        $number = '\d+(?:\.\d+)*(?:-?(?:dev|(?:RC|alpha|beta)\d))?';
-        if (preg_match('/^'.$number.'$/D', $version)) {
-            return '>= '.$version;
+        $number = '\d+(?:\.\d+)*'.($extension ? '' : '(?:-?(?:dev|(?:RC|alpha|beta)\d))?');
+        if (preg_match('/^(<>|<=?|>=?|==?|!=)?\h*'.$number.'$/D', $version, $matches)) {
+            return isset($matches[1]) ? $version : '>= '.$version;
         }
 
-        $constraint = '(?:(?:<=?|>=?|==?|!=|~|\^)\h*)?'.$number;
+        $term = '[~^]?\h*'.$number;
 
-        return preg_match('/^'.$constraint.'(?:\|'.$constraint.')*$/D', $version) ? $version : null;
+        return !$extension && preg_match('/^'.$term.'(?:\h*\|\|?\h*'.$term.')*$/D', $version) ? $version : null;
     }
 }
