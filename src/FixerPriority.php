@@ -20,6 +20,8 @@ final class FixerPriority
         'implode_call' => 37,
         'combine_nested_dirname' => 35,
         'use_arrow_functions' => 32,
+        // Identify the project's header before any rule can reword it as PHPDoc.
+        'header_comment' => 26,
         'phpdoc_to_comment' => 25,
         'phpdoc_annotation_without_dot' => 17,
         'phpdoc_types' => 16,
@@ -63,6 +65,12 @@ final class FixerPriority
 
     private function __construct()
     {
+    }
+
+    /** When a header is configured, remove strict_types before choosing the comment to replace. */
+    public static function withHeader(string $code): int
+    {
+        return 'symfony/declare_strict_types' === $code ? self::PRIORITIES['header_comment'] + 1 : self::of($code);
     }
 
     /** @param string $code a rule's code, `symfony/` and the PHP-CS-Fixer name */

@@ -49,7 +49,7 @@ if ($show) {
     printf(
         "# input\n%s\n# expected%s\n%s\n# Mago\n%s\n",
         $case->input,
-        $case->computed ? ' (computed by PHP-CS-Fixer)' : '',
+        $case->computed ? ' (derived by the compatibility harness)' : '',
         $case->expected,
         $result,
     );

@@ -74,6 +74,14 @@ final class TestMethods
             foreach (self::of($class) as $method) {
                 $isOwn = $index === (int) $method->nameIndex;
                 $docBlock = TestClasses::docBlock($tokens, $method->keyword);
+                if (null === $docBlock && !$isOwn) {
+                    // The upstream lookup stops at static. A consumer can still depend on the renamed method.
+                    $static = $method->modifier('static');
+                    if (null !== $static) {
+                        $docBlock = TestClasses::docBlock($tokens, $static->first);
+                    }
+                }
+
                 // Elsewhere, only a renamed method has tags to follow it.
                 if (null === $docBlock || !$isOwn && (null === $new || false === stripos($tokens->all[$docBlock]->text, '@depends'))) {
                     continue;
@@ -202,6 +210,18 @@ final class TestMethods
         $parts[] = lcfirst(str_replace('_', '', ucwords($last, '_')));
 
         return implode('::', $parts);
+    }
+
+    /** @param \Closure(string, string): string $rename */
+    public static function updateDepends(string $docBlock, \Closure $rename): string
+    {
+        return (
+            preg_replace_callback(
+                '~(*ANYCRLF)^\h*(?:(?:/\*\*|\*)\h*)?(?:@test\h+)?@depends\h+(?:!?(?:clone|shallowClone)\h+)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?\K[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*(?=\s|\*/|$)~mi',
+                static fn (array $matches): string => $rename($matches[1] ?? '', $matches[0]),
+                $docBlock,
+            ) ?? $docBlock
+        );
     }
 
     /** Whether a method may be renamed so: neither name is one PHP keeps for itself (`__…`), and the new one is valid. */

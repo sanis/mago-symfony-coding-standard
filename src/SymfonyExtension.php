@@ -6,6 +6,7 @@ namespace Sanis\MagoSymfony;
 
 use Mago\Sdk\Extension;
 use Mago\Sdk\Linter\Rule;
+use Sanis\MagoSymfony\Rule\HeaderCommentRule;
 
 /**
  * The Symfony coding standard rules Mago does not have itself.
@@ -18,7 +19,7 @@ final class SymfonyExtension
     {
     }
 
-    /** @param array<class-string, array<string, bool>> $options see {@see Options} */
+    /** @param array<class-string, array<string, bool|string>> $options see {@see Options} */
     public static function create(array $options = []): Extension
     {
         return new Extension(
@@ -30,10 +31,10 @@ final class SymfonyExtension
     }
 
     /**
-     * Every class in `Rule/`, found by itself, in the order their fixes have
-     * precedence, see {@see FixerPriority}.
+     * Rules discovered in `Rule/`, in {@see FixerPriority} order.
+     * {@see HeaderCommentRule} requires nonblank header text to register.
      *
-     * @param array<class-string, array<string, bool>> $options see {@see Options}
+     * @param array<class-string, array<string, bool|string>> $options see {@see Options}
      *
      * @return list<Rule>
      */
@@ -44,10 +45,29 @@ final class SymfonyExtension
         foreach (false === $files ? [] : $files as $file) {
             /** @var class-string<Rule> $class */
             $class = __NAMESPACE__.'\\Rule\\'.basename($file, '.php');
-            $rules[] = new $class(...$options[$class] ?? []);
+            $arguments = $options[$class] ?? [];
+            if (HeaderCommentRule::class === $class && '' === trim((string) ($arguments['header'] ?? ''))) {
+                continue;
+            }
+
+            $rule = new $class(...$arguments);
+            if ($rule instanceof HeaderCommentRule) {
+                $header = $rule;
+            }
+
+            $rules[] = $rule;
         }
 
-        usort($rules, static fn (Rule $a, Rule $b): int => FixerPriority::of($b->getDefinition()->code) <=> FixerPriority::of($a->getDefinition()->code));
+        $priority = isset($header) ? FixerPriority::withHeader(...) : FixerPriority::of(...);
+        usort($rules, static fn (Rule $a, Rule $b): int => $priority($b->getDefinition()->code) <=> $priority($a->getDefinition()->code));
+
+        if (isset($header)) {
+            foreach ($rules as $index => $rule) {
+                if ($rule !== $header) {
+                    $rules[$index] = new PreserveHeader($rule, $header);
+                }
+            }
+        }
 
         return $rules;
     }

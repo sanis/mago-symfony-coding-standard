@@ -247,6 +247,60 @@ final class PhpMigrationTest extends TestCase
         self::assertSame(['<?php $a->b ??= 1;'], $mago->fix(['<?php $a->b = $a->b ?? 1;'], '8.3', $rules));
     }
 
+    #[RequiresPhp('>= 8.4.0')]
+    public function testCoalescingSkipsOnlyThePropertyNamesWithHooks(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
+        $source = <<<'PHP'
+            <?php
+            class Bag {
+                public int $count = 0 { get => $this->count++; }
+                public function __construct(public int $size = 1 { get => $this->size; }) {}
+                public function read($other) {
+                    $this->x = $this->x ?? 1;
+                    $other->count = $other->count ?? 1;
+                    $x = isset($other->size) ? $other->size : 0;
+                    return isset($this->x) ? $this->x : 0;
+                }
+            }
+            PHP;
+        $expected = strtr($source, [
+            '$this->x = $this->x ?? 1' => '$this->x ??= 1',
+            'isset($this->x) ? $this->x : 0' => '$this->x ?? 0',
+        ]);
+
+        self::assertSame([$expected], $mago->fix([$source], '8.4', $rules));
+    }
+
+    #[RequiresPhp('>= 8.5.0')]
+    public function testCoalescingDistinguishesDefaultClosuresFromPropertyHooks(): void
+    {
+        $mago = new MagoWorkspace(preset: 'php-migration');
+        $rules = ['symfony/assign_null_coalescing_to_coalesce_equal', 'symfony/ternary_to_null_coalescing'];
+        $source = <<<'PHP'
+            <?php
+            class Callbacks {
+                public ?\Closure $plain = static function () {};
+                public function __construct(public ?\Closure $x = static function () {}, public int $size = 1 { get => $this->size; }) {}
+                public function read($default) {
+                    $this->plain = $this->plain ?? $default;
+                    $this->x = $this->x ?? $default;
+                    $this->size = $this->size ?? 1;
+                    $size = isset($this->size) ? $this->size : 0;
+                    return isset($this->x) ? $this->x : $default;
+                }
+            }
+            PHP;
+        $expected = strtr($source, [
+            '$this->plain = $this->plain ?? $default' => '$this->plain ??= $default',
+            '$this->x = $this->x ?? $default' => '$this->x ??= $default',
+            'isset($this->x) ? $this->x : $default' => '$this->x ?? $default',
+        ]);
+
+        self::assertSame([$expected], $mago->fix([$source], '8.5', $rules));
+    }
+
     public function testTernaryKeepsTheIssetFallbackForAmbiguousStringOffsets(): void
     {
         $mago = new MagoWorkspace(preset: 'php-migration');

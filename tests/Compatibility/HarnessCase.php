@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Compatibility;
 
-/** One input and the code Symfony's PHP-CS-Fixer setup turns it into. */
+/** One input and the expected output selected by {@see CaseSet}. */
 final class HarnessCase
 {
     public function __construct(

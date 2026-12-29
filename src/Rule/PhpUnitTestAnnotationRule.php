@@ -109,28 +109,21 @@ final class PhpUnitTestAnnotationRule extends AbstractTokenRule
      */
     private static function updateDocBlock(string $docBlock, \Closure $declared, array $own, bool $follows, bool $stripsTag): string
     {
-        return implode('', array_map(
-            static function (Line $line) use ($declared, $own, $follows, $stripsTag): string {
-                $content = $line->content;
-                if ($stripsTag && !str_contains($content, '@testWith') && !str_contains($content, '@testdox')) {
-                    $content = (string) preg_replace('/ @test(?![\w-])/', '', $content);
-                }
+        if ($stripsTag) {
+            $docBlock = implode('', array_map(
+                static fn (Line $line): string => str_contains($line->content, '@testWith') || str_contains($line->content, '@testdox')
+                    ? $line->content
+                    : (string) preg_replace('/ @test(?![\w-])/', '', $line->content),
+                (new DocBlock($docBlock))->getLines(),
+            ));
+        }
 
-                // Only a method name, maybe cloned or after the class's own name, is one of this class for certain.
-                return (string) preg_replace_callback(
-                    '/(@depends[ \t]+(?:(?:!?clone|!?shallowClone) +)?(?:([a-zA-Z0-9_\\\\\x80-\xff]+)::)?)([a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*)(?=\s|\*\/|$)/i',
-                    static function (array $matches) use ($declared, $own, $follows): string {
-                        [$match, $tag, $qualifier, $name] = $matches;
-                        if ('' !== $qualifier && !isset($own[strtolower($qualifier)])) {
-                            return $match;
-                        }
+        return TestMethods::updateDepends($docBlock, static function (string $qualifier, string $name) use ($declared, $own, $follows): string {
+            if ('' !== $qualifier && !isset($own[strtolower($qualifier)])) {
+                return $name;
+            }
 
-                        return $tag.($declared($name) ?? ($follows && !str_starts_with($name, 'test') ? TestMethods::prefixed($name) : $name));
-                    },
-                    $content,
-                );
-            },
-            (new DocBlock($docBlock))->getLines(),
-        ));
+            return $declared($name) ?? ($follows && !str_starts_with($name, 'test') ? TestMethods::prefixed($name) : $name);
+        });
     }
 }

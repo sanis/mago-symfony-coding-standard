@@ -62,6 +62,11 @@ final class CompatibilityTest extends TestCase
         self::assertSame('8.5', $case->phpFor(Entry::formatter(php: '8.5')));
     }
 
+    public function testHeaderCommentAndTheFormatterSettle(): void
+    {
+        $this->assertSettles('header_comment', ['symfony/header_comment']);
+    }
+
     public function testTrimArraySpacesAndTheFormatterSettle(): void
     {
         $this->assertSettles('trim_array_spaces', ['symfony/trim_array_spaces']);

@@ -34,6 +34,7 @@ final class TernaryToNullCoalescingRule extends AbstractTokenRule implements Opt
     protected function fixes(Tokens $tokens, SourceFile $file): iterable
     {
         $nodes = CurrentFile::nodes($tokens, $file);
+        $classes = null;
         foreach ($nodes->of(NodeKind::Conditional) as $node) {
             $parts = $nodes->children($node);
             if (3 !== count($parts)) {
@@ -60,7 +61,7 @@ final class TernaryToNullCoalescingRule extends AbstractTokenRule implements Opt
                 || $tokens->is($first, '(')
                 || $first === $last
                 && '$this' === $tokens->all[$first]->text
-                || Operands::hasSideEffects($tokens, $open + 1, $close - 1, $file->phpVersion)
+                || Operands::hasSideEffects($tokens, $open + 1, $close - 1, $file->phpVersion, $classes)
                 || !Operands::equal($tokens, $open + 1, $close - 1, $first, $last)
                 || $this->hasAmbiguousStringOffset($tokens, $last)
             ) {

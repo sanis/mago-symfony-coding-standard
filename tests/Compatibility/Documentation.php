@@ -75,7 +75,11 @@ final class Documentation
     private function group(string $group, array $fixers, Harness $harness, RuleMap $map): string
     {
         $folder = null === $map->preset ? 'fixers' : 'sets';
-        $optionsLabel = null === $map->preset ? "Symfony's options" : 'Preset options';
+        $optionsLabel = match ($map->preset) {
+            null => "Symfony's options",
+            'header' => 'Example options',
+            default => 'Preset options',
+        };
         $lines = [
             '# Rules: '.str_replace('_', ' ', $group),
             '',
@@ -267,6 +271,13 @@ final class Documentation
 
         foreach ($this->maps as $map) {
             if (null === $map->preset) {
+                continue;
+            }
+
+            if ('header' === $map->preset) {
+                $lines[] = '';
+                $lines[] = 'The optional [file header rule](docs/sets/header.md) uses the text you configure.';
+
                 continue;
             }
 

@@ -87,7 +87,7 @@ final class RuleMapTest extends TestCase
 
         $registered = array_map(
             static fn (object $rule): string => $rule->getDefinition()->code,
-            \Sanis\MagoSymfony\SymfonyExtension::rules(),
+            \Sanis\MagoSymfony\SymfonyExtension::rules([\Sanis\MagoSymfony\Rule\HeaderCommentRule::class => ['header' => SymfonyRuleSet::HEADER]]),
         );
         sort($mapped);
         sort($registered);

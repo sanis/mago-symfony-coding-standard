@@ -28,9 +28,7 @@ final class PhpUnitMigrationRulesTest extends TestCase
                     self::assertDirectoryNotExists($path);
                     self::assertFileNotExists($path);
                     self::assertDirectoryNotIsReadable($path);
-                    self::assertDirectoryNotIsWritable($path);
                     self::assertFileNotIsReadable($path);
-                    self::assertFileNotIsWritable($path);
                     self::assertRegExp($pattern, $path);
                     self::assertNotRegExp($pattern, $path);
                     $foo->assertRegExp($pattern, $path);
@@ -43,6 +41,13 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertStringContainsString('$foo->assertRegExp(', $fixed);
     }
 
+    public function testTheWritableAssertionsUseTheNamesInPhpUnit(): void
+    {
+        $source = '<?php class FooTest extends TestCase { function testPath() { self::assertDirectoryNotIsWritable($path); self::assertFileNotIsWritable($path); } }';
+        $expected = '<?php class FooTest extends TestCase { function testPath() { self::assertDirectoryIsNotWritable($path); self::assertFileIsNotWritable($path); } }';
+        self::assertSame([$expected], $this->workspace->fix([$source], '8.3', ['symfony/php_unit_assert_new_names']));
+    }
+
     public function testTestPrefixWinsBeforeAttributeConversion(): void
     {
         $source = '<?php class FooTest extends TestCase { /** @test */ public function foo() {} }';
@@ -52,6 +57,34 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertSame([$expected], $passes);
         self::assertStringContainsString('function testFoo()', $expected);
         self::assertStringNotContainsString('#[', $expected);
+    }
+
+    public function testStaticCloneDependenciesFollowBothRenamesBeforeConversion(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class FooTest extends TestCase {
+                /** @test */
+                public function it_works() {}
+                /**
+                 * @depends clone<TAB>it_works
+                 * @depends shallowClone<TAB>FooTest::it_works
+                 */
+                public static function testConsumer() {}
+                /** @test */
+                public function shallowClone() {}
+                /** @depends shallowClone */
+                public static function testPlainConsumer() {}
+            }
+            PHP;
+        $rules = ['symfony/php_unit_test_annotation', 'symfony/php_unit_method_casing', 'symfony/php_unit_attributes'];
+        $fixed = $this->workspace->fix([str_replace('<TAB>', "\t", $source)], '8.3', $rules)[0];
+
+        self::assertStringContainsString('function testItWorks()', $fixed);
+        self::assertStringContainsString("DependsUsingDeepClone('testItWorks')", $fixed);
+        self::assertStringContainsString("DependsExternalUsingShallowClone(FooTest::class, 'testItWorks')", $fixed);
+        self::assertStringContainsString('function testShallowClone()', $fixed);
+        self::assertStringContainsString("Depends('testShallowClone')", $fixed);
     }
 
     public function testSecondPassUsesAnExistingImport(): void

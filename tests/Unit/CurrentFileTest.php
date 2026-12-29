@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Sanis\MagoSymfony\Tests\Unit;
 
+use Mago\Sdk\PHPVersion;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\CurrentFile;
+use Sanis\MagoSymfony\Syntax\Operands;
 
 /** Rules share what is built for a file, so none may see another's changes. */
 final class CurrentFileTest extends TestCase
@@ -44,5 +46,18 @@ final class CurrentFileTest extends TestCase
         $code = "<?php\n\n".str_repeat("\$a = 1;\n", 40_000);
 
         self::assertNotSame(CurrentFile::tokens($code), CurrentFile::tokens($code));
+    }
+
+    public function testLargeFileOperandsShareTheHookLookupWithinOnePass(): void
+    {
+        $tokens = CurrentFile::tokens('<?php $a->x; $a->y; /*'.str_repeat(' ', 300_000).'*/');
+        $version = PHPVersion::fromParts(8, 4);
+        $classes = null;
+        self::assertFalse(Operands::hasSideEffects($tokens, 1, 3, $version, $classes));
+        self::assertNotNull($classes);
+        $first = $classes;
+        self::assertFalse(Operands::hasSideEffects($tokens, 6, 8, $version, $classes));
+        self::assertSame($first, $classes);
+        self::assertNotSame($first, CurrentFile::classElements($tokens));
     }
 }

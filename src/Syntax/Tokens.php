@@ -40,6 +40,29 @@ final class Tokens
         return null !== $index && isset($this->all[$index]) && $this->all[$index]->is($kinds);
     }
 
+    /** PHP alone, but for a `#!` line. */
+    public function monolithicPhpOpening(): ?int
+    {
+        $open = null;
+        foreach ($this->all as $index => $token) {
+            if ($token->is(T_OPEN_TAG)) {
+                if (null !== $open) {
+                    return null;
+                }
+
+                $open = $index;
+            } elseif ($token->is(T_OPEN_TAG_WITH_ECHO)) {
+                return null;
+            }
+
+            if ($token->is(T_INLINE_HTML) && (0 !== $index || 1 !== preg_match('/^#!.+$/', $token->text))) {
+                return null;
+            }
+        }
+
+        return $open;
+    }
+
     /** The next token that is neither whitespace nor a comment. */
     public function next(int $index): ?int
     {

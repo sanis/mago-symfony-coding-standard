@@ -40,7 +40,7 @@ final class DeclareStrictTypesRule extends AbstractCodeRule
 
     protected function changes(Tokens $tokens, LintContext $context): iterable
     {
-        if (!$tokens->parses || !$this->isMonolithicPhp($tokens)) {
+        if (!$tokens->parses || null === $tokens->monolithicPhpOpening()) {
             return;
         }
 
@@ -71,23 +71,6 @@ final class DeclareStrictTypesRule extends AbstractCodeRule
                 return;
             }
         }
-    }
-
-    /** PHP alone, but for a `#!` line. */
-    private function isMonolithicPhp(Tokens $tokens): bool
-    {
-        $openings = 0;
-        foreach ($tokens->all as $index => $token) {
-            if ($token->is(T_OPEN_TAG_WITH_ECHO) || $token->is(T_OPEN_TAG) && ++$openings > 1) {
-                return false;
-            }
-
-            if ($token->is(T_INLINE_HTML) && (0 !== $index || 1 !== preg_match('/^#!.+$/', $token->text))) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** @return array{int, int, string} */

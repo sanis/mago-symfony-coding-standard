@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Syntax;
 
 use Mago\Sdk\PHPVersion;
+use Sanis\MagoSymfony\CurrentFile;
 
 /**
  * Ranges of tokens that stand for an operand, for the rules that take one of
@@ -38,7 +39,7 @@ final class Operands
         }
     }
 
-    public static function hasSideEffects(Tokens $tokens, int $first, int $last, ?PHPVersion $coalescing): bool
+    public static function hasSideEffects(Tokens $tokens, int $first, int $last, ?PHPVersion $coalescing, ?ClassElements &$classes = null): bool
     {
         if (null !== $coalescing && !$tokens->parses) {
             return true;
@@ -72,11 +73,21 @@ final class Operands
                 continue;
             }
 
-            if (!$tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR) || $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))) {
+            if (!$tokens->is($i, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR)) {
                 return true;
             }
 
             $name = (int) $tokens->next($i);
+            if (
+                $coalescing->isAtLeast(PHPVersion::fromParts(8, 4))
+                && (
+                    !$tokens->is($name, T_STRING)
+                    || ($classes ??= CurrentFile::classElements($tokens))->hasHooks($tokens->all[$name]->text)
+                )
+            ) {
+                return true;
+            }
+
             if ($tokens->is($name, T_VARIABLE) && ($tokens->is($i, T_NULLSAFE_OBJECT_OPERATOR) || !$tokens->is($tokens->next($name), ord(')')))) {
                 return true;
             }

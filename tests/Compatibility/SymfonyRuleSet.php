@@ -13,6 +13,8 @@ use PhpCsFixer\WhitespacesFixerConfig;
 /** What the selected sets resolve to in the installed PHP-CS-Fixer. */
 final class SymfonyRuleSet
 {
+    public const HEADER = "This file is part of the package.\n\nSee LICENSE for details.";
+
     private const SYMFONY = ['@Symfony' => true, '@Symfony:risky' => true];
 
     /** Options whose list order changes the result. Every other list is a set. */
@@ -37,6 +39,11 @@ final class SymfonyRuleSet
         }
 
         ksort($this->fixers);
+    }
+
+    public static function header(): self
+    {
+        return new self(['header_comment' => ['header' => self::HEADER], ...self::SYMFONY]);
     }
 
     public static function phpMigration(): self

@@ -340,7 +340,7 @@ final class MagoWorkspace
     {
         $table = [] === $this->environment ? '' : "\n[extension-hosts.symfony-coding-standard.environment]\n";
         foreach ($this->environment as $variable => $value) {
-            $table .= sprintf("%s = %s\n", $variable, json_encode($value, \JSON_THROW_ON_ERROR));
+            $table .= sprintf("%s = %s\n", $variable, json_encode($value, \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
         }
 
         return $table;

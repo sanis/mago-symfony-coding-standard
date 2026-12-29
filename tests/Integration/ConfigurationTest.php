@@ -42,6 +42,16 @@ final class ConfigurationTest extends TestCase
         self::assertSame($mapped, (new MagoWorkspace())->activeRules('8.5'));
     }
 
+    public function testThePresetChecksTheAbstractPrefixOnceAndExemptsTestCases(): void
+    {
+        $issues = (new MagoWorkspace())->issues([
+            'Foo' => '<?php abstract class Foo {}',
+            'FooTestCase' => '<?php abstract class FooTestCase {}',
+        ], '8.5');
+
+        self::assertSame(['symfony/abstract_class_prefix'], array_values(array_intersect($issues, ['class-name', 'symfony/abstract_class_prefix'])));
+    }
+
     public function testTheRulesForThePageThatAreOffByDefaultStayQuiet(): void
     {
         $source = <<<'PHP'
@@ -396,6 +406,69 @@ final class ConfigurationTest extends TestCase
 
         self::assertContains($code, (new MagoWorkspace())->issues(['Foo' => $source], '8.2'));
         self::assertNotContains($code, (new MagoWorkspace(environment: [$example[1] => $example[2]]))->issues(['Foo' => $source], '8.2'));
+    }
+
+    public function testTheHeaderNeedsTextAndExplicitEnabling(): void
+    {
+        $source = ['Foo' => "<?php\n\nclass Foo {}\n"];
+        $enable = "\n[linter.rules]\n\"symfony/header_comment\" = { enabled = true }\n";
+        $plain = new MagoWorkspace();
+        $plain->inDirectory(
+            $source,
+            '8.3',
+            static function (string $directory) use ($plain): void {
+                self::assertStringContainsString('but no enabled extension registers it', $plain->mago($directory, ['lint']));
+            },
+            $enable,
+        );
+
+        $configured = new MagoWorkspace(environment: ['SYMFONY_CS_HEADER_COMMENT_HEADER' => 'Example']);
+        self::assertNotContains('symfony/header_comment', $configured->issues($source, '8.3'));
+        $settings = $enable.<<<'TOML'
+            [extension-hosts.symfony-coding-standard.environment]
+            SYMFONY_CS_HEADER_COMMENT_HEADER = """
+            Example
+
+            © Contributors"""
+            TOML;
+        $written = $plain->inDirectory(
+            $source,
+            '8.3',
+            static function (string $directory) use ($plain): void {
+                $plain->mago($directory, ['lint', '--fix']);
+                self::assertStringNotContainsString('symfony/license_header', $plain->mago($directory, ['lint', '--reporting-format', 'emacs']));
+            },
+            $settings,
+        );
+        self::assertSame("<?php\n\n/*\n * Example\n *\n * © Contributors\n */\n\nclass Foo {}\n", $written['Foo']);
+    }
+
+    public function testTheHeaderSurvivesOtherCommentRulesAndStrictTypesRemoval(): void
+    {
+        $workspace = new MagoWorkspace(environment: [
+            'SYMFONY_CS_HEADER_COMMENT_HEADER' => 'Example',
+            'SYMFONY_CS_HEADER_COMMENT_COMMENT_TYPE' => 'PHPDoc',
+            'SYMFONY_CS_HEADER_COMMENT_SEPARATE' => 'top',
+        ]);
+        $sources = [
+            'Foo' => '<?php declare(strict_types=1);namespace App; class Foo {}',
+            'Bar' => '<?php /* old */ declare(strict_types=1);namespace App; class Bar {}',
+        ];
+        $rules = ['symfony/header_comment', 'symfony/declare_strict_types', 'symfony/blank_lines_before_namespace', 'symfony/phpdoc_summary'];
+        $fixed = $workspace->fix($sources, '8.3', $rules);
+        $formatted = $workspace->format($fixed, '8.3');
+        self::assertSame("<?php\n\n/**\n * Example\n */\nnamespace App;\n\nclass Foo\n{\n}\n", $formatted['Foo']);
+        self::assertSame(str_replace('Foo', 'Bar', $formatted['Foo']), $formatted['Bar']);
+        self::assertSame(['Foo' => 0, 'Bar' => 0], $workspace->report($formatted, '8.3', $rules));
+        self::assertContains('symfony/phpdoc_summary', $workspace->issues($formatted, '8.3'));
+
+        $workspace = new MagoWorkspace(environment: [
+            'SYMFONY_CS_HEADER_COMMENT_HEADER' => 'Example',
+            'SYMFONY_CS_HEADER_COMMENT_COMMENT_TYPE' => 'PHPDoc',
+        ]);
+        $rules = ['symfony/header_comment', 'symfony/no_blank_lines_after_phpdoc', 'symfony/phpdoc_summary'];
+        $fixed = $workspace->fix(['Foo' => "<?php\n/**\n * Class summary\n */\nclass Foo {}"], '8.3', $rules);
+        self::assertSame("<?php\n\n/**\n * Example\n */\n\n/**\n * Class summary.\n */\nclass Foo {}", $fixed['Foo']);
     }
 
     public function testAMisspelledOptionStopsTheRun(): void

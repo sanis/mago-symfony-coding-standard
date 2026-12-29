@@ -71,6 +71,7 @@ final class RuleMap
     {
         return $this->cases ??= new CaseSet(ruleSet: match ($this->preset) {
             null => new SymfonyRuleSet(),
+            'header' => SymfonyRuleSet::header(),
             'php-migration' => SymfonyRuleSet::phpMigration(),
             'phpunit-migration' => SymfonyRuleSet::phpUnitMigration(),
             default => throw new \LogicException('Unknown preset '.$this->preset),
@@ -79,6 +80,10 @@ final class RuleMap
 
     public function workspace(): MagoWorkspace
     {
+        if ('header' === $this->preset) {
+            return new MagoWorkspace(environment: ['SYMFONY_CS_HEADER_COMMENT_HEADER' => SymfonyRuleSet::HEADER]);
+        }
+
         return new MagoWorkspace(preset: $this->preset);
     }
 }

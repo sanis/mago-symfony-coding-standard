@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sanis\MagoSymfony\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Sanis\MagoSymfony\Tests\Compatibility\MagoWorkspace;
 
@@ -68,6 +69,12 @@ final class PhpUnitRulesTest extends TestCase
         $method = static fn (string $name, string $before = '', string $body = ''): string => "$before    public function $name(): void\n    {\n$body    }\n";
         $tag = "    /** @test */\n";
         $depends = static fn (string $on): string => "    /**\n     * @depends $on\n     */\n";
+
+        $consumer = static fn (string $name): string => $depends($name)."    public static function testConsumer(): void\n    {\n    }\n";
+        yield 'a static consumer follows both renames' => [
+            $file($method('testItWorks'), $consumer('testItWorks')),
+            $file($method('it_works', $tag), $consumer('it_works')),
+        ];
 
         // The names are those PHP-CS-Fixer's two fixers give, run in order.
         yield 'a prefix to come takes the name' => [
@@ -198,6 +205,39 @@ final class PhpUnitRulesTest extends TestCase
         $mago = new MagoWorkspace();
 
         self::assertSame($file('', 'testOne'), $mago->fix(['FooTest' => $file(' @test', 'one')], '8.3', ['symfony/php_unit_test_annotation'])['FooTest']);
+    }
+
+    #[TestWith(['php_unit_method_casing', '', 'test_one', 'testOne'])]
+    #[TestWith(['php_unit_method_casing', '', 'test_amount_€', 'testAmount€'])]
+    #[TestWith(['php_unit_method_casing', ' @test', 'Clone', 'clone'])]
+    #[TestWith(['php_unit_method_casing', ' @test', 'ShallowClone', 'shallowClone'])]
+    #[TestWith(['php_unit_test_annotation', ' @test', 'one', 'testOne'])]
+    #[TestWith(['php_unit_test_annotation', ' @test', 'clone', 'testClone'])]
+    #[TestWith(['php_unit_test_annotation', ' @test', 'shallowClone', 'testShallowClone'])]
+    public function testOnlyTheDependencyMethodNameFollowsTheRename(string $rule, string $tag, string $original, string $renamed): void
+    {
+        $file = static fn (string $annotation, string $name): string => <<<PHP
+            <?php
+            class FooTest extends TestCase {
+                /**$annotation */
+                public function $name() {}
+                /**
+                 * A reference to @depends $original in prose.
+                 * @testWith ["@depends $original in text"]
+                 * @dataProvider rows_for_case
+                 * @depends $name\t
+                 * @depends !clone\tFooTest::$name note_with_underscores
+                 * @depends Other::$original
+                 */
+                public static function testConsumer() {}
+                /** @depends $name */
+                public function testInstance() {}
+            }
+            PHP;
+        $safety = 'php_unit_method_casing' === $rule ? [] : ['--potentially-unsafe'];
+        $fixed = (new MagoWorkspace())->fix([$file($tag, $original)], '8.3', ['symfony/'.$rule], $safety);
+
+        self::assertSame([$file('php_unit_method_casing' === $rule ? $tag : '', $renamed)], $fixed);
     }
 
     public function testKeepsTheCloneOptionOfADependency(): void
