@@ -100,7 +100,11 @@ return [
         In a generic `Box`, `Wrapper<$this>` therefore needs no further arguments,
         while `Wrapper<Box>` leaves the arguments of `Box` unspecified. The
         check still visits parameters and intersections of receiver types.
-        It skips PHP built-ins, unresolved types and anonymous declarations.
+
+        For functions and methods, the check skips types declared in
+        `@param-out` and `@param-closure-this`. For properties, it checks the
+        property type but skips the type of an explicit `set` hook parameter.
+        It also skips PHP built-ins, unresolved types and anonymous declarations.
         Mago checks the length and bounds of supplied argument lists.
         MD],
     'symfony-catches' => [CoveredCatch::CODE, 'catch.alreadyCaught', <<<'MD'
@@ -130,6 +134,11 @@ return [
         7.2, `Error` still covers `ParseError`. The check skips ambiguous
         matches involving `Throwable` before PHP 7 or `Stringable` before PHP 8.
         It does not try to infer what the body can throw.
+
+        The check misses some unreachable clauses. For example, it does not
+        report `catch (Throwable)` after `catch (Exception|Error)`. It also
+        misses a catch for a marker interface after `catch (Stringable)` on
+        PHP 8 when the marker interface itself does not extend `Stringable`.
 
         Mago's own `dead-catch` overlaps with this check when both `check-throws`
         and `check-dead-catch` are enabled in the analyzer.

@@ -37,7 +37,11 @@ Receiver types such as `$this` and `static` carry their type arguments.
 In a generic `Box`, `Wrapper<$this>` therefore needs no further arguments,
 while `Wrapper<Box>` leaves the arguments of `Box` unspecified. The
 check still visits parameters and intersections of receiver types.
-It skips PHP built-ins, unresolved types and anonymous declarations.
+
+For functions and methods, the check skips types declared in
+`@param-out` and `@param-closure-this`. For properties, it checks the
+property type but skips the type of an explicit `set` hook parameter.
+It also skips PHP built-ins, unresolved types and anonymous declarations.
 Mago checks the length and bounds of supplied argument lists.
 
 See also PHPStan’s [`missingType.generics`](https://phpstan.org/error-identifiers/missingType.generics).
