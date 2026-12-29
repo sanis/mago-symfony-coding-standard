@@ -25,7 +25,7 @@ findings can appear after an update.
 
 ## Upgrading
 
-The preset now requires Mago 1.74 or later.
+Version 0.3.0 raises the [minimum Mago version](#install).
 
 `mago format` now removes the trailing comma after the last argument of a
 multiline call where earlier versions added one. To keep these commas, set
@@ -287,10 +287,10 @@ Seen when the preset runs over Symfony's own components:
 - It can move a block comment after the last parameter of a signature.
   A line comment after the last parameter stays on that line, with a comma
   before it.
-- It may break a call over more lines than you wrote. It removes a trailing
-  comma from a multiline call where PHP-CS-Fixer leaves it. Symfony's
-  `trailing_comma_in_multiline` covers arrays, destructuring, `match` and
-  parameters.
+- It may break a call over more lines than you wrote. Symfony's
+  [`trailing_comma_in_multiline` rule](docs/rules/arrays.md) leaves trailing
+  commas in calls alone. See [Upgrading](#upgrading) for how to keep them
+  with Mago.
 
 Elsewhere:
 
@@ -299,8 +299,10 @@ Elsewhere:
   `(($a = f()))->b`. This leaves the behaviour unchanged. To avoid the extra
   pair, set `parentheses-around-assignment-operand = true` under `[formatter]`
   in your project's `mago.toml`.
-- Before `} else` or `} elseif`, the formatter can leave comments indented with
-  the preceding statement. PHP-CS-Fixer aligns them with the closing brace.
+- Mago 1.74.0 preserves a comment already aligned with the closing brace
+  before `else`. If a comment before `} else` or `} elseif` is indented with
+  the preceding statement, Mago can leave it there. PHP-CS-Fixer aligns it
+  with the closing brace.
 - With several line comments before a lone `;` or a run of block comments after
   a constructor call, Mago 1.74.0 can need another `mago format` before
   `format --check` passes.
