@@ -129,8 +129,14 @@ final class TestAnnotation
             return null === $class ? null : ucfirst($tag).$kind.'('.$class.')';
         }
 
+        if ($coverage && '' === $parts[0]) {
+            $function = $parts[1];
+
+            return null === self::nameParts($function) ? null : ucfirst($tag).'Function('.self::quote($function).')';
+        }
+
         $method = $parts[1] ?? $parts[0];
-        if (in_array($tag, ['dataProvider', 'covers'], true) && str_ends_with($method, '()') && '' !== $parts[0]) {
+        if (in_array($tag, ['dataProvider', 'covers'], true) && str_ends_with($method, '()')) {
             $method = substr($method, 0, -2);
         }
 
@@ -141,10 +147,6 @@ final class TestAnnotation
         $quoted = self::quote($method);
         if (!isset($parts[1])) {
             return ucfirst($tag).$suffix.'('.$quoted.')';
-        }
-
-        if ($coverage && '' === $parts[0]) {
-            return ucfirst($tag).'Function('.$quoted.')';
         }
 
         $class = $this->classConstant($parts[0]);
@@ -162,7 +164,10 @@ final class TestAnnotation
         };
     }
 
-    private function classConstant(string $name): ?string
+    /**
+     * @return non-empty-list<string>|null
+     */
+    private static function nameParts(string $name): ?array
     {
         $parts = explode('\\', str_starts_with($name, '\\') ? substr($name, 1) : $name);
         foreach ($parts as $part) {
@@ -171,7 +176,13 @@ final class TestAnnotation
             }
         }
 
-        if (in_array(strtolower($parts[0]), ['self', 'parent', 'static', 'namespace'], true)) {
+        return $parts;
+    }
+
+    private function classConstant(string $name): ?string
+    {
+        $parts = self::nameParts($name);
+        if (null === $parts || in_array(strtolower($parts[0]), ['self', 'parent', 'static', 'namespace'], true)) {
             return null;
         }
 
@@ -198,9 +209,9 @@ final class TestAnnotation
         [, $kind, $name] = $parts;
         $extra = $parts[3] ?? null;
         if ('PHP' === $kind || 'PHPUnit' === $kind) {
-            $version = self::version(null === $extra ? $name : $name.' '.$extra);
-            if (null === $version) {
-                return null;
+            $version = null === $extra ? $name : $name.' '.$extra;
+            if (preg_match('/^[\d.-]+(?:dev|(?:RC|alpha|beta)[\d.])?$/D', $version)) {
+                $version = '>= '.$version;
             }
 
             return ('PHP' === $kind ? 'RequiresPhp' : 'RequiresPhpunit').'('.self::quote($version).')';
@@ -216,9 +227,13 @@ final class TestAnnotation
                 return 'RequiresPhpExtension('.$arg.')';
             }
 
-            $constraint = self::version($extra, extension: true);
+            if (!preg_match('/^(<>|<=?|>=?|==?|!=)?\h*\d+(?:\.\d+)*$/D', $extra, $matches)) {
+                return null;
+            }
 
-            return null === $constraint ? null : 'RequiresPhpExtension('.$arg.', '.self::quote($constraint).')';
+            $constraint = isset($matches[1]) ? $extra : '>= '.$extra;
+
+            return 'RequiresPhpExtension('.$arg.', '.self::quote($constraint).')';
         }
 
         if ('setting' === $kind) {
@@ -245,17 +260,5 @@ final class TestAnnotation
             'OSFAMILY' => 'RequiresOperatingSystemFamily('.$arg.')',
             default => null,
         };
-    }
-
-    private static function version(string $version, bool $extension = false): ?string
-    {
-        $number = '\d+(?:\.\d+)*'.($extension ? '' : '(?:-?(?:dev|(?:RC|alpha|beta)\d))?');
-        if (preg_match('/^(<>|<=?|>=?|==?|!=)?\h*'.$number.'$/D', $version, $matches)) {
-            return isset($matches[1]) ? $version : '>= '.$version;
-        }
-
-        $term = '[~^]?\h*'.$number;
-
-        return !$extension && preg_match('/^'.$term.'(?:\h*\|\|?\h*'.$term.')*$/D', $version) ? $version : null;
     }
 }

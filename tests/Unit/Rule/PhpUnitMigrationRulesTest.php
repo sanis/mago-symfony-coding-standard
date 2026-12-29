@@ -343,6 +343,41 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_attributes']));
     }
 
+    public function testVersionConstraintsPassThroughWithTheProvider(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            /**
+             * @requires PHP >=
+             * @requires PHPUnit ^10.5 ||
+             */
+            class FooTest extends TestCase {
+                /**
+                 * @requires PHP 8.3.*
+                 * @requires PHPUnit 10.* || 11.*
+                 * @dataProvider rows
+                 */
+                public function testFoo($row) {}
+            }
+            PHP;
+        $expected = (new RuleMap('phpunit-migration'))->cases()->oracle->fix('php_unit_attributes', $source);
+        self::assertSame([$expected], $this->workspace->passes($source, '8.3', ['symfony/php_unit_attributes']));
+    }
+
+    public function testCoversNamespacedFunction(): void
+    {
+        $source = '<?php /** @covers ::App\slugify */ class FooTest extends TestCase {}';
+        $fixed = $this->workspace->fix([$source], '8.3', ['symfony/php_unit_attributes'])[0];
+        self::assertStringContainsString("#[\\PHPUnit\\Framework\\Attributes\\CoversFunction('App\\\\slugify')]", $fixed);
+    }
+
+    public function testUsesNamespacedFunction(): void
+    {
+        $source = '<?php /** @uses ::App\normalize */ class FooTest extends TestCase {}';
+        $fixed = $this->workspace->fix([$source], '8.3', ['symfony/php_unit_attributes'])[0];
+        self::assertStringContainsString("#[\\PHPUnit\\Framework\\Attributes\\UsesFunction('App\\\\normalize')]", $fixed);
+    }
+
     public function testUnsupportedMetadataPreventsPartialConversionOnClassesAndMethods(): void
     {
         $sources = [];
@@ -377,9 +412,11 @@ final class PhpUnitMigrationRulesTest extends TestCase
             '<?php final /** @group example */ class FooTest extends TestCase {}',
             '<?php /** @covers \static */ class FooTest extends TestCase {}',
             '<?php /** @covers Bad-Name */ class FooTest extends TestCase {}',
-            '<?php /** @requires PHP >= */ class FooTest extends TestCase {}',
-            '<?php /** @requires PHP <> */ class FooTest extends TestCase {}',
-            '<?php /** @requires PHPUnit ^10.5 || */ class FooTest extends TestCase {}',
+            '<?php /** @requires PHP */ class FooTest extends TestCase {}',
+            '<?php /** @requires PHPUnit */ class FooTest extends TestCase {}',
+            '<?php /** @covers ::App\2bad */ class FooTest extends TestCase {}',
+            '<?php /** @uses ::Bad-Name\normalize */ class FooTest extends TestCase {}',
+            '<?php /** @covers Example::App\slugify */ class FooTest extends TestCase {}',
             '<?php /** @covers function */ class FooTest extends TestCase {}',
             '<?php namespace App; /** @covers Other */ class FooTest extends TestCase {}',
             '<?php class FooTest extends TestCase { /** @depends ::method */ public function testFoo() {} }',
