@@ -142,13 +142,16 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertEqualsCanonicalizing([
-            'The pattern passed to preg_match() does not compile.',
-            'The pattern passed to preg_replace() does not compile.',
-            'The pattern at array entry 2 passed to preg_filter() does not compile.',
-            'The pattern passed to preg_replace_callback() does not compile.',
-            'The pattern passed to preg_replace_callback_array() does not compile.',
-        ], self::messages($project, self::REGEX, 'analyze'));
+        self::assertEqualsCanonicalizing(
+            [
+                'The pattern passed to preg_match() does not compile.',
+                'The pattern passed to preg_replace() does not compile.',
+                'The pattern at array entry 2 passed to preg_filter() does not compile.',
+                'The pattern passed to preg_replace_callback() does not compile.',
+                'The pattern passed to preg_replace_callback_array() does not compile.',
+            ],
+            self::messages($project, self::REGEX, 'analyze'),
+        );
     }
 
     public function testDiscardedCallsRequireKnownCallbackEffectsAndNoOutputArgument(): void
@@ -332,12 +335,15 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame([
-            ...array_fill(0, $firstClass, 'src/FirstClass.php '.self::UNUSED),
-            ...array_fill(0, $keys, 'src/Keys.php '.self::UNUSED),
-            ...array_fill(0, $predicates, 'src/Predicates.php '.self::UNUSED),
-            ...array_fill(0, $strings, 'src/Strings.php '.self::UNUSED),
-        ], self::issues($project, $version));
+        self::assertSame(
+            [
+                ...array_fill(0, $firstClass, 'src/FirstClass.php '.self::UNUSED),
+                ...array_fill(0, $keys, 'src/Keys.php '.self::UNUSED),
+                ...array_fill(0, $predicates, 'src/Predicates.php '.self::UNUSED),
+                ...array_fill(0, $strings, 'src/Strings.php '.self::UNUSED),
+            ],
+            self::issues($project, $version),
+        );
     }
 
     #[TestWith(['5.2', 0, 0, 0])]
@@ -369,12 +375,15 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame([
-            ...array_fill(0, 3, 'src/Always.php '.self::UNUSED),
-            ...array_fill(0, $binary, 'src/Binary.php '.self::UNUSED),
-            ...array_fill(0, $nullable, 'src/Nullable.php '.self::UNUSED),
-            ...array_fill(0, $qualified, 'src/Qualified.php '.self::UNUSED),
-        ], self::issues($project, $version));
+        self::assertSame(
+            [
+                ...array_fill(0, 3, 'src/Always.php '.self::UNUSED),
+                ...array_fill(0, $binary, 'src/Binary.php '.self::UNUSED),
+                ...array_fill(0, $nullable, 'src/Nullable.php '.self::UNUSED),
+                ...array_fill(0, $qualified, 'src/Qualified.php '.self::UNUSED),
+            ],
+            self::issues($project, $version),
+        );
     }
 
     public function testEffectiveTypesAndRequiredTemplatesAcrossFiles(): void
@@ -520,11 +529,14 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame([
-            ...array_fill(0, 3, 'src/Parameters.php '.self::GENERICS),
-            'src/Property.php '.self::GENERICS,
-            ...array_fill(0, 2, 'src/Returns.php '.self::GENERICS),
-        ], self::issues($project));
+        self::assertSame(
+            [
+                ...array_fill(0, 3, 'src/Parameters.php '.self::GENERICS),
+                'src/Property.php '.self::GENERICS,
+                ...array_fill(0, 2, 'src/Returns.php '.self::GENERICS),
+            ],
+            self::issues($project),
+        );
     }
 
     public function testReceiverTypesKeepTheirArgumentsWithoutHidingRawChildren(): void
@@ -558,11 +570,14 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertEqualsCanonicalizing([
-            'Return type uses Related without specifying U.',
-            'Return type uses Related without specifying U.',
-            'Parameter $raw uses Box without specifying T.',
-        ], self::messages($project, self::GENERICS, 'analyze'));
+        self::assertEqualsCanonicalizing(
+            [
+                'Return type uses Related without specifying U.',
+                'Return type uses Related without specifying U.',
+                'Parameter $raw uses Box without specifying T.',
+            ],
+            self::messages($project, self::GENERICS, 'analyze'),
+        );
     }
 
     public function testEveryAlternativeMustBeCaughtByAnEarlierClauseOfTheSameTry(): void
@@ -632,10 +647,13 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertSame([
-            ...array_fill(0, $covered, 'src/Changed.php '.self::CATCH),
-            ...array_fill(0, 2, 'src/Stable.php '.self::CATCH),
-        ], self::issues($project, $version));
+        self::assertSame(
+            [
+                ...array_fill(0, $covered, 'src/Changed.php '.self::CATCH),
+                ...array_fill(0, 2, 'src/Stable.php '.self::CATCH),
+            ],
+            self::issues($project, $version),
+        );
     }
 
     #[TestWith(['5.6', 0])]
@@ -816,16 +834,22 @@ final class StaticChecksTest extends TestCase
                 CODE,
         ], self::PRESETS);
 
-        self::assertEqualsCanonicalizing([
-            'random_int() throws Error because the minimum exceeds the maximum.',
-            'random_bytes() throws Error because the length is less than one.',
-        ], self::messages($project, self::ARGUMENT, '--allow-unsupported-php-version', '--php-version', '7.4', 'analyze'));
-        self::assertEqualsCanonicalizing([
-            'explode() throws ValueError because the separator is empty.',
-            'chunk_split() throws ValueError because the length is less than one.',
-            'random_int() throws ValueError because the minimum exceeds the maximum.',
-            'random_bytes() throws ValueError because the length is less than one.',
-        ], self::messages($project, self::ARGUMENT, 'analyze'));
+        self::assertEqualsCanonicalizing(
+            [
+                'random_int() throws Error because the minimum exceeds the maximum.',
+                'random_bytes() throws Error because the length is less than one.',
+            ],
+            self::messages($project, self::ARGUMENT, '--allow-unsupported-php-version', '--php-version', '7.4', 'analyze'),
+        );
+        self::assertEqualsCanonicalizing(
+            [
+                'explode() throws ValueError because the separator is empty.',
+                'chunk_split() throws ValueError because the length is less than one.',
+                'random_int() throws ValueError because the minimum exceeds the maximum.',
+                'random_bytes() throws ValueError because the length is less than one.',
+            ],
+            self::messages($project, self::ARGUMENT, 'analyze'),
+        );
     }
 
     /** @return list<string> */
