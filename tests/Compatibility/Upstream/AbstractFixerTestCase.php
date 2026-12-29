@@ -27,7 +27,7 @@ abstract class AbstractFixerTestCase extends TestCase
      *     expected: string,
      *     input: string|null,
      *     configuration: array<array-key, mixed>|null,
-     *     whitespaces: array{indent: string, lineEnding: string}|null,
+     *     whitespaces: array{indent: string, lineEnding: non-empty-string}|null,
      *     file: string|null,
      * }>
      */

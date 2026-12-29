@@ -20,7 +20,10 @@ final class PhpCsFixerOracle
     ) {
     }
 
-    /** @param array<string, mixed> $options options on top of the preset's */
+    /**
+     * @param array<string, mixed> $options    options on top of the preset's
+     * @param non-empty-string     $lineEnding
+     */
     public function fix(string $fixerName, string $code, ?string $fileName = null, array $options = [], string $lineEnding = "\n"): string
     {
         $fixer = clone $this->set->fixer($fixerName);

@@ -14,7 +14,7 @@ final class RecordingFixer
     /** @var array<array-key, mixed>|null */
     public ?array $configuration = null;
 
-    /** @var array{indent: string, lineEnding: string}|null */
+    /** @var array{indent: string, lineEnding: non-empty-string}|null */
     public ?array $whitespaces = null;
 
     public function __construct(

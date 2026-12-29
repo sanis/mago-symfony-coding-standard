@@ -14,7 +14,7 @@ use Sanis\MagoSymfony\Tests\Compatibility\SymfonyRuleSet;
 
 final class HeaderCommentRuleTest extends TestCase
 {
-    /** @return iterable<string, array{array<string, string>, string, 2?: string}> */
+    /** @return iterable<string, array{array<string, string>, string, 2?: non-empty-string}> */
     public static function options(): iterable
     {
         foreach (['both', 'top', 'bottom', 'none'] as $separate) {
@@ -48,7 +48,10 @@ final class HeaderCommentRuleTest extends TestCase
         yield 'LF inside a string' => [[], "<?php echo 'one\ntwo';\r\n", "\r\n"];
     }
 
-    /** @param array<string, string> $options */
+    /**
+     * @param array<string, string> $options
+     * @param non-empty-string      $lineEnding
+     */
     #[DataProvider('options')]
     public function testMatchesTheFixer(array $options, string $input, string $lineEnding = "\n"): void
     {
