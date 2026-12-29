@@ -13,7 +13,7 @@
     ],
     "require": {
         "php": "^8.3",
-        "carthage-software/mago": "^1.72.2",
+        "carthage-software/mago": "^1.74",
         "symfony/polyfill-mbstring": "^1.33",
         "symfony/yaml": "^5.4 || ^6.0 || ^7.0 || ^8.0"
     },

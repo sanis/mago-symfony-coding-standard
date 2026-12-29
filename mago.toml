@@ -10,6 +10,10 @@ includes = ["vendor"]
 [extension-hosts.symfony-coding-standard]
 command = ["php", "bin/worker.php"]
 
+[formatter]
+# Keep the existing trailing commas in multiline calls in this repository.
+trailing-comma-in-arguments = true
+
 # The preset leaves these on. This repository was written without what they ask
 # for (the `\`, no `void` on tests, `Exception` at the end of two names, no
 # one-line docblocks), and changing that is a change of its own.

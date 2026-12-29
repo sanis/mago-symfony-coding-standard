@@ -45,7 +45,7 @@ final class PhpUnitRulesTest extends TestCase
         ];
 
         yield 'assertions and mocks over several lines' => [
-            $file("    public function testIt(): void\n    {\n        \$this->assertTrue(\n            \$a,\n        );\n        \$mock\n            ->method('a')\n            ->willReturn(\n                [1, 2],\n            );\n    }\n"),
+            $file("    public function testIt(): void\n    {\n        \$this->assertTrue(\n            \$a\n        );\n        \$mock\n            ->method('a')\n            ->willReturn(\n                [1, 2]\n            );\n    }\n"),
             $file("    public function testIt(): void\n    {\n        \$this->assertSame(\n            true,\n            \$a\n        );\n        \$mock\n            ->method('a')\n            ->will(\$this->returnValue(\n                [1, 2]\n            ));\n    }\n"),
         ];
     }

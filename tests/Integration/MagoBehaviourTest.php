@@ -31,49 +31,25 @@ final class MagoBehaviourTest extends TestCase
         yield 'a closing tag after a namespace' => ["<?php\n\nnamespace A;\n", "<?php\nnamespace A ?>\n"];
         yield 'a closing tag after a constant' => ["<?php\n\nconst A = 1;\n", "<?php\nconst A = 1 ?>\n"];
         yield 'a closing tag after the last of two imports' => ["<?php\n\nuse Z;\nuse A;\n", "<?php\nuse Z;\nuse A ?>\n"];
+        yield from self::lineCommentsBeforeTheFinalClosingTag();
+        $condition = "<?php\n\nif (\$a && \$b = f()) {\n    g();\n// fallback\n} else {\n    h();\n}\n";
+        yield 'an assignment in a compound condition and a comment before else' => [$condition, $condition];
+        $call = "<?php\n\nf(\n    1,\n    2\n);\n";
+        yield 'a multiline call without a trailing comma' => [$call, $call];
+        yield 'a multiline call with a trailing comma' => [$call, "<?php\n\nf(\n    1,\n    2,\n);\n"];
+        yield 'a class named like a constant' => ["<?php\n\n\$a = new False();\n", "<?php\n\$a = new False;\n"];
+        yield 'a negated number before a dot' => ["<?php\n\n\$a = (-1).'px';\n", "<?php\n\$a = -(1).'px';\n"];
+    }
+
+    /** @return iterable<string, array{string, string}> the expected code and the code */
+    public static function lineCommentsBeforeTheFinalClosingTag(): iterable
+    {
         yield 'a `//` comment before the final tag' => ["<?php\n\nnew B();\nuse A\\B; // c\n", "<?php\nnew B();\nuse A\\B // c ?>\n"];
         yield 'a `#` comment before the final tag' => ["<?php\n\nnew B();\nuse A\\B; // c\n", "<?php\nnew B();\nuse A\\B # c ?>\n"];
         yield 'a comment after an alias' => ["<?php\n\nnew B();\nuse A\\B as B; // c\n", "<?php\nnew B();\nuse A\\B as B // c ?>\n"];
         yield 'a comment after two imports in one `use`' => ["<?php\n\nnew B(new D());\nuse A\\B;\nuse C\\D; // c\n", "<?php\nnew B(new D());\nuse A\\B, C\\D // c ?>\n"];
         yield 'a comment after two imported functions' => ["<?php\n\nb(d());\nuse function A\\b;\nuse function C\\d; // c\n", "<?php\nb(d());\nuse function A\\b, C\\d // c ?>\n"];
         yield 'a comment on the line of the final tag alone' => ["<?php\n\nnew B();\nuse A\\B; // c\n", "<?php\nnew B();\nuse A\\B\n// c ?>\n"];
-        yield 'a class named like a constant' => ["<?php\n\n\$a = new False();\n", "<?php\n\$a = new False;\n"];
-        yield 'a negated number before a dot' => ["<?php\n\n\$a = (-1).'px';\n", "<?php\n\$a = -(1).'px';\n"];
-    }
-
-    #[DataProvider('lineCommentsBeforeTheFinalClosingTag')]
-    public function testLintFixUntilItSettlesThenFormatWritesValidCode(string $expected, string $code): void
-    {
-        $mago = new MagoWorkspace();
-        $written = $mago->inDirectory(['case' => $code], '8.3', static function (string $directory) use ($mago): void {
-            $file = $directory.'/src/case.php';
-            for ($pass = 0; $pass < 6; ++$pass) {
-                $before = file_get_contents($file);
-                $mago->mago($directory, ['lint', '--fix']);
-                if (file_get_contents($file) === $before) {
-                    $mago->mago($directory, ['format']);
-
-                    return;
-                }
-            }
-
-            self::fail('Fixes do not settle.');
-        })['case'];
-
-        \PhpToken::tokenize($written, TOKEN_PARSE);
-        self::assertSame($expected, $written);
-    }
-
-    /** @return iterable<string, array{string, string}> the expected code and the code */
-    public static function lineCommentsBeforeTheFinalClosingTag(): iterable
-    {
-        $one = "<?php\n\nnew B();\nuse A\\B; // c\n";
-        yield '`//` after an import' => [$one, "<?php\nnew B();\nuse A\\B // c ?>\n"];
-        yield '`#` after an import' => [$one, "<?php\nnew B();\nuse A\\B # c ?>\n"];
-        yield 'an alias' => [$one, "<?php\nnew B();\nuse A\\B as B // c ?>\n"];
-        yield 'two imports in one `use`' => ["<?php\n\nnew B(new D());\nuse A\\B;\nuse C\\D; // c\n", "<?php\nnew B(new D());\nuse A\\B, C\\D // c ?>\n"];
-        yield 'two imported functions' => ["<?php\n\nb(d());\nuse function A\\b;\nuse function C\\d; // c\n", "<?php\nb(d());\nuse function A\\b, C\\d // c ?>\n"];
-        yield 'a comment on the line of the tag alone' => ["<?php\n\nnew B();\nuse A\\B;\n\n// c\n", "<?php\nnew B();\nuse A\\B\n// c ?>\n"];
     }
 
     /** @param list<string> $safety */
