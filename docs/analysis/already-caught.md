@@ -26,8 +26,10 @@ try {
 
 Mago supplies the class and interface hierarchy. The check reports a
 clause only if earlier catches of the same `try` cover every alternative.
-It skips a clause with an unknown type or incomplete hierarchy. It does
-not try to infer what the body can throw.
+An earlier `catch (Throwable)` covers even a marker interface because
+any thrown object must implement `Throwable`. The check skips a clause
+with an unknown type or incomplete hierarchy. It does not try to infer
+what the body can throw.
 
 Mago's own `dead-catch` overlaps with this check when both `check-throws`
 and `check-dead-catch` are enabled in the analyzer.

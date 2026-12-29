@@ -26,7 +26,10 @@ preg_replace([$dynamic, '/(/'], '', $value);
 The worker compiles each pattern with [`preg_grep`](https://www.php.net/manual/en/function.preg-grep.php)
 and an empty array, so it never runs a match. The worker's PHP and PCRE
 versions determine which syntax is valid. A different target runtime can
-accept different modifiers. The check skips unpacked calls, alternative
-values and patterns with unknown parts. It cannot detect match-time errors.
+accept different modifiers. For a choice of constant patterns, including
+a choice within an array entry, every alternative must fail to compile.
+A mix of valid and invalid patterns at the same position is skipped.
+Only lists have numbered entries in diagnostics. The check skips unpacked
+calls and unknown patterns. It cannot detect match-time errors.
 
 See also PHPStan’s [`regexp.pattern`](https://phpstan.org/error-identifiers/regexp.pattern).

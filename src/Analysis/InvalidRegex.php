@@ -12,7 +12,9 @@ use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
 use Mago\Sdk\Analyzer\Type;
 use Mago\Sdk\Analyzer\Type\ArrayKeyKind;
+use Mago\Sdk\Analyzer\Type\AtomicType;
 use Mago\Sdk\Analyzer\Type\KeyedArrayType;
+use Mago\Sdk\Analyzer\Type\ListElement;
 use Mago\Sdk\Analyzer\Type\ListType;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
@@ -20,6 +22,8 @@ use Mago\Sdk\Syntax\NodeKind;
 
 final class InvalidRegex implements Plugin, NodeAnalysisHook
 {
+    public const CODE = 'invalid-pattern';
+
     private const SINGLE = ['preg_match', 'preg_match_all', 'preg_split', 'preg_grep'];
     private const MULTIPLE = ['preg_replace', 'preg_filter', 'preg_replace_callback'];
 
@@ -52,41 +56,60 @@ final class InvalidRegex implements Plugin, NodeAnalysisHook
         }
 
         $type = $call->type($context, 0, 'pattern');
-        if (null === $type || 1 !== count($type->atomicTypes)) {
+        if (null === $type) {
             return;
         }
 
-        foreach (self::patterns($call->name, $type) as $key => $value) {
-            // PHP compiles before iterating. No input, even the empty string,
-            // is ever matched. Keep PCRE warnings off the worker's channel.
-            if (null !== $value && false === @preg_grep($value, [])) {
-                $where = null === $key ? '' : sprintf(' at array entry %d', $key + 1);
-                $context->report(Level::Error, 'invalid-pattern', Issue::new(sprintf('The pattern%s passed to %s() does not compile.', $where, $call->name), $pattern->span));
+        foreach ($type->atomicTypes as $atom) {
+            $entries = self::invalidEntries($call->name, $atom);
+            if ([] === $entries) {
+                return;
             }
+        }
+
+        foreach (1 === count($type->atomicTypes) ? $entries : [null] as $index) {
+            $where = null === $index ? '' : sprintf(' at array entry %d', $index + 1);
+            $context->report(Level::Error, self::CODE, Issue::new(sprintf('The pattern%s passed to %s() does not compile.', $where, $call->name), $pattern->span));
         }
     }
 
-    /** @return \Generator<int|null, string|null> */
-    private static function patterns(string $function, Type $type): \Generator
+    /** @return list<int|null> */
+    private static function invalidEntries(string $function, AtomicType $atom): array
     {
-        $atom = $type->atomicTypes[0];
+        $entries = [];
         if ('preg_replace_callback_array' === $function) {
             if ($atom instanceof KeyedArrayType) {
-                foreach ($atom->knownItems ?? [] as $index => $item) {
-                    if (!$item->optional && ArrayKeyKind::String === $item->key->kind) {
-                        yield $index => (string) $item->key->value;
+                foreach ($atom->knownItems ?? [] as $item) {
+                    if (!$item->optional && ArrayKeyKind::String === $item->key->kind && self::invalid(Type::literalString((string) $item->key->value))) {
+                        $entries[] = null;
                     }
                 }
             }
         } elseif (in_array($function, self::MULTIPLE, true) && ($atom instanceof ListType || $atom instanceof KeyedArrayType)) {
             $items = $atom instanceof ListType ? $atom->knownElements : $atom->knownItems;
-            foreach ($items ?? [] as $index => $item) {
-                if (!$item->optional) {
-                    yield $index => $item->type->getLiteralString();
+            foreach ($items ?? [] as $item) {
+                if (!$item->optional && self::invalid($item->type)) {
+                    $entries[] = $item instanceof ListElement ? $item->index : null;
                 }
             }
-        } else {
-            yield null => $type->getLiteralString();
+        } elseif (self::invalid(Type::fromAtomic($atom))) {
+            $entries[] = null;
         }
+
+        return $entries;
+    }
+
+    private static function invalid(Type $type): bool
+    {
+        foreach ($type->atomicTypes as $atom) {
+            $value = Type::fromAtomic($atom)->getLiteralString();
+            // PHP compiles before iterating. No input, even the empty string,
+            // is ever matched. Keep PCRE warnings off the worker's channel.
+            if (null === $value || false !== @preg_grep($value, [])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
+use Sanis\MagoSymfony\Analysis\CoveredCatch;
+use Sanis\MagoSymfony\Analysis\InvalidArgument;
+use Sanis\MagoSymfony\Analysis\InvalidDate;
+use Sanis\MagoSymfony\Analysis\InvalidRegex;
+use Sanis\MagoSymfony\Analysis\MissingGenerics;
+use Sanis\MagoSymfony\Analysis\UnusedResult;
+
 // Analyzer plugin identifier => issue code, PHPStan reference and usage notes.
 return [
-    'symfony-regex' => ['invalid-pattern', 'regexp.pattern', <<<'MD'
+    'symfony-regex' => [InvalidRegex::CODE, 'regexp.pattern', <<<'MD'
         `preg_match('/[/u', $value)` has an unclosed character class. To match a
         literal opening bracket, write `preg_match('/\[/u', $value)`.
 
@@ -21,10 +28,13 @@ return [
         The worker compiles each pattern with [`preg_grep`](https://www.php.net/manual/en/function.preg-grep.php)
         and an empty array, so it never runs a match. The worker's PHP and PCRE
         versions determine which syntax is valid. A different target runtime can
-        accept different modifiers. The check skips unpacked calls, alternative
-        values and patterns with unknown parts. It cannot detect match-time errors.
+        accept different modifiers. For a choice of constant patterns, including
+        a choice within an array entry, every alternative must fail to compile.
+        A mix of valid and invalid patterns at the same position is skipped.
+        Only lists have numbered entries in diagnostics. The check skips unpacked
+        calls and unknown patterns. It cannot detect match-time errors.
         MD],
-    'symfony-functions' => ['unused-result', 'function.resultUnused', <<<'MD'
+    'symfony-functions' => [UnusedResult::CODE, 'function.resultUnused', <<<'MD'
         `array_map('trim', $lines);` leaves `$lines` unchanged. To keep the result,
         write `$lines = array_map('trim', $lines);`. A callback can also do useful
         work, so `array_map('var_dump', $lines);` is left alone.
@@ -42,12 +52,14 @@ return [
           the callback is a known side-effect-free built-in of the right arity.
 
         Only direct calls standing alone are checked. The callback list is deliberately
-        short. It covers constant names and first-class callables like `trim(...)`.
+        short. It covers constant names like `'trim'` and `'\trim'` and first-class
+        callables like `trim( ... )`. It accounts for optional and variadic parameters.
+        For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
         Closures, methods, unknown callbacks, unpacked arguments and explicit filter
         modes with a callback are skipped. Functions used to trigger a warning or
         exception, such as `json_decode` with `JSON_THROW_ON_ERROR`, are outside the list.
         MD],
-    'symfony-generics' => ['missing-arguments', 'missingType.generics', <<<'MD'
+    'symfony-generics' => [MissingGenerics::CODE, 'missingType.generics', <<<'MD'
         A bare `Collection` leaves its key and value types unspecified. Give the
         type arguments in the PHPDoc for the parameter, return value or property.
 
@@ -68,13 +80,13 @@ return [
         unless it declares required templates of its own. Include dependencies
         in `[source].includes` so Mago can read their templates.
 
-        The check covers top-level types, including members of a union, in named
-        functions and class-like declarations. It skips PHP built-ins, unresolved
-        types, anonymous declarations and types nested inside other types. It
-        detects a missing argument list and leaves checks of a supplied list's
-        length and bounds to Mago.
+        The check follows unions, intersections and nested types such as
+        `list<Collection>` and `Countable&Collection`. It reports each missing
+        argument list once per generic type and parameter, return type or property.
+        It skips PHP built-ins, unresolved types and anonymous declarations.
+        Mago checks the length and bounds of supplied argument lists.
         MD],
-    'symfony-catches' => ['already-caught', 'catch.alreadyCaught', <<<'MD'
+    'symfony-catches' => [CoveredCatch::CODE, 'catch.alreadyCaught', <<<'MD'
         PHP enters the first matching `catch`. In this example `Throwable`
         already handles every `RuntimeException`. Put the more specific clause
         first if it needs different handling.
@@ -91,41 +103,47 @@ return [
 
         Mago supplies the class and interface hierarchy. The check reports a
         clause only if earlier catches of the same `try` cover every alternative.
-        It skips a clause with an unknown type or incomplete hierarchy. It does
-        not try to infer what the body can throw.
+        An earlier `catch (Throwable)` covers even a marker interface because
+        any thrown object must implement `Throwable`. The check skips a clause
+        with an unknown type or incomplete hierarchy. It does not try to infer
+        what the body can throw.
 
         Mago's own `dead-catch` overlaps with this check when both `check-throws`
         and `check-dead-catch` are enabled in the analyzer.
         MD],
-    'symfony-dates' => ['invalid-date', 'new.dateTimeImmutable', <<<'MD'
+    'symfony-dates' => [InvalidDate::CODE, 'new.dateTimeImmutable', <<<'MD'
         `new DateTimeImmutable('2025-17-90')` fails to construct a date. The same
         check applies to [`new DateTime`](https://phpstan.org/error-identifiers/new.dateTime).
         PHP normalizes some dates such as `2025-02-30` with only a warning, so
         they are left alone.
 
-        The worker uses [`date_parse`](https://www.php.net/manual/en/function.date-parse.php)
-        and reports only parse errors in constant `YYYY-MM-DD` strings, optionally
-        followed by a space or `T` and `HH:MM` or `HH:MM:SS`. It skips relative
-        dates, time zones, other formats, unpacked calls and uncertain values.
-        It does not check `DateTimeZone`, `DateInterval` or factory methods.
+        The worker tries the constant text with `DateTimeImmutable`, including
+        relative dates and text such as `'this is not a date'`. If the only
+        problem is an unknown `Area/City` time zone, the check stays silent
+        because the installed time zone data can differ. It skips unpacked
+        calls and values with an unknown or accepted alternative. It does
+        not check `DateTimeZone`, `DateInterval` or factory methods.
         MD],
-    'symfony-arguments' => ['invalid-argument', 'argument.type', <<<'MD'
+    'symfony-arguments' => [InvalidArgument::CODE, 'argument.type', <<<'MD'
         For a PHP 8 target, `explode('', $value)` throws `ValueError` even if
         `$value` is unknown. Choose a nonempty separator.
 
         The check compares constant argument values with these conditions from
         the PHP manual. It never executes the functions.
 
-        | Function | Condition that throws `ValueError` |
+        | Function | Condition that throws `ValueError` on PHP 8 |
         | --- | --- |
         | [`explode`](https://www.php.net/manual/en/function.explode.php) | `separator` is the empty string |
         | [`chunk_split`](https://www.php.net/manual/en/function.chunk-split.php) | `length` is less than 1 |
         | [`random_bytes`](https://www.php.net/manual/en/function.random-bytes.php) | `length` is less than 1 |
         | [`random_int`](https://www.php.net/manual/en/function.random-int.php) | `min` exceeds `max` |
 
+        On PHP 7, `random_bytes` and `random_int` already throw `Error` under
+        these conditions. The check skips `explode` and `chunk_split` on PHP 7
+        because they can return `false` instead.
+
         Other functions are outside this list. Mago 1.74.0 already reports
         `str_split($value, 0)` and `array_chunk($items, 0)`. This plugin skips
-        unpacked calls, ranges, values that need coercion and targets below
-        PHP 8, where `explode` and `chunk_split` can return `false` instead.
+        unpacked calls, ranges and values that need coercion.
         MD],
 ];

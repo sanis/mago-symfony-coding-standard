@@ -14,6 +14,7 @@ use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
+use Mago\Sdk\Analyzer\Type\GenericParameterType;
 use Mago\Sdk\Analyzer\Type\NamedObjectType;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
@@ -21,6 +22,8 @@ use Mago\Sdk\Syntax\NodeKind;
 
 final class MissingGenerics implements Plugin, NodeAnalysisHook
 {
+    public const CODE = 'missing-arguments';
+
     public function getDefinition(): PluginDefinition
     {
         return new PluginDefinition('symfony-generics', 'Missing generic arguments', 'Report types used without their required template arguments.', defaultEnabled: false);
@@ -102,12 +105,8 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
             return;
         }
 
-        foreach ($type->type->atomicTypes as $atom) {
-            if (!$atom instanceof NamedObjectType || null !== $atom->parameters) {
-                continue;
-            }
-
-            $class = $context->codebase->getClassLike($atom->name);
+        $names = iterator_to_array(self::rawNames($type->type));
+        foreach ($context->codebase->getMultipleClassLikes(array_values($names)) as $class) {
             if (null === $class || [] === $class->templates || $class->flags->contains(MetadataFlags::BUILTIN)) {
                 continue;
             }
@@ -121,7 +120,31 @@ final class MissingGenerics implements Plugin, NodeAnalysisHook
 
             if ([] !== $required) {
                 $message = sprintf('%s uses %s without specifying %s.', $position, $class->originalName, implode(', ', $required));
-                $context->report(Level::Warning, 'missing-arguments', Issue::new($message, $type->location->span));
+                $context->report(Level::Warning, self::CODE, Issue::new($message, $type->location->span));
+            }
+        }
+    }
+
+    /**
+     * @param object|array<array-key, mixed> $type
+     *
+     * @return \Generator<string, string>
+     */
+    private static function rawNames(object|array $type): \Generator
+    {
+        if ($type instanceof NamedObjectType && null === $type->parameters) {
+            yield strtolower($type->name) => $type->name;
+        }
+
+        if ($type instanceof GenericParameterType) {
+            yield from self::rawNames($type->intersections ?? []);
+
+            return;
+        }
+
+        foreach (is_array($type) ? $type : get_object_vars($type) as $child) {
+            if (is_array($child) || is_object($child)) {
+                yield from self::rawNames($child);
             }
         }
     }

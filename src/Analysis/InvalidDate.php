@@ -10,12 +10,15 @@ use Mago\Sdk\Analyzer\NodeAnalysisHook;
 use Mago\Sdk\Analyzer\Plugin;
 use Mago\Sdk\Analyzer\PluginDefinition;
 use Mago\Sdk\Analyzer\PluginRegistry;
+use Mago\Sdk\Analyzer\Type;
 use Mago\Sdk\Reporting\Issue;
 use Mago\Sdk\Reporting\Level;
 use Mago\Sdk\Syntax\NodeKind;
 
 final class InvalidDate implements Plugin, NodeAnalysisHook
 {
+    public const CODE = 'invalid-date';
+
     public function getDefinition(): PluginDefinition
     {
         return new PluginDefinition('symfony-dates', 'Invalid date text', 'Report constant dates rejected by DateTime or DateTimeImmutable.', defaultEnabled: false);
@@ -55,17 +58,36 @@ final class InvalidDate implements Plugin, NodeAnalysisHook
             return;
         }
 
-        $value = $context->analysis->getExpressionType($date)?->getLiteralString();
-        // Stay within numeric absolute forms, independent of the current
-        // date, timezone database and relative-date grammar.
-        if (null === $value || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/D', $value)) {
+        $type = $context->analysis->getExpressionType($date);
+        if (null === $type) {
             return;
         }
 
-        // The constructors normalize some dates (e.g. February 30) with
-        // a warning. Only a parse error prevents construction.
-        if (date_parse($value)['error_count'] > 0) {
-            $context->report(Level::Error, 'invalid-date', Issue::new(sprintf('%s rejects this date and time.', $class->name), $date->span));
+        foreach ($type->atomicTypes as $atom) {
+            $value = Type::fromAtomic($atom)->getLiteralString();
+            if (null === $value || !self::rejected($value)) {
+                return;
+            }
+        }
+
+        $context->report(Level::Error, self::CODE, Issue::new(sprintf('%s rejects this date and time.', $class->name), $date->span));
+    }
+
+    private static function rejected(string $value): bool
+    {
+        try {
+            new \DateTimeImmutable($value);
+
+            return false;
+        } catch (\DateMalformedStringException) {
+            $details = \DateTimeImmutable::getLastErrors();
+            if (false === $details || 1 !== $details['error_count'] || 0 !== $details['warning_count']) {
+                return true;
+            }
+
+            $offset = array_key_first($details['errors']);
+
+            return null === $offset || 'The timezone could not be found in the database' !== $details['errors'][$offset] || 1 !== preg_match('~\G[A-Za-z]+(?:/[A-Za-z][A-Za-z0-9_+-]*)+(?=\s|$)~', $value, offset: $offset);
         }
     }
 }

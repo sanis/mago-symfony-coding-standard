@@ -27,7 +27,9 @@ comparing sample calls with PHPStan and Mago 1.74.0. Mago's own
   the callback is a known side-effect-free built-in of the right arity.
 
 Only direct calls standing alone are checked. The callback list is deliberately
-short. It covers constant names and first-class callables like `trim(...)`.
+short. It covers constant names like `'trim'` and `'\trim'` and first-class
+callables like `trim( ... )`. It accounts for optional and variadic parameters.
+For example, `array_map('trim', ['!x!'], ['!']);` discards the trimmed strings.
 Closures, methods, unknown callbacks, unpacked arguments and explicit filter
 modes with a callback are skipped. Functions used to trigger a warning or
 exception, such as `json_decode` with `JSON_THROW_ON_ERROR`, are outside the list.

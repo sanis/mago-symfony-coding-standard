@@ -16,7 +16,9 @@ use Mago\Sdk\Syntax\NodeKind;
 
 final class InvalidArgument implements Plugin, NodeAnalysisHook
 {
-    private const FUNCTIONS = ['explode', 'chunk_split', 'random_bytes', 'random_int'];
+    public const CODE = 'invalid-argument';
+
+    private const THROWS_SINCE = ['explode' => 8, 'chunk_split' => 8, 'random_bytes' => 7, 'random_int' => 7];
 
     public function getDefinition(): PluginDefinition
     {
@@ -40,13 +42,9 @@ final class InvalidArgument implements Plugin, NodeAnalysisHook
 
     public function analyze(NodeAnalysisContext $context): void
     {
-        // Before PHP 8, explode and chunk_split could return false instead.
-        if ($context->phpVersion->major() < 8) {
-            return;
-        }
-
-        $call = BuiltinCall::among($context, $context->node, self::FUNCTIONS);
-        if (null === $call) {
+        $call = BuiltinCall::among($context, $context->node, array_keys(self::THROWS_SINCE));
+        $major = $context->phpVersion->major();
+        if (null === $call || $major < self::THROWS_SINCE[$call->name]) {
             return;
         }
 
@@ -60,7 +58,7 @@ final class InvalidArgument implements Plugin, NodeAnalysisHook
         };
 
         if (null !== $problem) {
-            $context->report(Level::Error, 'invalid-argument', Issue::new(sprintf('%s() throws ValueError because %s.', $call->name, $problem), $context->node->span));
+            $context->report(Level::Error, self::CODE, Issue::new(sprintf('%s() throws %s because %s.', $call->name, $major < 8 ? 'Error' : 'ValueError', $problem), $context->node->span));
         }
     }
 

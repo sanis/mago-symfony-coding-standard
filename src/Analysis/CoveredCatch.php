@@ -16,6 +16,8 @@ use Mago\Sdk\Syntax\NodeKind;
 
 final class CoveredCatch implements Plugin, NodeAnalysisHook
 {
+    public const CODE = 'already-caught';
+
     public function getDefinition(): PluginDefinition
     {
         return new PluginDefinition('symfony-catches', 'Unreachable catch clause', 'Report catch clauses covered by earlier catches in the same try.', defaultEnabled: false);
@@ -69,13 +71,13 @@ final class CoveredCatch implements Plugin, NodeAnalysisHook
                 }
 
                 $current[] = $class->name;
-                if ([] === array_intersect($caught, [$class->name, ...$class->parentClasses, ...$class->parentInterfaces])) {
+                if ([] === array_intersect($caught, ['throwable', $class->name, ...$class->parentClasses, ...$class->parentInterfaces])) {
                     $covered = false;
                 }
             }
 
             if ($covered) {
-                $context->report(Level::Warning, 'already-caught', Issue::new('Earlier catch clauses already handle every type in this catch.', $hint->span));
+                $context->report(Level::Warning, self::CODE, Issue::new('Earlier catch clauses already handle every type in this catch.', $hint->span));
             }
 
             // Alternatives in one union never shadow one another.

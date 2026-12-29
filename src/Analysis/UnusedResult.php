@@ -18,20 +18,18 @@ use Mago\Sdk\Syntax\NodeKind;
 
 final class UnusedResult implements Plugin, NodeAnalysisHook
 {
+    public const CODE = 'unused-result';
+
     // Selected by hand from the PHP manual, checking discarded calls with
     // PHPStan and leaving ordinary pure calls to Mago's unused-statement.
     private const REPLACEMENTS = ['str_replace', 'str_ireplace'];
     private const ARRAYS = ['array_map', 'array_filter', 'array_reduce', 'array_any', 'array_all', 'array_find', 'array_find_key'];
 
     private const UNARY = [
-        'trim',
-        'ltrim',
-        'rtrim',
         'strtolower',
         'strtoupper',
         'ucfirst',
         'lcfirst',
-        'ucwords',
         'strlen',
         'strrev',
         'is_array',
@@ -43,13 +41,13 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
         'is_object',
         'is_scalar',
         'is_string',
-        'array_keys',
         'array_values',
-        'array_reverse',
         'array_key_first',
         'array_key_last',
     ];
-    private const BINARY = ['strcmp', 'strcasecmp', 'str_contains', 'str_starts_with', 'str_ends_with', 'min', 'max', 'array_merge'];
+    private const BINARY = ['strcmp', 'strcasecmp', 'str_contains', 'str_starts_with', 'str_ends_with'];
+    private const OPTIONAL_SECOND = ['trim', 'ltrim', 'rtrim', 'ucwords', 'array_reverse', 'array_keys'];
+    private const VARIADIC = ['min', 'max', 'array_merge'];
 
     public function getDefinition(): PluginDefinition
     {
@@ -94,7 +92,7 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             return;
         }
 
-        $context->report(Level::Warning, 'unused-result', Issue::new(sprintf('The return value of %s() is discarded.', $call->name), $node->span));
+        $context->report(Level::Warning, self::CODE, Issue::new(sprintf('The return value of %s() is discarded.', $call->name), $node->span));
     }
 
     private static function pureCallback(NodeAnalysisContext $context, BuiltinCall $call): bool
@@ -121,14 +119,23 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
             default => 2,
         };
 
+        if (null === $arity || $arity < 1) {
+            return false;
+        }
+
         $functions = match ($arity) {
-            1 => self::UNARY,
-            2 => self::BINARY,
-            default => [],
+            1 => [...self::UNARY, ...self::OPTIONAL_SECOND, ...self::VARIADIC],
+            2 => [...self::BINARY, ...self::OPTIONAL_SECOND, ...self::VARIADIC],
+            3 => ['array_keys', ...self::VARIADIC],
+            default => self::VARIADIC,
         };
         $name = $type->getLiteralString();
         if (null !== $name) {
             // Unlike first-class callables, string callbacks ignore imports.
+            if (str_starts_with($name, '\\')) {
+                $name = substr($name, 1);
+            }
+
             return in_array(strtolower($name), $functions, true);
         }
 
@@ -139,7 +146,8 @@ final class UnusedResult implements Plugin, NodeAnalysisHook
         }
 
         [$callee, $list] = $source->getChildren($partial);
+        $parts = $source->getChildren($list);
 
-        return '(...)' === $source->getText($list) && null !== BuiltinCall::name($context, $callee, $functions);
+        return 1 === count($parts) && NodeKind::VariadicPlaceholderArgument === $source->getChildren($parts[0])[0]->kind && null !== BuiltinCall::name($context, $callee, $functions);
     }
 }

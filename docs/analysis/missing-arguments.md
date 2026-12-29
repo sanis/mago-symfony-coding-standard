@@ -30,10 +30,10 @@ arguments through `@extends` or `@implements` needs no further arguments
 unless it declares required templates of its own. Include dependencies
 in `[source].includes` so Mago can read their templates.
 
-The check covers top-level types, including members of a union, in named
-functions and class-like declarations. It skips PHP built-ins, unresolved
-types, anonymous declarations and types nested inside other types. It
-detects a missing argument list and leaves checks of a supplied list's
-length and bounds to Mago.
+The check follows unions, intersections and nested types such as
+`list<Collection>` and `Countable&Collection`. It reports each missing
+argument list once per generic type and parameter, return type or property.
+It skips PHP built-ins, unresolved types and anonymous declarations.
+Mago checks the length and bounds of supplied argument lists.
 
 See also PHPStan’s [`missingType.generics`](https://phpstan.org/error-identifiers/missingType.generics).

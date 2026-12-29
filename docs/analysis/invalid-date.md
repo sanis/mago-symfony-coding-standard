@@ -15,10 +15,11 @@ check applies to [`new DateTime`](https://phpstan.org/error-identifiers/new.date
 PHP normalizes some dates such as `2025-02-30` with only a warning, so
 they are left alone.
 
-The worker uses [`date_parse`](https://www.php.net/manual/en/function.date-parse.php)
-and reports only parse errors in constant `YYYY-MM-DD` strings, optionally
-followed by a space or `T` and `HH:MM` or `HH:MM:SS`. It skips relative
-dates, time zones, other formats, unpacked calls and uncertain values.
-It does not check `DateTimeZone`, `DateInterval` or factory methods.
+The worker tries the constant text with `DateTimeImmutable`, including
+relative dates and text such as `'this is not a date'`. If the only
+problem is an unknown `Area/City` time zone, the check stays silent
+because the installed time zone data can differ. It skips unpacked
+calls and values with an unknown or accepted alternative. It does
+not check `DateTimeZone`, `DateInterval` or factory methods.
 
 See also PHPStan’s [`new.dateTimeImmutable`](https://phpstan.org/error-identifiers/new.dateTimeImmutable).
