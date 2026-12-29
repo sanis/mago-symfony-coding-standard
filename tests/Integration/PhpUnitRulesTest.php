@@ -209,7 +209,11 @@ final class PhpUnitRulesTest extends TestCase
 
     #[TestWith(['php_unit_method_casing', '', 'test_one', 'testOne'])]
     #[TestWith(['php_unit_method_casing', '', 'test_amount_€', 'testAmount€'])]
+    #[TestWith(['php_unit_method_casing', ' @test', 'Clone', 'clone'])]
+    #[TestWith(['php_unit_method_casing', ' @test', 'ShallowClone', 'shallowClone'])]
     #[TestWith(['php_unit_test_annotation', ' @test', 'one', 'testOne'])]
+    #[TestWith(['php_unit_test_annotation', ' @test', 'clone', 'testClone'])]
+    #[TestWith(['php_unit_test_annotation', ' @test', 'shallowClone', 'testShallowClone'])]
     public function testOnlyTheDependencyMethodNameFollowsTheRename(string $rule, string $tag, string $original, string $renamed): void
     {
         $file = static fn (string $annotation, string $name): string => <<<PHP
@@ -221,6 +225,7 @@ final class PhpUnitRulesTest extends TestCase
                  * A reference to @depends $original in prose.
                  * @testWith ["@depends $original in text"]
                  * @dataProvider rows_for_case
+                 * @depends $name\t
                  * @depends !clone\tFooTest::$name note_with_underscores
                  * @depends Other::$original
                  */
@@ -232,7 +237,7 @@ final class PhpUnitRulesTest extends TestCase
         $safety = 'php_unit_method_casing' === $rule ? [] : ['--potentially-unsafe'];
         $fixed = (new MagoWorkspace())->fix([$file($tag, $original)], '8.3', ['symfony/'.$rule], $safety);
 
-        self::assertSame([$file('', $renamed)], $fixed);
+        self::assertSame([$file('php_unit_method_casing' === $rule ? $tag : '', $renamed)], $fixed);
     }
 
     public function testKeepsTheCloneOptionOfADependency(): void

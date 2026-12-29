@@ -71,6 +71,10 @@ final class PhpUnitMigrationRulesTest extends TestCase
                  * @depends shallowClone<TAB>FooTest::it_works
                  */
                 public static function testConsumer() {}
+                /** @test */
+                public function shallowClone() {}
+                /** @depends shallowClone */
+                public static function testPlainConsumer() {}
             }
             PHP;
         $rules = ['symfony/php_unit_test_annotation', 'symfony/php_unit_method_casing', 'symfony/php_unit_attributes'];
@@ -79,6 +83,8 @@ final class PhpUnitMigrationRulesTest extends TestCase
         self::assertStringContainsString('function testItWorks()', $fixed);
         self::assertStringContainsString("DependsUsingDeepClone('testItWorks')", $fixed);
         self::assertStringContainsString("DependsExternalUsingShallowClone(FooTest::class, 'testItWorks')", $fixed);
+        self::assertStringContainsString('function testShallowClone()', $fixed);
+        self::assertStringContainsString("Depends('testShallowClone')", $fixed);
     }
 
     public function testSecondPassUsesAnExistingImport(): void
